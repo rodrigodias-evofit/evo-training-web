@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+test-results/
+playwright-report/
+.dev/
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+.yarn/*
+!.yarn/releases
+!.yarn/patches
+
+# grafo local do código
+graphify-out/

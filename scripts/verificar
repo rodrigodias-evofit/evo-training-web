@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mode="${1:---fast}"
+# Nesta máquina os navegadores do Playwright ficam no disco de dados.
+browsers=/Volumes/Dados/caches/ms-playwright
+if [ -z "${PLAYWRIGHT_BROWSERS_PATH:-}" ] && [ -d "$browsers" ]; then export PLAYWRIGHT_BROWSERS_PATH="$browsers"; fi
+run() { echo "== $*"; heavy "$@"; }
+run yarn install --immutable
+run yarn eslint .
+run yarn tsc --noEmit
+node scripts/check-boundaries.mjs --self-test
+node scripts/check-boundaries.mjs
+run yarn contract:check
+run yarn vitest run --maxWorkers=2
+if [ "$mode" = "--full" ]; then
+  run yarn build
+  run yarn playwright test --workers=1
+  run yarn npm audit --severity critical
+  ../.squad/verificar-nomes.sh . | tail -1 | grep -q LIMPO
+fi
+echo "verificar $mode: ok"

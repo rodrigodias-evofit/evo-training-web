@@ -1,0 +1,53 @@
+{
+  "name": "evo-training-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": "24.24.0"
+  },
+  "scripts": {
+    "dev": "next dev -p 4311",
+    "build": "next build",
+    "start": "next start -p 4311",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --maxWorkers=2",
+    "e2e": "playwright test --workers=1",
+    "api:types": "openapi-typescript contract/openapi.json -o src/api/schema.d.ts",
+    "contract:check": "node scripts/check-contract.mjs",
+    "contract:sync": "cp ../evo-training-api/contract/openapi.json contract/openapi.json && cp ../evo-training-api/contract/VERSION contract/VERSION && yarn api:types",
+    "check:boundaries": "node scripts/check-boundaries.mjs"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.7",
+    "lucide-react": "1.91.0",
+    "next": "16.5.1",
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.1",
+    "jsdom": "31.3.0",
+    "msw": "3.0.10",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.10.3",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,22 @@
+name: web
+on:
+  push:
+  pull_request:
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24.24.0 }
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn eslint .
+      - run: yarn tsc --noEmit
+      - run: node scripts/check-boundaries.mjs --self-test && node scripts/check-boundaries.mjs
+      - run: yarn contract:check
+      - run: yarn vitest run --maxWorkers=2
+      - run: yarn build
+      - run: yarn playwright install --with-deps chromium
+      - run: yarn playwright test --workers=1
+      - run: yarn npm audit --severity critical

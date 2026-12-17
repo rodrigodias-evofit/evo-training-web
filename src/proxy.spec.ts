@@ -1,0 +1,43 @@
+import { NextRequest } from 'next/server';
+import { describe, expect, it } from 'vitest';
+import { buildCsp, proxy } from './proxy';
+
+const call = (path: string, cookie?: string) =>
+  proxy(new NextRequest(`http://localhost:4311${path}`, { headers: cookie ? { cookie } : {} }));
+
+describe('proxy (critérios 2 e 4b)', () => {
+  it('/athletes sem cookie redireciona para /login', () => {
+    const res = call('/athletes');
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/login');
+  });
+  it('/login-x sem cookie redireciona para /login', () => {
+    const res = call('/login-x');
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/login');
+  });
+  it('/login e /login/ ficam públicos', () => {
+    for (const p of ['/login', '/login/']) {
+      const res = call(p);
+      expect(res.headers.get('location')).toBeNull();
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+    }
+  });
+  it('com cookie, /athletes segue', () => {
+    const res = call('/athletes', 'evo_session=x');
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.headers.get('x-middleware-next')).toBe('1');
+  });
+  it('/bff/ não redireciona sem cookie (o BFF responde 401 sozinho)', () => {
+    const res = call('/bff/athletes');
+    expect(res.headers.get('location')).toBeNull();
+  });
+  it('toda resposta leva CSP com nonce novo, sem unsafe-inline e sem unsafe-eval em produção', () => {
+    const a = call('/login').headers.get('content-security-policy')!;
+    const b = call('/login').headers.get('content-security-policy')!;
+    expect(a).not.toBe(b);
+    expect(a).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'/);
+    expect(buildCsp('n', false)).not.toMatch(/unsafe-/);
+    expect(call('/athletes').headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+  });
+});
