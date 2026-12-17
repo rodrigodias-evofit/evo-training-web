@@ -603,3 +603,209 @@ describe('servidor falso: catálogo de exercícios (rotas 40 a 46)', () => {
     expectContract('PUT', '/v1/catalog/exercises/{id}/substitutes', empty);
   });
 });
+
+// ---- semana: rotas 47 a 49 e 55 a 58, e a 50 mínima (HIST-ET-013 e 015) ----
+describe('servidor falso: semana (rotas 47 a 58)', () => {
+  const OK = '0190a000-0000-7000-8000-0000000000d2'; // autorização de saúde vigente
+  const BOX = '0190a000-0000-7000-8000-0000000000d3'; // sem autorização de saúde vigente
+  const OTHER = '0190a000-0000-7000-8000-0000000000d1'; // aluno de outro treinador
+  const V = (n: number) => `0190a000-0000-7000-8000-0000000b0${String(n).padStart(3, '0')}`;
+  const body = { startDate: '2027-03-01', intent: 'progredir', startedFrom: 'empty' };
+  const idem = (key = UUID_K()) => ({ 'idempotency-key': key });
+  const complete = (athleteId: string) => call('POST', '/__test/profile', undefined, { athleteId, patch: { goal: 'strength', level: 'beginner', daysPerWeek: 3, minutesPerSession: 60 } });
+  const versionContract = (b: unknown) => {
+    expect(violations(spec.components.schemas.WeekVersionDto!, b)).toEqual([]);
+    const g = (b as { generation: unknown }).generation;
+    if (g) expect(violations(spec.components.schemas.WeekGeneration!, g)).toEqual([]);
+  };
+
+  it('rota 47: opções de intenção, com a caixa de restrições só para quem não tem a autorização de saúde', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    await complete(OK);
+    const ok = await call('GET', `/v1/athletes/${OK}/weeks/intent-options?startDate=2026-12-28`, coach);
+    expect(ok.status).toBe(200);
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks/intent-options', ok);
+    expect(ok.body.options).toHaveLength(7);
+    expect(ok.body.restrictionConfirmRequired).toBe(false);
+    expect(ok.body.previousPublished).toMatchObject({ startDate: '2026-12-07' });
+    expect(ok.body.options.find((o: { intent: string }) => o.intent === 'pico')).toMatchObject({ allowed: false, disabledCode: 'NO_ONE_RM_FOR_PEAK' });
+    const box = await call('GET', `/v1/athletes/${BOX}/weeks/intent-options`, coach);
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks/intent-options', box);
+    expect(box.body.restrictionConfirmRequired).toBe(true);
+    expect(box.body.profileMissing).toEqual(['goal', 'level', 'daysPerWeek', 'minutesPerSession']);
+    expect(JSON.stringify(box.body)).not.toMatch(/lesão|lesao/i);
+    for (const [path, who] of [[`/v1/athletes/${OTHER}/weeks/intent-options`, coach], [`/v1/athletes/${crypto.randomUUID()}/weeks/intent-options`, coach]] as const) expectContract('GET', '/v1/athletes/{athleteId}/weeks/intent-options', await call('GET', path, who));
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks/intent-options', await call('GET', `/v1/athletes/${OK}/weeks/intent-options?startDate=ontem`, coach)); // 400
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks/intent-options', await call('GET', `/v1/athletes/${OK}/weeks/intent-options`, await login('admin@exemplo.test'))); // 403
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks/intent-options', await call('GET', `/v1/athletes/${OK}/weeks/intent-options`)); // 401
+  });
+
+  it('rota 48: cria uma só vez por chave, recusa na ordem do contrato e nenhuma recusa fala de lesão', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    await complete(OK);
+    const key = UUID_K();
+    const first = await call('POST', `/v1/athletes/${OK}/weeks`, coach, body, idem(key));
+    expect(first.status).toBe(202);
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', first);
+    expect(first.body.aiRequestId).toBeNull();
+    const again = await call('POST', `/v1/athletes/${OK}/weeks`, coach, body, idem(key));
+    expect(again.body).toEqual(first.body);
+    expect((await call('GET', '/__test/weeks-state')).body.weeks).toBe(7);
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', await call('POST', `/v1/athletes/${OK}/weeks`, coach, { ...body, intent: 'segurar' }, idem(key))); // 422 chave reaproveitada
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', await call('POST', `/v1/athletes/${OK}/weeks`, coach, body)); // 422 sem chave
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', await call('POST', `/v1/athletes/${OK}/weeks`, coach, { ...body, extra: 1 }, idem())); // 400
+    const overlap = await call('POST', `/v1/athletes/${OK}/weeks`, coach, { ...body, startDate: '2027-03-06' }, idem());
+    expect(overlap.body.error).toMatchObject({ code: 'WEEK_OVERLAP', details: [{ startDate: '2027-03-01' }] });
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', overlap);
+    const pico = await call('POST', `/v1/athletes/${OK}/weeks`, coach, { ...body, startDate: '2027-04-05', intent: 'pico' }, idem());
+    expect(pico.body.error.code).toBe('WEEK_RULE_VIOLATION');
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', pico);
+    const none = await call('POST', `/v1/athletes/${OK}/weeks`, coach, { ...body, startDate: '2020-01-06', startedFrom: 'previous' }, idem());
+    expect(none.body.error).toMatchObject({ code: 'VALIDATION_FAILED', details: [{ field: 'startedFrom' }] });
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', none);
+    const incomplete = await call('POST', `/v1/athletes/${BOX}/weeks`, coach, body, idem());
+    expect(incomplete.body.error.code).toBe('PROFILE_INCOMPLETE');
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', incomplete);
+    await complete(BOX);
+    const need = await call('POST', `/v1/athletes/${BOX}/weeks`, coach, { ...body, startDate: '2027-06-07' }, idem());
+    expect(need.body.error).toMatchObject({ code: 'RESTRICTION_CONFIRM_REQUIRED', details: [] });
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', need);
+    const box = await call('POST', `/v1/athletes/${BOX}/weeks`, coach, { ...body, startDate: '2027-06-07', restrictionConfirmed: true }, idem());
+    expect(box.status).toBe(202);
+    expect((await call('GET', `/v1/week-versions/${box.body.versionId}`, coach)).body.restrictionConfirmedAt).not.toBeNull();
+    await call('POST', '/__test/weeks-ai-error', undefined, { code: 'AI_BUDGET_EXCEEDED' });
+    const budget = await call('POST', `/v1/athletes/${OK}/weeks`, coach, { ...body, startDate: '2027-07-05', startedFrom: 'ai' }, idem());
+    expect(budget.status).toBe(402);
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', budget);
+    await call('POST', '/__test/weeks-ai-error', undefined, { code: 'AI_USER_LIMIT' });
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', await call('POST', `/v1/athletes/${OK}/weeks`, coach, { ...body, startDate: '2027-07-05', startedFrom: 'ai' }, idem())); // 429
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', await call('POST', `/v1/athletes/${OTHER}/weeks`, coach, body, idem())); // 404
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', await call('POST', `/v1/athletes/${OK}/weeks`, await login('admin@exemplo.test'), body, idem())); // 403
+    expectContract('POST', '/v1/athletes/{athleteId}/weeks', await call('POST', `/v1/athletes/${OK}/weeks`, undefined, body, idem())); // 401
+  });
+
+  it('rota 50: a IA avança a cada leitura e termina como pedido; a falha traz o código', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    await complete(OK);
+    const made = await call('POST', `/v1/athletes/${OK}/weeks`, coach, { ...body, startedFrom: 'ai' }, idem());
+    expect(made.body.aiRequestId).not.toBeNull();
+    const seen: string[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const r = await call('GET', `/v1/week-versions/${made.body.versionId}`, coach);
+      expect(r.status).toBe(200);
+      versionContract(r.body);
+      seen.push(r.body.generation.status);
+    }
+    expect(seen).toEqual(['running', 'succeeded', 'succeeded']);
+    await call('POST', '/__test/weeks-generation', undefined, { mode: 'fail', afterPolls: 1 });
+    const bad = await call('POST', `/v1/athletes/${OK}/weeks`, coach, { ...body, startDate: '2027-05-03', startedFrom: 'ai' }, idem());
+    const failed = await call('GET', `/v1/week-versions/${bad.body.versionId}`, coach);
+    versionContract(failed.body);
+    expect(failed.body.generation).toMatchObject({ status: 'failed', failureCode: 'AI_INVALID_OUTPUT' });
+    for (const who of [await login('aluno-app@exemplo.test'), await login('admin@exemplo.test')]) expect((await call('GET', `/v1/week-versions/${V(3)}`, who)).status).toBe(403);
+    expect((await call('GET', `/v1/week-versions/${crypto.randomUUID()}`, coach)).status).toBe(404);
+    expect((await call('GET', '/v1/week-versions/x', coach)).status).toBe(400);
+    expect((await call('GET', `/v1/week-versions/${V(3)}`)).status).toBe(401);
+  });
+
+  it('rota 49: lista da mais recente para a mais antiga, com a versão em edição e cursor', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const all = await call('GET', `/v1/athletes/${OK}/weeks`, coach);
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks', all);
+    expect(all.body.items.map((i: { startDate: string }) => i.startDate)).toEqual(['2026-12-21', '2026-12-07', '2026-11-30']);
+    expect(all.body.items[0]).toMatchObject({ state: 'draft', hasOpenDraft: true, openVersionId: V(3) });
+    expect(all.body.items[1]).toMatchObject({ state: 'published', hasOpenDraft: false, openVersionId: null });
+    const p1 = await call('GET', `/v1/athletes/${OK}/weeks?limit=2`, coach);
+    const p2 = await call('GET', `/v1/athletes/${OK}/weeks?limit=2&cursor=${p1.body.nextCursor}`, coach);
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks', p2);
+    expect(p2.body.items).toHaveLength(1);
+    for (const bad of ['limit=0', 'cursor=lixo', 'from=ontem']) expectContract('GET', '/v1/athletes/{athleteId}/weeks', await call('GET', `/v1/athletes/${OK}/weeks?${bad}`, coach));
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks', await call('GET', `/v1/athletes/${OK}/weeks?from=2027-01-02&to=2027-01-01`, coach)); // 422
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks', await call('GET', `/v1/athletes/${OTHER}/weeks`, coach)); // 404
+    expectContract('GET', '/v1/athletes/{athleteId}/weeks', await call('GET', `/v1/athletes/${OK}/weeks`, await login('admin@exemplo.test'))); // 403
+  });
+
+  it('rotas 55 e 58: enviar e apagar só valem para rascunho', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const sent = await call('POST', `/v1/week-versions/${V(3)}/submit`, coach, {});
+    expect(sent.body.state).toBe('in_review');
+    versionContract(sent.body);
+    expectContract('POST', '/v1/week-versions/{versionId}/submit', sent);
+    expectContract('POST', '/v1/week-versions/{versionId}/submit', await call('POST', `/v1/week-versions/${V(3)}/submit`, coach, {})); // 409
+    expectContract('POST', '/v1/week-versions/{versionId}/submit', await call('POST', `/v1/week-versions/${V(2)}/submit`, await login('admin@exemplo.test'), {})); // 403
+    const gone = await call('DELETE', `/v1/week-versions/${V(4)}`, coach);
+    expect(gone.status).toBe(204);
+    expectContract('DELETE', '/v1/week-versions/{versionId}', gone);
+    expect((await call('GET', `/v1/week-versions/${V(4)}`, coach)).status).toBe(404);
+    expectContract('DELETE', '/v1/week-versions/{versionId}', await call('DELETE', `/v1/week-versions/${V(2)}`, coach)); // 409
+    expectContract('DELETE', '/v1/week-versions/{versionId}', await call('DELETE', `/v1/week-versions/${V(4)}`, coach)); // 404
+  });
+
+  it('rota 56: recusa na ordem do contrato, publica, arquiva a anterior e repete a resposta para a mesma chave', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const approve = (id: string, b: unknown, key = UUID_K(), who = coach) => call('POST', `/v1/week-versions/${id}/approve`, who, b, idem(key));
+    const rule = await approve(V(5), { confirmedWarnings: [], restrictionConfirmed: true });
+    expect(rule.body.error).toMatchObject({ code: 'WEEK_RULE_VIOLATION', details: [{ violations: [{ rule: 'R05' }] }] });
+    expectContract('POST', '/v1/week-versions/{versionId}/approve', rule);
+    const pending = await approve(V(6), { confirmedWarnings: [], restrictionConfirmed: true });
+    expect(pending.body.error.code).toBe('WEEK_PENDING_CHANGES');
+    expectContract('POST', '/v1/week-versions/{versionId}/approve', pending);
+    const box = await approve(V(4), { confirmedWarnings: ['W01', 'W05'] });
+    expect(box.body.error.code).toBe('RESTRICTION_CONFIRM_REQUIRED');
+    expectContract('POST', '/v1/week-versions/{versionId}/approve', box);
+    const warn = await approve(V(4), { confirmedWarnings: ['W01'], restrictionConfirmed: true });
+    expect(warn.body.error).toMatchObject({ code: 'WARNING_NOT_CONFIRMED', details: [{ codes: ['W05'] }] });
+    expectContract('POST', '/v1/week-versions/{versionId}/approve', warn);
+    for (const bad of [{ confirmedWarnings: ['W99'] }, { confirmedWarnings: ['W01', 'W01'] }, { confirmedWarnings: [], extra: true }, {}]) expectContract('POST', '/v1/week-versions/{versionId}/approve', await approve(V(4), bad)); // 400
+    const key = UUID_K();
+    const done = await approve(V(4), { confirmedWarnings: ['W01', 'W05'], restrictionConfirmed: true }, key);
+    expect(done.status).toBe(200);
+    expectContract('POST', '/v1/week-versions/{versionId}/approve', done);
+    expect(done.body).toMatchObject({ state: 'published', approvedByName: 'Aluno Exemplo', warningsAck: ['W01', 'W05'], pdfStatus: 'none' });
+    expect((await approve(V(4), { confirmedWarnings: ['W01', 'W05'], restrictionConfirmed: true }, key)).body).toEqual(done.body);
+    expectContract('POST', '/v1/week-versions/{versionId}/approve', await approve(V(4), { confirmedWarnings: [] })); // 409 já publicada
+    const clean = await approve(V(3), { confirmedWarnings: [] });
+    expect(clean.status).toBe(200);
+    const list = await call('GET', `/v1/athletes/${OK}/weeks`, coach);
+    expect(list.body.items[0]).toMatchObject({ state: 'published', hasOpenDraft: false });
+    expectContract('POST', '/v1/week-versions/{versionId}/approve', await approve(V(3), { confirmedWarnings: [] }, UUID_K(), await login('admin@exemplo.test'))); // 403
+    expectContract('POST', '/v1/week-versions/{versionId}/approve', await approve(crypto.randomUUID(), { confirmedWarnings: [] })); // 404
+    expectContract('POST', '/v1/week-versions/{versionId}/approve', await call('POST', `/v1/week-versions/${V(3)}/approve`, coach, { confirmedWarnings: [] })); // 422 sem chave
+  });
+
+  it('rota 57: copia a publicada em rascunho, uma só vez, e recusa o que não é publicado', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const make = (id: string, key = UUID_K()) => call('POST', `/v1/week-versions/${id}/new-version`, coach, {}, idem(key));
+    const key = UUID_K();
+    const made = await make(V(2), key);
+    expect(made.status).toBe(201);
+    expectContract('POST', '/v1/week-versions/{versionId}/new-version', made);
+    expect(made.body).toMatchObject({ versionNo: 2, revision: 1, state: 'draft' });
+    expect((await make(V(2), key)).body).toEqual(made.body);
+    const open = await make(V(2));
+    expect(open.body.error).toMatchObject({ code: 'WEEK_OPEN_VERSION_EXISTS', details: [{ versionId: made.body.versionId, state: 'draft' }] });
+    expectContract('POST', '/v1/week-versions/{versionId}/new-version', open);
+    expectContract('POST', '/v1/week-versions/{versionId}/new-version', await make(V(3))); // 409 rascunho
+    expectContract('POST', '/v1/week-versions/{versionId}/new-version', await call('POST', `/v1/week-versions/${V(2)}/new-version`, coach, { x: 1 }, idem())); // 400
+    expectContract('POST', '/v1/week-versions/{versionId}/new-version', await call('POST', `/v1/week-versions/${V(2)}/new-version`, await login('admin@exemplo.test'), {}, idem())); // 403
+  });
+
+  it('rotas 52 e 53 provisórias: validação e diferença no formato do contrato', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    for (const [id, errors, warnings, pending, restriction] of [[V(3), 0, 0, 0, false], [V(4), 0, 2, 0, true], [V(5), 1, 0, 0, true], [V(6), 2, 0, 2, true]] as const) {
+      const r = await call('POST', `/v1/week-versions/${id}/validate`, coach, {});
+      expectContract('POST', '/v1/week-versions/{versionId}/validate', r);
+      expect([r.body.errors.length, r.body.warnings.length, r.body.pendingChangeCount, r.body.restrictionConfirmRequired]).toEqual([errors, warnings, pending, id === V(3) ? false : restriction]);
+      const d = await call('GET', `/v1/week-versions/${id}/diff`, coach);
+      expectContract('GET', '/v1/week-versions/{versionId}/diff', d);
+    }
+  });
+});

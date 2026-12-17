@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { createHealthMock } from './mock-health.mjs';
 import { createCatalogMock } from './catalog-mock.mjs'; // catalog
+import { createWeeksMock } from './weeks-mock.mjs'; // weeks (HIST-ET-013 e 015)
 
 const TENANT = '0190a000-0000-7000-8000-000000000001';
 const PASSWORD = 'senha-de-teste-10';
@@ -80,12 +81,14 @@ export function createMockApi() {
   let conflictNext;
   let health; // autorizações, ficha, marcas, lesões e chaves (e2e/mock-health.mjs)
   const catalog = createCatalogMock(); // catalog
+  const weeks = createWeeksMock({ athletes: () => athletes, links: () => links, consents: (id) => health.consentList(id), profileMissing: (id) => health.profileMissing(id) }); // weeks
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
     team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
     teamUsers = seedTeamUsers(); dyn = new Map(); invites = []; resetTokens = new Map(); idem = new Map(); idemLog = []; dropNext = false;
     athletes = seedAthletes(); audit = seedAudit(); conflictNext = false;
     catalog.reset(); // catalog
+    weeks.reset(); // weeks
     links = new Map(athletes.filter((a) => a.coachId).map((a, i) => [a.id, { id: A(`b${i}`), athleteId: a.id, coachId: a.coachId, startedAt: '2026-12-01T12:00:00.000Z', endedAt: null }]));
     health?.reset();
   };
@@ -171,6 +174,10 @@ export function createMockApi() {
     if (path.startsWith('/__test/') && (await health.control(req, res, path, url))) return; // controles de autorizações, ficha, marcas e lesões
     { // catalog
       const c = await catalog.control(req, path, () => body(req));
+      if (c) return send(res, c.status, c.body);
+    }
+    { // weeks: controles do teste
+      const c = await weeks.control(req, path, () => body(req));
       if (c) return send(res, c.status, c.body);
     }
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
@@ -465,6 +472,11 @@ export function createMockApi() {
     { // catalog: rotas 40 a 46
       const c = await catalog.handle(req, url, path, u, () => body(req));
       if (c) return send(res, c.status, c.body);
+    }
+    { // weeks: rotas 47 a 58 (a 202 leva corpo, então não passa por `send`)
+      const w = await weeks.handle(req, url, path, u, () => body(req));
+      if (w?.drop) return req.socket.destroy();
+      if (w) { if (w.status === 204) return send(res, 204); res.writeHead(w.status, { 'content-type': 'application/json' }); return res.end(JSON.stringify(w.body)); }
     }
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
   });

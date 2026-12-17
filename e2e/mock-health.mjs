@@ -166,5 +166,5 @@ export function createHealthMock(deps) {
     return true;
   }
 
-  return { reset, control, handle, consentList };
+  return { reset, control, handle, consentList, profileMissing: (id) => profileOf(id).missing }; // profileMissing: HIST-ET-013 (semanas)
 }
