@@ -12,7 +12,7 @@ const failText = (f: Extract<ActionResult, { ok: false }>, fallback: string) =>
 
 function Body({ versionId, meta, slowWait, reload }: { versionId: string; meta: PdfMeta; slowWait: boolean; reload: (quiet?: boolean) => Promise<void> }) {
   const ask = useRequestPdf(versionId, () => { void reload(true); });
-  const fresh = useNewVersion(versionId, (id) => nav.goTo(`/weeks/${id}/review`));
+  const fresh = useNewVersion(versionId, (id) => nav.goTo(`/weeks/${id}`));
   const requestBtn = (label: string, primary: boolean) => (
     <button type="button" className={primary ? primaryClass : btnClass} disabled={ask.busy} onClick={() => { void ask.run(); }}>{ask.busy ? m.requesting : label}</button>
   );

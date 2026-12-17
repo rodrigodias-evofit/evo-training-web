@@ -81,7 +81,7 @@ describe('PdfPanel: os cinco estados do PDF', () => {
     expect(screen.getByText('A semana continua publicada. Para corrigir, crie uma nova versão e aprove de novo.')).toBeInTheDocument();
     expect(container.textContent).not.toContain('LINES_OVER_LIMIT');
     fireEvent.click(screen.getByRole('button', { name: 'Criar nova versão' }));
-    await vi.waitFor(() => expect(goTo).toHaveBeenCalledWith(`/weeks/${NEW_ID}/review`));
+    await vi.waitFor(() => expect(goTo).toHaveBeenCalledWith(`/weeks/${NEW_ID}`));
     expect(key).toBeTruthy();
   });
   it('qa_failed: se já existe versão aberta, mostra o motivo e fica na tela', async () => {

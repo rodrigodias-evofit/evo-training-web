@@ -4,7 +4,7 @@ import { getSessionToken } from '@/lib/session';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const FORWARD_REQUEST = ['idempotency-key', 'if-match', 'x-request-id'] as const;
-const FORWARD_RESPONSE = ['etag', 'retry-after', 'x-request-id'] as const;
+const FORWARD_RESPONSE = ['content-disposition', 'etag', 'retry-after', 'x-request-id'] as const;
 
 /** Monta o caminho da API sem deixar um segmento sair de /v1 nem virar consulta. Devolve null se for suspeito. */
 function apiPath(segments: string[]): string | null {

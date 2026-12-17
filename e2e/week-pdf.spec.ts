@@ -49,7 +49,7 @@ test.describe('painel do PDF da semana', () => {
     await expect(page.getByText(/divida o dia em Parte 1 e Parte 2/)).toBeVisible();
     await expect(page.getByText('A semana continua publicada. Para corrigir, crie uma nova versão e aprove de novo.')).toBeVisible();
     await page.getByRole('button', { name: 'Criar nova versão' }).click();
-    await page.waitForURL(/\/weeks\/[0-9a-f-]{36}\/review$/);
+    await page.waitForURL(/\/weeks\/[0-9a-f-]{36}$/);
   });
   test('failed: texto de falha e "Gerar de novo"', async ({ page, request }) => {
     await control(request, 'pdf', { state: 'failed' });
