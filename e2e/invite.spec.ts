@@ -197,7 +197,7 @@ test.describe('equipe (administrador)', () => {
     await login(page, 'admin@exemplo.test');
     await page.goto('/team/users');
     await expect(page.getByRole('table', { name: 'Lista de usuários' })).toBeVisible();
-    await page.getByRole('button', { name: 'Desativar: Administrador Exemplo' }).click();
+    await page.getByRole('button', { name: 'Desativar: Administrador Exemplo', exact: true }).click();
     await expect(page.locator('main [role=alert]')).toHaveText('Administrador Exemplo: A equipe precisa de pelo menos um administrador ativo.');
     await page.getByRole('button', { name: 'Tornar administrador: Treinador Exemplo' }).click();
     await expect(page.getByRole('button', { name: 'Remover administrador: Treinador Exemplo' })).toBeVisible();
@@ -206,8 +206,8 @@ test.describe('equipe (administrador)', () => {
     await expect(page.getByText('Treinador Exemplo')).toHaveCount(0);
     await page.getByLabel('Papel').selectOption('admin');
     // Com outro administrador, a própria conta pode ser desativada. A sessão dela cai no pedido seguinte.
-    await page.getByRole('button', { name: 'Desativar: Administrador Exemplo' }).click();
-    await expect(page.getByRole('button', { name: 'Ativar: Administrador Exemplo' })).toBeVisible();
+    await page.getByRole('button', { name: 'Desativar: Administrador Exemplo', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Ativar: Administrador Exemplo', exact: true })).toBeVisible();
     await page.getByLabel('Papel').selectOption('athlete');
     await expect(page).toHaveURL(/\/login\?motivo=revogada$/);
   });
