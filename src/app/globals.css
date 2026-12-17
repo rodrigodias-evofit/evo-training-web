@@ -1,5 +1,5 @@
 @import "tailwindcss";
-:root { --accent: #4B5563; --accent-fg: #FFFFFF; }
+:root { --accent: #6B7280; --accent-fg: #FFFFFF; }
 html { overflow-x: hidden; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .skip-link { position: absolute; left: -9999px; }
