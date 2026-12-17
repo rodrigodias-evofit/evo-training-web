@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { createCatalogMock } from './catalog-mock.mjs'; // catalog
 
 const TENANT = '0190a000-0000-7000-8000-000000000001';
 const PASSWORD = 'senha-de-teste-10';
@@ -16,6 +17,7 @@ const USERS = {
   'solo@exemplo.test': { id: '0190a000-0000-7000-8000-0000000000a3', name: 'Treinador Exemplo', roles: { admin: true, coach: false, athlete: false }, pending: false, others: 0 },
   'admin@exemplo.test': { id: '0190a000-0000-7000-8000-0000000000a4', name: 'Administrador Exemplo', roles: { admin: true, coach: false, athlete: false }, pending: false, others: 0 },
   'bloqueado@exemplo.test': null,
+  'aluno-app@exemplo.test': { id: '0190a000-0000-7000-8000-0000000000a5', name: 'Aluna Exemplo', roles: { admin: false, coach: false, athlete: true }, pending: false, others: 0 }, // catalog: só aluno, sem acesso ao catálogo
 };
 const COACH_ID = '0190a000-0000-7000-8000-0000000000c1';
 const COACH2_ID = '0190a000-0000-7000-8000-0000000000c2';
@@ -75,11 +77,13 @@ export function createMockApi() {
   let links; // alunoId -> vínculo ativo { id, athleteId, coachId, startedAt, endedAt }
   let audit; // linhas de auditoria
   let conflictNext;
+  const catalog = createCatalogMock(); // catalog
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
     team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
     teamUsers = seedTeamUsers(); dyn = new Map(); invites = []; resetTokens = new Map(); idem = new Map(); idemLog = []; dropNext = false;
     athletes = seedAthletes(); audit = seedAudit(); conflictNext = false;
+    catalog.reset(); // catalog
     links = new Map(athletes.filter((a) => a.coachId).map((a, i) => [a.id, { id: A(`b${i}`), athleteId: a.id, coachId: a.coachId, startedAt: '2026-12-01T12:00:00.000Z', endedAt: null }]));
   };
   reset();
@@ -160,6 +164,10 @@ export function createMockApi() {
     }
     if (req.method === 'POST' && path === '/__test/conflict-next') { conflictNext = true; return send(res, 200, { ok: true }); }
     if (req.method === 'POST' && path === '/__test/disable-user') { const id = (await body(req))?.id; const t = teamUsers.find((x) => x.id === id); if (t) t.status = 'disabled'; return send(res, 200, { ok: true }); }
+    { // catalog
+      const c = await catalog.control(req, path, () => body(req));
+      if (c) return send(res, c.status, c.body);
+    }
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
 
     if (req.method === 'POST' && path === '/v1/auth/login') {
@@ -447,6 +455,10 @@ export function createMockApi() {
         items: items.map((r) => ({ ...r, actorName: nameOf(r.actorUserId), subjectName: nameOf(r.subjectUserId) })),
         nextCursor: rows.length > limit ? b64({ a: last.occurredAt, id: last.id }) : null,
       });
+    }
+    { // catalog: rotas 40 a 46
+      const c = await catalog.handle(req, url, path, u, () => body(req));
+      if (c) return send(res, c.status, c.body);
     }
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
   });

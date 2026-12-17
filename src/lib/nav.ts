@@ -9,6 +9,7 @@ export const navItems: NavItem[] = [
   { href: '/privacy/security', label: messages.nav.security, roles: ['admin', 'coach', 'athlete'] },
   { href: '/team', label: messages.nav.team, roles: ['admin'] },
   { href: '/audit', label: messages.nav.audit, roles: ['admin'] },
+  { href: '/catalog', label: messages.nav.catalog, roles: ['admin', 'coach'] }, // catalog
 ];
 
 export const itemsFor = (roles: Record<Role, boolean>): NavItem[] => navItems.filter((i) => i.roles.some((r) => roles[r]));

@@ -29,6 +29,7 @@ export const messages = {
   },
   nav: {
     main: 'Navegação principal', skip: 'Pular para o conteúdo', athletes: 'Alunos', audit: 'Auditoria', security: 'Segurança', team: 'Equipe',
+    catalog: 'Catálogo', // catalog
     logout: 'Sair', signedInAs: 'Conta',
   },
   terms: {
@@ -157,5 +158,51 @@ export const messages = {
       aiKind: 'Uso', aiKindValue: { week: 'semana', meal: 'refeição', bodyfat_demo: 'demonstração de gordura' } as Record<string, string>, status: 'Resultado',
       fields: 'Campos', fieldValue: { name: 'nome', accentHex: 'cor', timezone: 'fuso horário' } as Record<string, string>,
     },
+  },
+
+  // ---- catalog (HIST-ET-009) ----
+  catalog: {
+    title: 'Catálogo de exercícios', newButton: 'Novo exercício', newTitle: 'Novo exercício', copyTitle: 'Nova cópia para a equipe', copySuffix: ' (equipe)',
+    filters: 'Filtros', search: 'Buscar por nome', pattern: 'Padrão de movimento', kind: 'Tipo', equipment: 'Equipamento', all: 'Todos',
+    showArchived: 'Mostrar arquivados', list: 'Lista de exercícios', empty: 'Nenhum exercício encontrado.',
+    loadMore: 'Carregar mais', loadMoreError: 'Não foi possível carregar mais. Tente de novo.',
+    cols: { name: 'Nome', pattern: 'Padrão', kind: 'Tipo', origin: 'Origem' },
+    kindName: { strength: 'Força', gymnastics: 'Ginástica', cardio: 'Cardio', accessory: 'Acessório' },
+    scope: { base: 'Plataforma', team: 'Equipe' }, archived: 'Arquivado',
+    region: {
+      neck: 'Pescoço', shoulder: 'Ombro', elbow_wrist: 'Cotovelo e punho', upper_back: 'Parte alta das costas', lower_back: 'Lombar',
+      hip: 'Quadril', knee: 'Joelho', ankle_foot: 'Tornozelo e pé',
+    },
+    notFound: 'Exercício não encontrado', back: 'Voltar para a lista',
+    technique: 'Exercício técnico', highImpact: 'Exercício de impacto', yes: 'Sim', no: 'Não', regions: 'Regiões do corpo', noEquipment: 'Sem equipamento',
+    videoQuery: 'Consulta de vídeo', watch: 'Ver vídeo', newTab: '(abre em outra aba)',
+    baseNote: 'Exercício da plataforma. Para mudar, crie um para a sua equipe.', copy: 'Criar cópia',
+    edit: 'Editar', archive: 'Arquivar', archiveAsk: (name: string) => `Arquivar "${name}"? Ele deixa de entrar em semanas novas. As semanas já publicadas continuam válidas.`,
+    archiveYes: 'Confirmar arquivamento', cancel: 'Cancelar', archivedDone: 'Exercício arquivado.', actionError: 'Não foi possível concluir a ação.',
+    substitutesTitle: 'Substitutos por equipamento ausente', substitutesNone: 'Nenhum substituto definido.',
+    substituteLine: (eq: string) => `Sem ${eq}, usar`,
+    editSubstitutes: 'Definir substitutos', noEquipmentForSubstitutes: 'Este exercício não exige equipamento, então não tem substituto.',
+    substituteSearch: (eq: string) => `Buscar substituto para a falta de ${eq}`, substitutePick: (eq: string) => `Substituto para a falta de ${eq}`,
+    substituteNone: 'Sem substituto', substituteHint: 'Digite parte do nome para buscar.', substituteSave: 'Salvar substitutos', substitutesSaved: 'Substitutos salvos.',
+    substituteSearchFailed: 'Não foi possível buscar. Tente de novo.',
+    substituteReason: {
+      not_required: 'O exercício não exige este equipamento.', duplicate: 'Este equipamento está repetido.', self: 'Um exercício não pode substituir a si mesmo.',
+      not_found: 'O substituto não foi encontrado.', requires_missing: 'Este substituto exige o equipamento que falta.', archived: 'Este substituto está arquivado.',
+    } as Record<string, string>,
+    form: {
+      name: 'Nome', pattern: 'Padrão de movimento', kind: 'Tipo', choose: 'Escolha', regionsLegend: 'Regiões do corpo que o movimento carrega',
+      regionsHint: 'Marque todas as regiões que o movimento carrega. Na dúvida, marque; o sistema bloqueia o exercício para quem tem lesão nessas regiões.',
+      regionsRequired: 'Marque ao menos uma região. Sem região, o exercício fica de fora do plano de quem tem lesão.',
+      highImpact: 'Exercício de impacto', highImpactHint: 'Saltos, corrida, corda, burpee e levantamento olímpico.', technique: 'É exercício técnico',
+      equipmentLegend: 'Equipamentos', video: 'Consulta de vídeo', videoHint: 'Opcional. Sem texto, o sistema usa o nome do exercício.',
+      videoPreview: (q: string) => `Prévia da consulta: ${q}`, save: 'Salvar', saving: 'Salvando…', saved: 'Exercício salvo.', nothingToSave: 'Nada para salvar.',
+      nameRequired: 'Informe o nome do exercício.', patternRequired: 'Escolha o padrão de movimento.', kindRequired: 'Escolha o tipo.',
+    },
+    errors: {
+      EXERCISE_NAME_TAKEN: 'Já existe um exercício com este nome.',
+      EXERCISE_READONLY: 'Exercício da plataforma não pode ser alterado. Crie uma cópia para a sua equipe.',
+      VIDEO_QUERY_INVALID: 'A consulta de vídeo deve ter só letras sem acento, números e espaços, e terminar em «execucao».',
+      SUBSTITUTE_INVALID: 'Este substituto não serve para o equipamento ausente.',
+    } as Record<string, string>,
   },
 } as const;
