@@ -1,9 +1,8 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { messages } from '@/lib/messages.pt-BR';
-import { Field } from './field';
 import { takeFromAddress, type ResetActions } from './public-flow';
-import { btnClass, errorClass, primaryClass } from './ui';
+import { Field, btnClass, errorClass, primaryClass } from '@/features/shared';
 
 const m = messages;
 type Mode = 'init' | 'request' | 'sent' | 'confirm' | 'done' | 'invalid';

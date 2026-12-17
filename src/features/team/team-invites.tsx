@@ -6,11 +6,8 @@ import type { components } from '@/api/schema';
 import { LoadView, useLoad } from '@/features/auth';
 import { formatDate, formatTime } from '@/lib/format';
 import { messages } from '@/lib/messages.pt-BR';
-import { attempt, errorText } from './api-call';
-import { Field } from './field';
 import { createKeyHolder } from './idempotency';
-import { btnClass, errorClass, primaryClass } from './ui';
-import { useCursorList } from './use-cursor-list';
+import { attempt, cellClass, errorText, Field, btnClass, errorClass, primaryClass, useCursorList } from '@/features/shared';
 
 type Invite = components['schemas']['InviteItem'];
 type Roles = components['schemas']['Roles'];
@@ -18,7 +15,6 @@ type StateFilter = Invite['state'] | '';
 const m = messages.invites;
 const roleName = messages.users.role;
 const select = 'mt-1 block min-h-11 w-full rounded border border-gray-500 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2';
-const cell = 'max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-3 before:font-medium before:content-[attr(data-label)] sm:before:hidden sm:px-3 sm:py-2';
 const rolesText = (r: Roles) => (['admin', 'coach', 'athlete'] as const).filter((k) => r[k]).map((k) => roleName[k]).join(', ');
 
 /** Convite novo. A Idempotency-Key muda quando a pessoa muda os dados e se repete quando a rede falha. */
@@ -153,11 +149,11 @@ function List({ state }: { state: StateFilter }) {
               <tbody role="rowgroup" className="max-sm:block">
                 {list.items.map((i) => (
                   <tr key={i.id} role="row" className="border-b border-gray-300 max-sm:mb-3 max-sm:block max-sm:space-y-2 max-sm:rounded max-sm:border max-sm:p-3">
-                    <td role="cell" data-label={m.cols.email} className={cell}><span className="min-w-0 break-all">{i.email}</span></td>
-                    <td role="cell" data-label={m.cols.roles} className={cell}><span>{rolesText(i.roles)}</span></td>
-                    <td role="cell" data-label={m.cols.state} className={cell}><span>{m.state[i.state]}</span></td>
-                    <td role="cell" data-label={m.cols.expires} className={cell}><span>{formatDate(i.expiresAt)} {formatTime(i.expiresAt)}</span></td>
-                    <td role="cell" className={`${cell} sm:text-right`}>{actions(i)}</td>
+                    <td role="cell" data-label={m.cols.email} className={cellClass}><span className="min-w-0 break-all">{i.email}</span></td>
+                    <td role="cell" data-label={m.cols.roles} className={cellClass}><span>{rolesText(i.roles)}</span></td>
+                    <td role="cell" data-label={m.cols.state} className={cellClass}><span>{m.state[i.state]}</span></td>
+                    <td role="cell" data-label={m.cols.expires} className={cellClass}><span>{formatDate(i.expiresAt)} {formatTime(i.expiresAt)}</span></td>
+                    <td role="cell" className={`${cellClass} sm:text-right`}>{actions(i)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -6,9 +6,7 @@ import type { components } from '@/api/schema';
 import { LoadView } from '@/features/auth';
 import { formatDate, formatTime } from '@/lib/format';
 import { messages } from '@/lib/messages.pt-BR';
-import { attempt, errorText } from './api-call';
-import { btnClass } from './ui';
-import { useCursorList } from './use-cursor-list';
+import { attempt, cellClass, errorText, btnClass, useCursorList } from '@/features/shared';
 
 type User = components['schemas']['TeamUserItem'];
 type RoleFilter = 'admin' | 'coach' | 'athlete' | '';
@@ -18,7 +16,6 @@ const m = messages.users;
 const rolesText = (r: User['roles']) => (['admin', 'coach', 'athlete'] as const).filter((k) => r[k]).map((k) => m.role[k]).join(', ');
 const lastLogin = (u: User) => (u.lastLoginAt ? `${formatDate(u.lastLoginAt)} ${formatTime(u.lastLoginAt)}` : m.never);
 const select = 'mt-1 block min-h-11 w-full rounded border border-gray-500 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2';
-const cell = 'max-sm:flex max-sm:items-start max-sm:justify-between max-sm:gap-3 before:font-medium before:content-[attr(data-label)] sm:before:hidden sm:px-3 sm:py-2';
 
 function List({ role, status }: { role: RoleFilter; status: StatusFilter }) {
   const list = useCursorList<User>((cursor) => apiBrowser.GET('/v1/team/users', {
@@ -65,12 +62,12 @@ function List({ role, status }: { role: RoleFilter; status: StatusFilter }) {
               <tbody role="rowgroup" className="max-sm:block">
                 {list.items.map((u) => (
                   <tr key={u.id} role="row" className="border-b border-gray-300 max-sm:mb-3 max-sm:block max-sm:space-y-2 max-sm:rounded max-sm:border max-sm:p-3">
-                    <td role="cell" data-label={m.cols.name} className={`${cell} break-words font-medium`}><span className="min-w-0 break-words">{u.name}</span></td>
-                    <td role="cell" data-label={m.cols.email} className={cell}><span className="min-w-0 break-all">{u.email}</span></td>
-                    <td role="cell" data-label={m.cols.roles} className={cell}><span>{rolesText(u.roles)}</span></td>
-                    <td role="cell" data-label={m.cols.status} className={cell}><span>{m.status[u.status]}</span></td>
-                    <td role="cell" data-label={m.cols.lastLogin} className={cell}><span>{lastLogin(u)}</span></td>
-                    <td role="cell" className={`${cell} sm:text-right`}>{actions(u)}</td>
+                    <td role="cell" data-label={m.cols.name} className={`${cellClass} break-words font-medium`}><span className="min-w-0 break-words">{u.name}</span></td>
+                    <td role="cell" data-label={m.cols.email} className={cellClass}><span className="min-w-0 break-all">{u.email}</span></td>
+                    <td role="cell" data-label={m.cols.roles} className={cellClass}><span>{rolesText(u.roles)}</span></td>
+                    <td role="cell" data-label={m.cols.status} className={cellClass}><span>{m.status[u.status]}</span></td>
+                    <td role="cell" data-label={m.cols.lastLogin} className={cellClass}><span>{lastLogin(u)}</span></td>
+                    <td role="cell" className={`${cellClass} sm:text-right`}>{actions(u)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -42,7 +42,7 @@ test('login correto entra no layout, cookie HttpOnly e token fora do JavaScript'
   await page.getByLabel('Senha').fill('senha-de-teste-10');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/athletes$/);
-  await expect(page.getByRole('heading', { name: 'Atletas' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Alunos' })).toBeVisible();
   const cookie = (await context.cookies()).find((c) => c.name === 'evo_session');
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax', path: '/', secure: false });
   expect(cookie!.expires - Date.now() / 1000).toBeGreaterThan(2_591_000);
@@ -107,7 +107,7 @@ test('bloqueio: mesma mensagem de senha errada, mais o tempo de espera', async (
 test('termo pendente: só a tela de termos, aceite libera o sistema', async ({ page }) => {
   await login(page, 'termos@exemplo.test');
   await expect(page).toHaveURL(/\/privacy\/terms$/);
-  await expect(page.getByRole('link', { name: 'Atletas' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Alunos' })).toHaveCount(0);
   for (const path of ['/athletes', '/privacy/security']) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/privacy\/terms$/);
@@ -119,7 +119,7 @@ test('termo pendente: só a tela de termos, aceite libera o sistema', async ({ p
   await expect(go).toBeEnabled();
   await go.click();
   await expect(page).toHaveURL(/\/athletes$/);
-  await expect(page.getByRole('link', { name: 'Atletas' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Alunos' })).toBeVisible();
 });
 
 test('aparelhos: lista, encerra um, encerra os outros e mostra o vazio', async ({ page }) => {
@@ -158,10 +158,10 @@ test('API fora do ar: o layout mostra o erro com "Tentar de novo" e o conteúdo 
   await control(request, 'outage', { on: true });
   await page.goto('/athletes');
   await expect(page.getByText('Não foi possível concluir. Tente de novo.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Atletas' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Alunos' })).toHaveCount(0);
   await control(request, 'outage', { on: false });
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
-  await expect(page.getByRole('heading', { name: 'Atletas' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Alunos' })).toBeVisible();
 });
 
 test('sessão revogada: vai ao login com a mensagem, apaga o cookie e não entra em laço', async ({ page, context, request }) => {
@@ -219,7 +219,7 @@ test.describe('telas novas em 360 px e só com teclado', () => {
   test('aparelhos: sem rolagem horizontal, menu vertical, botões de 44 px e encerrar só com teclado', async ({ page }) => {
     await login(page);
     await expect(page.getByRole('link', { name: 'Segurança' })).toBeVisible();
-    const a = (await page.getByRole('link', { name: 'Atletas' }).boundingBox())!;
+    const a = (await page.getByRole('link', { name: 'Alunos' }).boundingBox())!;
     const b = (await page.getByRole('link', { name: 'Segurança' }).boundingBox())!;
     expect(b.y).toBeGreaterThan(a.y); // lista vertical
     await page.getByRole('link', { name: 'Segurança' }).click();

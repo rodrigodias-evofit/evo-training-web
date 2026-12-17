@@ -5,9 +5,7 @@ import type { components } from '@/api/schema';
 import { LoadView, useLoad } from '@/features/auth';
 import { messages } from '@/lib/messages.pt-BR';
 import { DEFAULT_ACCENT, applyAccent, evaluateTheme, normalizeHex } from '@/lib/theme';
-import { attempt, errorText } from './api-call';
-import { Field } from './field';
-import { btnClass, errorClass, primaryClass } from './ui';
+import { attempt, errorText, Field, btnClass, errorClass, primaryClass } from '@/features/shared';
 
 type Team = components['schemas']['TeamResponse'];
 const m = messages.team;

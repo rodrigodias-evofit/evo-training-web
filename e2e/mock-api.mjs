@@ -18,11 +18,15 @@ const USERS = {
   'bloqueado@exemplo.test': null,
 };
 const COACH_ID = '0190a000-0000-7000-8000-0000000000c1';
+const COACH2_ID = '0190a000-0000-7000-8000-0000000000c2';
+const ATHLETE_NO_COACH = '0190a000-0000-7000-8000-0000000000d4';
+const ACTIONS = ['auth.login', 'auth.login_failed', 'auth.logout', 'auth.password_reset', 'user.role_change', 'user.disable', 'link.change', 'invite.create', 'invite.accept', 'week.approve', 'week.change_decision', 'consent.grant', 'consent.decline', 'consent.revoke', 'access.health_read', 'access.photo_view', 'export.request', 'export.download', 'account.erase', 'flag.change', 'authz.denied', 'ai.call', 'team.update'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const roles3 = (admin, coach, athlete) => ({ admin, coach, athlete });
 const seedTeamUsers = () => [
   { id: '0190a000-0000-7000-8000-0000000000d1', name: 'Aluno Um Exemplo', email: 'aluno1@exemplo.test', roles: roles3(false, false, true), status: 'active', lastLoginAt: null },
   { id: COACH_ID, name: 'Treinador Exemplo', email: 'treinador@exemplo.test', roles: roles3(false, true, false), status: 'active', lastLoginAt: '2026-12-16T12:00:00.000Z' },
+  { id: COACH2_ID, name: 'Treinador Dois Exemplo', email: 'treinador2@exemplo.test', roles: roles3(false, true, false), status: 'active', lastLoginAt: null },
   { id: USERS['admin@exemplo.test'].id, name: 'Administrador Exemplo', email: 'admin@exemplo.test', roles: roles3(true, false, false), status: 'active', lastLoginAt: '2026-12-17T12:00:00.000Z' },
 ];
 
@@ -33,6 +37,26 @@ const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 const contrastOk = (hex) => { const l = lum(hex); return Math.max(ratio(1, l), ratio(0, l)) >= 4.5 && ratio(l, lum('#101012')) >= 3.0; };
 const maskEmail = (e) => `${e[0]}***@${e.split('@')[1]}`;
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const A = (n) => `0190a000-0000-7000-8000-0000000000${n}`;
+const seedAthletes = () => [
+  { id: A('d1'), name: 'Aluno Um Exemplo', email: 'aluno1@exemplo.test', status: 'active', coachId: COACH_ID },
+  { id: A('d2'), name: 'Bruna Exemplo', email: 'bruna@exemplo.test', status: 'active', coachId: USERS['aluno@exemplo.test'].id },
+  { id: A('d3'), name: 'Carlos Exemplo', email: 'carlos@exemplo.test', status: 'active', coachId: USERS['aluno@exemplo.test'].id },
+  { id: ATHLETE_NO_COACH, name: 'Diana Exemplo', email: 'diana@exemplo.test', status: 'active', coachId: null },
+  { id: A('d5'), name: 'Eduardo Exemplo', email: 'eduardo@exemplo.test', status: 'disabled', coachId: COACH_ID },
+];
+const seedAudit = () => {
+  const admin = USERS['admin@exemplo.test'].id;
+  const row = (n, occurredAt, action, actorUserId, subjectUserId, meta) => ({ id: A(`e${n}`), occurredAt, action, actorUserId, objectType: null, objectId: null, subjectUserId, meta });
+  return [
+    row(1, '2026-12-17T11:00:00.000Z', 'authz.denied', USERS['aluno@exemplo.test'].id, A('d1'), { rule: 'access:athlete.summary', method: 'GET', route: '/v1/athletes/:athleteId' }),
+    row(2, '2026-12-15T12:00:00.000Z', 'auth.login', admin, null, { client: 'web', sessionId: A('f1') }),
+    row(3, '2026-12-10T15:00:00.000Z', 'link.change', admin, A('d1'), { fromCoachId: null, toCoachId: COACH_ID }),
+    row(4, '2026-12-10T10:00:00.000Z', 'link.change', admin, A('d2'), { fromCoachId: COACH_ID, toCoachId: USERS['aluno@exemplo.test'].id }),
+    row(5, '2026-12-01T12:00:00.000Z', 'auth.login_failed', null, null, { client: 'web', locked: false }),
+    row(6, '2026-11-20T12:00:00.000Z', 'team.update', admin, null, { fields: ['name'] }),
+  ];
+};
 const unb64 = (c) => { try { return JSON.parse(Buffer.from(c, 'base64url').toString('utf8')); } catch { return null; } };
 
 export function createMockApi() {
@@ -47,10 +71,16 @@ export function createMockApi() {
   let idem; // chave -> { hash, status, body }
   let idemLog; // chaves recebidas, para o teste conferir
   let dropNext;
+  let athletes; // alunos da equipe
+  let links; // alunoId -> vínculo ativo { id, athleteId, coachId, startedAt, endedAt }
+  let audit; // linhas de auditoria
+  let conflictNext;
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
     team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
     teamUsers = seedTeamUsers(); dyn = new Map(); invites = []; resetTokens = new Map(); idem = new Map(); idemLog = []; dropNext = false;
+    athletes = seedAthletes(); audit = seedAudit(); conflictNext = false;
+    links = new Map(athletes.filter((a) => a.coachId).map((a, i) => [a.id, { id: A(`b${i}`), athleteId: a.id, coachId: a.coachId, startedAt: '2026-12-01T12:00:00.000Z', endedAt: null }]));
   };
   reset();
 
@@ -87,6 +117,12 @@ export function createMockApi() {
     const done = accepted.get(email) ?? new Set();
     return TERMS.filter((t) => !done.has(`${t.docKind}:${t.version}`));
   };
+  const nameOf = (id) => {
+    if (!id) return null;
+    const t = teamUsers.find((x) => x.id === id) ?? athletes.find((x) => x.id === id) ?? Object.values(USERS).find((x) => x && x.id === id) ?? [...dyn.values()].find((x) => x.id === id);
+    return t?.name ?? null;
+  };
+  const coachRef = (a) => { const l = links.get(a.id); return l ? { id: l.coachId, name: nameOf(l.coachId) ?? 'Treinador removido' } : null; };
   const body = (req) => new Promise((resolve) => {
     let raw = '';
     req.on('data', (c) => { raw += c; });
@@ -112,6 +148,18 @@ export function createMockApi() {
     if (req.method === 'POST' && path === '/__test/drop-next') { dropNext = true; return send(res, 200, { ok: true }); }
     if (req.method === 'GET' && path === '/__test/idempotency') return send(res, 200, idemLog);
     if (req.method === 'GET' && path === '/__test/invite-count') return send(res, 200, { count: invites.length });
+    if (req.method === 'POST' && path === '/__test/seed-athletes') { // acrescenta N alunos ativos sem treinador
+      const n = Number((await body(req))?.count ?? 0);
+      for (let i = 0; i < n; i += 1) athletes.push({ id: randomUUID(), name: `Aluno Lote ${String(i + 1).padStart(3, '0')}`, email: `lote${i + 1}@exemplo.test`, status: 'active', coachId: null });
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && path === '/__test/seed-audit') { // acrescenta N linhas antigas, uma por minuto
+      const n = Number((await body(req))?.count ?? 0);
+      for (let i = 0; i < n; i += 1) audit.push({ id: randomUUID(), occurredAt: new Date(Date.UTC(2026, 9, 1, 12, i)).toISOString(), action: 'auth.logout', actorUserId: USERS['admin@exemplo.test'].id, objectType: null, objectId: null, subjectUserId: null, meta: { sessionId: randomUUID() } });
+      return send(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && path === '/__test/conflict-next') { conflictNext = true; return send(res, 200, { ok: true }); }
+    if (req.method === 'POST' && path === '/__test/disable-user') { const id = (await body(req))?.id; const t = teamUsers.find((x) => x.id === id); if (t) t.status = 'disabled'; return send(res, 200, { ok: true }); }
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
 
     if (req.method === 'POST' && path === '/v1/auth/login') {
@@ -331,6 +379,74 @@ export function createMockApi() {
       if (i.usedAt) return send(res, 409, apiError('CONFLICT', 'Este valor já está em uso.'));
       if (!i.revokedAt) i.revokedAt = new Date().toISOString();
       return send(res, 204);
+    }
+
+    // ---- Alunos e auditoria (rotas 23, 25, 27 e 28) ----
+    const UUID_I = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const limitOf = () => { const v = url.searchParams.get('limit'); if (v === null) return 50; const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 100 ? n : null; };
+    const cursorOf = () => { const c = url.searchParams.get('cursor'); if (c === null) return { ok: true, at: null }; const d = c.length <= 200 ? unb64(c) : null; return d && typeof d.a === 'string' && typeof d.id === 'string' ? { ok: true, at: d } : { ok: false }; };
+    const lowerName = (a) => a.name.toLowerCase();
+    const publicAthlete = (a) => ({ id: a.id, name: a.name, email: a.email, status: a.status, coach: coachRef(a) });
+    if (req.method === 'GET' && path === '/v1/athletes') {
+      if (!(u.roles.admin || u.roles.coach)) return forbidden();
+      const status = url.searchParams.get('status') ?? 'active';
+      const q = url.searchParams.get('q');
+      const limit = limitOf();
+      const cur = cursorOf();
+      if (!['active', 'disabled'].includes(status) || (q !== null && (q.length < 1 || q.length > 100)) || limit === null || !cur.ok) return invalid();
+      const rows = athletes
+        .filter((a) => a.status === status && (u.roles.admin || links.get(a.id)?.coachId === u.id) && (q === null || a.name.toLowerCase().includes(q.toLowerCase())))
+        .sort((x, y) => (lowerName(x) < lowerName(y) ? -1 : lowerName(x) > lowerName(y) ? 1 : x.id < y.id ? -1 : 1))
+        .filter((a) => !cur.at || lowerName(a) > cur.at.a || (lowerName(a) === cur.at.a && a.id > cur.at.id));
+      const items = rows.slice(0, limit);
+      return send(res, 200, { items: items.map(publicAthlete), nextCursor: rows.length > limit ? b64({ a: lowerName(items[items.length - 1]), id: items[items.length - 1].id }) : null });
+    }
+    const athleteOne = /^\/v1\/athletes\/([^/]+)$/.exec(path);
+    if (req.method === 'GET' && athleteOne) {
+      const a = UUID_I.test(athleteOne[1]) ? athletes.find((x) => x.id === athleteOne[1]) : undefined;
+      if (!a) return send(res, 404, apiError('NOT_FOUND', 'Não encontramos o que você procura.'));
+      if (!(u.roles.admin || (u.roles.coach && links.get(a.id)?.coachId === u.id))) return forbidden();
+      return send(res, 200, { ...publicAthlete(a), consents: [] });
+    }
+    const coachRoute = /^\/v1\/team\/athletes\/([^/]+)\/coach$/.exec(path);
+    if (req.method === 'PUT' && coachRoute) {
+      if (!UUID_I.test(coachRoute[1])) return invalid();
+      const b = await body(req);
+      if (!b || typeof b.coachId !== 'string' || !UUID_I.test(b.coachId)) return invalid();
+      const a = athletes.find((x) => x.id === coachRoute[1]);
+      if (!a) return send(res, 404, apiError('NOT_FOUND', 'Não encontramos o que você procura.'));
+      if (conflictNext) { conflictNext = false; return send(res, 409, apiError('CONFLICT', 'Outra troca aconteceu ao mesmo tempo. Tente de novo.')); }
+      if (!teamUsers.some((t) => t.id === b.coachId && t.roles.coach && t.status === 'active')) return send(res, 422, apiError('ROLE_INVALID', 'Esta combinação de papéis não é permitida.'));
+      const old = links.get(a.id);
+      if (old && old.coachId === b.coachId) return send(res, 200, old);
+      const now = new Date().toISOString();
+      const link = { id: randomUUID(), athleteId: a.id, coachId: b.coachId, startedAt: now, endedAt: null };
+      links.set(a.id, link);
+      a.coachId = b.coachId;
+      audit.push({ id: randomUUID(), occurredAt: now, action: 'link.change', actorUserId: u.id, objectType: 'athlete_link', objectId: link.id, subjectUserId: a.id, meta: { fromCoachId: old?.coachId ?? null, toCoachId: b.coachId } });
+      return send(res, 200, link);
+    }
+    if (req.method === 'GET' && path === '/v1/team/audit') {
+      const g = (k) => url.searchParams.get(k);
+      const limit = limitOf();
+      const cur = cursorOf();
+      const when = (k) => { const v = g(k); if (v === null) return { ok: true, ms: null }; const ms = /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(v) ? Date.parse(v) : NaN; return Number.isNaN(ms) ? { ok: false } : { ok: true, ms }; };
+      const from = when('from');
+      const to = when('to');
+      if ((g('action') !== null && !ACTIONS.includes(g('action'))) || (g('actorId') !== null && !UUID_I.test(g('actorId'))) || (g('subjectId') !== null && !UUID_I.test(g('subjectId')))
+        || !from.ok || !to.ok || limit === null || !cur.ok) return invalid();
+      if (from.ms !== null && to.ms !== null && (from.ms > to.ms || to.ms - from.ms > 366 * 86_400_000)) return send(res, 422, apiError('VALIDATION_FAILED', 'Alguns dados estão inválidos. Confira os campos.'));
+      const rows = audit
+        .filter((r) => (g('action') === null || r.action === g('action')) && (g('actorId') === null || r.actorUserId === g('actorId')) && (g('subjectId') === null || r.subjectUserId === g('subjectId'))
+          && (from.ms === null || Date.parse(r.occurredAt) >= from.ms) && (to.ms === null || Date.parse(r.occurredAt) < to.ms))
+        .sort((x, y) => (x.occurredAt === y.occurredAt ? (x.id < y.id ? 1 : -1) : x.occurredAt < y.occurredAt ? 1 : -1))
+        .filter((r) => !cur.at || r.occurredAt < cur.at.a || (r.occurredAt === cur.at.a && r.id < cur.at.id));
+      const items = rows.slice(0, limit);
+      const last = items[items.length - 1];
+      return send(res, 200, {
+        items: items.map((r) => ({ ...r, actorName: nameOf(r.actorUserId), subjectName: nameOf(r.subjectUserId) })),
+        nextCursor: rows.length > limit ? b64({ a: last.occurredAt, id: last.id }) : null,
+      });
     }
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
   });

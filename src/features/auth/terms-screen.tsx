@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { StateEmpty } from '@/components/states';
@@ -77,7 +78,7 @@ export function TermsScreen() {
           return (
             <>
               <StateEmpty title={messages.terms.done} />
-              <p className="text-center"><a href="/athletes" className="inline-flex min-h-11 min-w-11 items-center rounded border border-gray-500 px-4 py-2 focus-visible:outline-2">{messages.terms.goOn}</a></p>
+              <p className="text-center"><Link href="/athletes" className="inline-flex min-h-11 min-w-11 items-center rounded border border-gray-500 px-4 py-2 focus-visible:outline-2">{messages.terms.goOn}</Link></p>
             </>
           );
         }

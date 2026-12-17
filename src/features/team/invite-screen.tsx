@@ -2,9 +2,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { StateError, StateLoading, StateOffline } from '@/components/states';
 import { messages } from '@/lib/messages.pt-BR';
-import { Field } from './field';
 import { takeFromAddress, type AcceptResult, type InviteActions, type InviteInfo } from './public-flow';
-import { btnClass, errorClass, primaryClass } from './ui';
+import { Field, btnClass, errorClass, primaryClass } from '@/features/shared';
 
 type View =
   | { s: 'loading' } | { s: 'none' } | { s: 'invalid' } | { s: 'error' } | { s: 'offline' } | { s: 'limited' }

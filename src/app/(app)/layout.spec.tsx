@@ -23,11 +23,11 @@ const show = async () => render(await AppLayout({ children: <p>conteúdo</p> }))
 beforeEach(() => { vi.stubEnv('API_BASE_URL', API); hdrs.path = '/athletes'; hdrs.extra = {}; });
 
 describe('layout (app)', () => {
-  it('treinador vê Atletas e Segurança; aluno só Segurança; tem botão Sair', async () => {
+  it('treinador vê Alunos e Segurança; aluno só Segurança; tem botão Sair', async () => {
     server.use(http.get(`${API}/v1/me`, () => me(roles({ coach: true }))));
     const a = await show();
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Atletas', 'Segurança']);
-    expect(screen.getByRole('link', { name: 'Atletas' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alunos', 'Segurança']);
+    expect(screen.getByRole('link', { name: 'Alunos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
     a.unmount();
     server.use(http.get(`${API}/v1/me`, () => me(roles({ athlete: true }))));
@@ -67,7 +67,7 @@ describe('layout (app)', () => {
   it('administrador vê o item Equipe; treinador não', async () => {
     server.use(http.get(`${API}/v1/me`, () => me(roles({ admin: true }))));
     const a = await show();
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Atletas', 'Segurança', 'Equipe']);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alunos', 'Segurança', 'Equipe', 'Auditoria']);
     a.unmount();
     server.use(http.get(`${API}/v1/me`, () => me(roles({ coach: true }))));
     await show();

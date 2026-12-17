@@ -236,3 +236,94 @@ describe('servidor falso: equipe, usuários e convites do administrador (rotas 1
     expectContract('POST', '/v1/team/invites/{inviteId}/resend', await call('POST', `/v1/team/invites/${m.id}/resend`, admin, undefined, { 'idempotency-key': UUID_K() })); // 409
   });
 });
+
+describe('servidor falso: alunos, troca de treinador e auditoria (rotas 23, 25, 27 e 28)', () => {
+  const D1 = '0190a000-0000-7000-8000-0000000000d1';
+  const D4 = '0190a000-0000-7000-8000-0000000000d4';
+  const C2 = '0190a000-0000-7000-8000-0000000000c2';
+  it('lista de alunos: administrador vê todos, treinador só os seus, aluno e anônimo recebem erro', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const coach = await login('aluno@exemplo.test');
+    const all = await call('GET', '/v1/athletes', admin);
+    expect(all.body.items.map((a: { name: string }) => a.name)).toEqual(['Aluno Um Exemplo', 'Bruna Exemplo', 'Carlos Exemplo', 'Diana Exemplo']);
+    expectContract('GET', '/v1/athletes', all);
+    const mine = await call('GET', '/v1/athletes', coach);
+    expect(mine.body.items.map((a: { name: string }) => a.name)).toEqual(['Bruna Exemplo', 'Carlos Exemplo']);
+    expectContract('GET', '/v1/athletes', mine);
+    expectContract('GET', '/v1/athletes', await call('GET', '/v1/athletes?status=disabled', admin));
+    expectContract('GET', '/v1/athletes', await call('GET', '/v1/athletes?q=bru', admin));
+    expectContract('GET', '/v1/athletes', await call('GET', '/v1/athletes?status=x', admin)); // 400
+    expectContract('GET', '/v1/athletes', await call('GET', '/v1/athletes'));
+    const first = await call('GET', '/v1/athletes?limit=2', admin);
+    expect(first.body.nextCursor).not.toBeNull();
+    const second = await call('GET', `/v1/athletes?limit=2&cursor=${first.body.nextCursor}`, admin);
+    expect(second.body.items.map((a: { name: string }) => a.name)).toEqual(['Carlos Exemplo', 'Diana Exemplo']);
+    expect(second.body.nextCursor).toBeNull();
+    expectContract('GET', '/v1/athletes', second);
+    expectContract('GET', '/v1/athletes', await call('GET', '/v1/athletes?cursor=lixo', admin)); // 400
+  });
+  it('resumo: 200, 403 para treinador sem vínculo, 404 para id desconhecido ou mal escrito', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const coach = await login('aluno@exemplo.test');
+    const ok = await call('GET', `/v1/athletes/${D1}`, admin);
+    expect(ok.body.coach.name).toBe('Treinador Exemplo');
+    expectContract('GET', '/v1/athletes/{athleteId}', ok);
+    expectContract('GET', '/v1/athletes/{athleteId}', await call('GET', `/v1/athletes/${D4}`, admin)); // sem treinador
+    expectContract('GET', '/v1/athletes/{athleteId}', await call('GET', `/v1/athletes/${D1}`, coach)); // 403
+    expectContract('GET', '/v1/athletes/{athleteId}', await call('GET', `/v1/athletes/${crypto.randomUUID()}`, admin)); // 404
+    expectContract('GET', '/v1/athletes/{athleteId}', await call('GET', '/v1/athletes/abc', admin)); // 404
+    expectContract('GET', '/v1/athletes/{athleteId}', await call('GET', `/v1/athletes/${D1}`));
+  });
+  it('troca de treinador: 200, mesmo treinador, 422, 404, 400, 403, 409 e auditoria gravada', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const put = (id: string, token: string | undefined, body: unknown) => call('PUT', `/v1/team/athletes/${id}/coach`, token, body);
+    const ok = await put(D1, admin, { coachId: C2 });
+    expect(ok.body).toMatchObject({ athleteId: D1, coachId: C2, endedAt: null });
+    expectContract('PUT', '/v1/team/athletes/{athleteId}/coach', ok);
+    expect((await call('GET', `/v1/athletes/${D1}`, admin)).body.coach.name).toBe('Treinador Dois Exemplo');
+    const same = await put(D1, admin, { coachId: C2 });
+    expect(same.body.id).toBe(ok.body.id);
+    expectContract('PUT', '/v1/team/athletes/{athleteId}/coach', same);
+    expectContract('PUT', '/v1/team/athletes/{athleteId}/coach', await put(D1, admin, { coachId: D4 })); // 422: aluno não é treinador
+    expectContract('PUT', '/v1/team/athletes/{athleteId}/coach', await put(crypto.randomUUID(), admin, { coachId: C2 })); // 404
+    expectContract('PUT', '/v1/team/athletes/{athleteId}/coach', await put('x', admin, { coachId: C2 })); // 400
+    expectContract('PUT', '/v1/team/athletes/{athleteId}/coach', await put(D1, admin, { coachId: 1 })); // 400
+    expectContract('PUT', '/v1/team/athletes/{athleteId}/coach', await put(D1, await login('aluno@exemplo.test'), { coachId: C2 })); // 403
+    expectContract('PUT', '/v1/team/athletes/{athleteId}/coach', await put(D1, undefined, { coachId: C2 })); // 401
+    await call('POST', '/__test/conflict-next');
+    expectContract('PUT', '/v1/team/athletes/{athleteId}/coach', await put(D1, admin, { coachId: C2 })); // 409
+    const log = await call('GET', '/v1/team/audit?action=link.change', admin);
+    expect(log.body.items[0].meta).toEqual({ fromCoachId: '0190a000-0000-7000-8000-0000000000c1', toCoachId: C2 });
+  });
+  it('auditoria: ordem, filtros, período com fim exclusivo, cursor, 400, 422 e 403', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const all = await call('GET', '/v1/team/audit', admin);
+    expectContract('GET', '/v1/team/audit', all);
+    const dates = all.body.items.map((i: { occurredAt: string }) => i.occurredAt);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(all.body.items.find((i: { action: string }) => i.action === 'auth.login_failed').actorName).toBeNull();
+    const one = await call('GET', '/v1/team/audit?action=link.change', admin);
+    expect(one.body.items).toHaveLength(2);
+    expect(one.body.items[0].subjectName).toBe('Aluno Um Exemplo');
+    const day = await call('GET', '/v1/team/audit?from=2026-12-10T00:00:00-03:00&to=2026-12-11T00:00:00-03:00', admin);
+    expect(day.body.items).toHaveLength(2);
+    const upTo = await call('GET', '/v1/team/audit?to=2026-12-10T15:00:00.000Z', admin); // fim exclusivo
+    expect(upTo.body.items.map((i: { id: string }) => i.id)).not.toContain('0190a000-0000-7000-8000-0000000000e3');
+    const p1 = await call('GET', '/v1/team/audit?limit=4', admin);
+    const p2 = await call('GET', `/v1/team/audit?limit=4&cursor=${p1.body.nextCursor}`, admin);
+    expect([...p1.body.items, ...p2.body.items]).toHaveLength(6);
+    expect(p2.body.nextCursor).toBeNull();
+    expectContract('GET', '/v1/team/audit', p2);
+    expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit?action=nada', admin)); // 400
+    expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit?actorId=x', admin)); // 400
+    expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit?from=ontem', admin)); // 400
+    expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit?from=2026-12-11T00:00:00-03:00&to=2026-12-10T00:00:00-03:00', admin)); // 422
+    expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit?from=2025-01-01T00:00:00-03:00&to=2026-12-10T00:00:00-03:00', admin)); // 422
+    expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit', await login('aluno@exemplo.test'))); // 403
+    expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit'));
+  });
+});
