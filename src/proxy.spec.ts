@@ -28,6 +28,13 @@ describe('proxy (critérios 2 e 4b)', () => {
     expect(res.headers.get('location')).toBeNull();
     expect(res.headers.get('x-middleware-next')).toBe('1');
   });
+  it('x-evo-path leva o caminho real, mesmo que o cliente mande outro', () => {
+    const res = proxy(new NextRequest('http://localhost:4311/athletes', { headers: { cookie: 'evo_session=x', 'x-evo-path': '/privacy/terms' } }));
+    expect(res.headers.get('x-middleware-request-x-evo-path')).toBe('/athletes');
+  });
+  it('/login/expired é público (sessão vencida não pode gerar laço)', () => {
+    expect(call('/login/expired?motivo=revogada').headers.get('location')).toBeNull();
+  });
   it('/bff/ não redireciona sem cookie (o BFF responde 401 sozinho)', () => {
     const res = call('/bff/athletes');
     expect(res.headers.get('location')).toBeNull();

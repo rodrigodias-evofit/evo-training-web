@@ -2,17 +2,19 @@
 import { useActionState } from 'react';
 import { messages } from '@/lib/messages.pt-BR';
 
-export type LoginState = { error: 'invalid' | 'error'; email: string } | null;
+export type LoginState = { error: 'invalid' | 'error'; email: string; retryAfterSec: number | null } | null;
 
 const field = 'mt-1 block min-h-11 w-full rounded border border-gray-500 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2';
 
-export function LoginForm({ loginAction }: { loginAction: (state: LoginState, form: FormData) => Promise<LoginState> }) {
+export function LoginForm({ loginAction, notice }: { loginAction: (state: LoginState, form: FormData) => Promise<LoginState>; notice?: string }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, null);
   return (
     <form action={action} className="space-y-4" noValidate>
+      {notice && !state && <p role="status" className="text-sm font-medium">{notice}</p>}
       {state && (
         <p role="alert" className="text-sm font-medium text-red-800">
           {state.error === 'invalid' ? messages.login.invalid : messages.login.error}
+          {state.retryAfterSec !== null && ` ${messages.login.locked(state.retryAfterSec)}`}
         </p>
       )}
       <div>

@@ -68,7 +68,7 @@ describe('BFF origem (critério 4)', () => {
     const res = await GET(req('GET', { 'sec-fetch-site': 'same-origin' }), ctx(['athletes']));
     expect(res.status).toBe(200);
     expect(seen!.get('authorization')).toBe('Bearer tok-secreto');
-    expect(seen!.get('x-evo-client')).toBe('web/0.1.0');
+    expect(seen!.get('x-evo-client')).toBe('web/0.2.0');
     expect(seenUrl).toBe(`${API}/v1/athletes?x=1`);
   });
   it('o token nunca volta no corpo nem nos cabeçalhos', async () => {
@@ -124,5 +124,18 @@ describe('BFF caminho e API fora do ar', () => {
     const res = await GET(req('GET', same), ctx(['athletes']));
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: { code: 'UPSTREAM_UNAVAILABLE', message: 'O sistema está fora do ar. Tente de novo em instantes.', requestId: '' } });
+  });
+});
+
+describe('BFF e o endereço do cliente (L-81)', () => {
+  it('cabeçalhos de IP e de chave escritos pelo navegador não chegam à API', async () => {
+    vi.stubEnv('TRUST_PROXY', 'true');
+    vi.stubEnv('WEB_SHARED_SECRET', 's'.repeat(32));
+    const res = await GET(req('GET', {
+      'sec-fetch-site': 'same-origin', 'x-forwarded-for': '1.1.1.1, 203.0.113.7', 'x-evo-client-ip': '9.9.9.9', 'x-evo-web-key': 'forjada',
+    }), ctx(['athletes']));
+    expect(seen!.get('x-evo-client-ip')).toBe('203.0.113.7');
+    expect(seen!.get('x-evo-web-key')).toBe('s'.repeat(32));
+    expect(JSON.stringify([...res.headers]) + await res.text()).not.toContain('s'.repeat(32));
   });
 });

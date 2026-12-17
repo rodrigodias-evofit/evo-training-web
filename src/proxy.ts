@@ -26,6 +26,7 @@ export function proxy(req: NextRequest) {
   } else {
     const headers = new Headers(req.headers);
     headers.set('x-nonce', nonce);
+    headers.set('x-evo-path', pathname); // o layout (app) usa o caminho para trancar a navegação enquanto há termo pendente; o valor do cliente é sobrescrito
     headers.set('content-security-policy', csp); // o Next lê o nonce daqui e o aplica aos próprios scripts
     res = NextResponse.next({ request: { headers } });
   }

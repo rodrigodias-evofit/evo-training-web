@@ -1,0 +1,27 @@
+import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const jar = vi.hoisted(() => ({ set: vi.fn(), get: vi.fn(), delete: vi.fn() }));
+vi.mock('next/headers', () => ({ cookies: async () => jar }));
+
+import { GET } from './route';
+
+const call = (qs: string, site?: string) =>
+  GET(new NextRequest(`http://localhost:4311/login/expired${qs}`, { headers: site ? { 'sec-fetch-site': site } : {} }));
+beforeEach(() => jar.delete.mockReset());
+
+describe('/login/expired', () => {
+  it('apaga o cookie e leva ao /login com o motivo (revogada)', async () => {
+    const res = await call('?motivo=revogada', 'same-origin');
+    expect(jar.delete).toHaveBeenCalledWith('evo_session');
+    expect(new URL(res.headers.get('location')!).pathname + new URL(res.headers.get('location')!).search).toBe('/login?motivo=revogada');
+  });
+  it('motivo desconhecido vira "expirada"; o destino é sempre /login (sem laço)', async () => {
+    const res = await call('?motivo=<script>');
+    expect(res.headers.get('location')).toBe('http://localhost:4311/login?motivo=expirada');
+  });
+  it('pedido de outro site não apaga o cookie', async () => {
+    await call('?motivo=revogada', 'cross-site');
+    expect(jar.delete).not.toHaveBeenCalled();
+  });
+});

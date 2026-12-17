@@ -1,12 +1,16 @@
 import { loginAction } from './actions';
-import { LoginForm } from '@/features/auth/login-form';
+import { LoginForm } from '@/features/auth';
 import { messages } from '@/lib/messages.pt-BR';
 
-export default function LoginPage() {
+const NOTICES: Record<string, string> = { revogada: messages.login.revoked, expirada: messages.login.expired };
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ motivo?: string | string[] }> }) {
+  const { motivo } = await searchParams;
+  const notice = typeof motivo === 'string' ? NOTICES[motivo] : undefined;
   return (
     <main id="conteudo" className="mx-auto w-full max-w-sm p-4 sm:p-6">
       <h1 className="mb-6 text-2xl font-semibold">{messages.login.title}</h1>
-      <LoginForm loginAction={loginAction} />
+      <LoginForm loginAction={loginAction} notice={notice} />
     </main>
   );
 }

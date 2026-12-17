@@ -1,21 +1,33 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { client } from '@/api/client';
+import { apiServer } from '@/api/server';
 import { setSession } from '@/lib/session';
-import type { LoginState } from '@/features/auth/login-form';
+import type { LoginState } from '@/features/auth';
+
+const retryOf = (body: unknown): number | null => {
+  const s = (body as { error?: { retryAfterSec?: unknown } } | undefined)?.error?.retryAfterSec;
+  return typeof s === 'number' && s > 0 ? s : null;
+};
 
 export async function loginAction(_: LoginState, form: FormData): Promise<LoginState> {
   const email = String(form.get('email') ?? '');
-  let result;
+  let token: string;
   try {
-    result = await client.POST('/v1/auth/login', {
+    const { data, error, response } = await (await apiServer(null)).POST('/v1/auth/login', {
       body: { email, password: String(form.get('password') ?? ''), client: 'web' },
     });
+    if (!data) return { error: response.status === 401 ? 'invalid' : 'error', email, retryAfterSec: retryOf(error) };
+    token = data.token;
   } catch {
-    return { error: 'error', email };
+    return { error: 'error', email, retryAfterSec: null };
   }
-  const { data, response } = result;
-  if (!data) return { error: response.status === 401 ? 'invalid' : 'error', email };
-  await setSession(data.token);
-  redirect('/athletes');
+  await setSession(token);
+  let dest = '/athletes';
+  try {
+    const me = await (await apiServer(token)).GET('/v1/me');
+    if ((me.data?.termsPending.length ?? 0) > 0) dest = '/privacy/terms';
+  } catch {
+    // Sem resposta de /v1/me: o layout confere os termos na próxima tela.
+  }
+  redirect(dest);
 }

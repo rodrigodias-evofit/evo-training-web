@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { identityHeaders } from '@/api/identity-headers';
 import { getSessionToken } from '@/lib/session';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -33,7 +34,7 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
   const safePath = apiPath(path);
   if (safePath === null) return NextResponse.json({ error: { code: 'NOT_FOUND', message: 'Página não encontrada.', requestId: '' } }, { status: 404 });
   const url = `${API}/v1/${safePath}${req.nextUrl.search}`;
-  const headers: Record<string, string> = { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'x-evo-client': 'web/0.1.0' };
+  const headers: Record<string, string> = { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...identityHeaders(req.headers) };
   // Ida: cabeçalhos que a API exige em rotas com idempotência, controle de revisão e rastreio.
   for (const h of FORWARD_REQUEST) { const v = req.headers.get(h); if (v) headers[h] = v; }
   let upstream: Response;

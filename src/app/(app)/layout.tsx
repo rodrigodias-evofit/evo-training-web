@@ -1,12 +1,49 @@
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { apiServer } from '@/api/server';
+import { LogoutButton, ReloadState } from '@/features/auth';
+import { itemsFor } from '@/lib/nav';
 import { messages } from '@/lib/messages.pt-BR';
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+const TERMS_PATH = '/privacy/terms';
+
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  let r;
+  try {
+    r = await (await apiServer()).GET('/v1/me'); // sem cache: o papel e os termos valem para esta requisição
+  } catch {
+    r = undefined; // API fora do ar
+  }
+  if (r?.response.status === 401) {
+    const revoked = (r.error as { error?: { code?: string } } | undefined)?.error?.code === 'AUTH_SESSION_REVOKED';
+    redirect(`/login/expired?motivo=${revoked ? 'revogada' : 'expirada'}`);
+  }
+  const me = r?.data;
+  if (!me) return <ReloadState />;
+
+  const path = (await headers()).get('x-evo-path') ?? '';
+  const pending = me.termsPending.length > 0;
+  if (pending && path !== TERMS_PATH) redirect(TERMS_PATH);
+  const items = pending ? [] : itemsFor(me.roles);
+
   return (
     <div className="mx-auto w-full max-w-5xl p-4">
-      <header className="flex flex-wrap items-center gap-3 border-b border-gray-300 pb-3">
-        <span className="text-lg font-semibold">{messages.app.name}</span>
-        <nav aria-label={messages.nav.main} />
+      <header className="flex flex-col gap-3 border-b border-gray-300 pb-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <span className="text-lg font-semibold">{me.team.name}</span>
+        <nav aria-label={messages.nav.main} className="sm:flex-1">
+          <ul className="flex flex-col gap-1 sm:flex-row sm:gap-3">
+            {items.map((i) => (
+              <li key={i.href}>
+                <a href={i.href} aria-current={path === i.href ? 'page' : undefined}
+                  className="inline-flex min-h-11 min-w-11 items-center rounded px-3 py-2 aria-[current=page]:font-semibold aria-[current=page]:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+                  {i.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <LogoutButton />
       </header>
       <main id="conteudo" className="py-6">{children}</main>
     </div>
