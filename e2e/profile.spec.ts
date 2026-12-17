@@ -76,15 +76,15 @@ test.describe('marcas de 1RM', () => {
     const marcas = sec(page, 'Marcas de 1RM');
     await expect(marcas.getByText('Nenhuma marca registrada.')).toBeVisible();
     await marcas.getByLabel('Buscar exercício de força').fill('agach');
-    await expect(marcas.getByRole('button', { name: 'Escolher Supino reto' })).toHaveCount(0);
-    await marcas.getByRole('button', { name: 'Escolher Agachamento livre' }).click();
+    await expect(marcas.getByRole('button', { name: 'Escolher Levantamento terra' })).toHaveCount(0);
+    await marcas.getByRole('button', { name: 'Escolher Agachamento costas' }).click();
     await marcas.getByLabel('Marca em kg').fill('100,5');
     await marcas.getByLabel('Data da marca').fill(yesterday()); // a marca anterior é de outro dia; no mesmo dia o valor só corrige a marca
     await marcas.getByRole('button', { name: 'Salvar marca' }).click();
     await expect(marcas.getByText('Marca salva.')).toBeVisible();
     await expect(marcas.getByText('100,5 kg')).toBeVisible();
     await marcas.getByLabel('Buscar exercício de força').fill('agach');
-    await marcas.getByRole('button', { name: 'Escolher Agachamento livre' }).click();
+    await marcas.getByRole('button', { name: 'Escolher Agachamento costas' }).click();
     await marcas.getByLabel('Marca em kg').fill('140');
     await marcas.getByRole('button', { name: 'Salvar marca' }).click();
     await expect(marcas.getByText('Este valor está fora do comum. Confirmar?')).toBeVisible();
@@ -97,8 +97,8 @@ test.describe('marcas de 1RM', () => {
     await login(page, 'aluno@exemplo.test');
     await open(page, D2);
     const marcas = sec(page, 'Marcas de 1RM');
-    await marcas.getByLabel('Buscar exercício de força').fill('supino');
-    await marcas.getByRole('button', { name: 'Escolher Supino reto' }).click();
+    await marcas.getByLabel('Buscar exercício de força').fill('levantamento');
+    await marcas.getByRole('button', { name: 'Escolher Levantamento terra' }).click();
     await marcas.getByLabel('Marca em kg').fill('80,555');
     await marcas.getByRole('button', { name: 'Salvar marca' }).click();
     await expect(marcas.getByText('Informe o peso com até duas casas decimais. Exemplo: 82,5.')).toBeVisible();

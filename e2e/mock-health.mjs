@@ -1,6 +1,7 @@
-// Parte do servidor falso para autorizações, ficha, marcas, lesões, catálogo e chaves gerais (HIST-ET-010 e HIST-ET-011).
+// Parte do servidor falso para autorizações, ficha, marcas, lesões e chaves gerais (HIST-ET-010 e HIST-ET-011).
 // Responde no formato do contrato; src/test/mock-api.spec.ts confere. Só para teste.
 import { randomUUID } from 'node:crypto';
+import { EQUIPMENT, PATTERNS } from './catalog-mock.mjs'; // uma só lista de equipamentos, padrões e exercícios
 
 const A = (n) => `0190a000-0000-7000-8000-0000000000${n}`;
 const UUID_I = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -8,31 +9,13 @@ const KINDS = ['health', 'health_diary', 'meal_ai', 'album', 'album_coach', 'bod
 const GOALS = ['strength', 'hypertrophy', 'conditioning', 'weight_loss', 'general'];
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
 const REGIONS = ['neck', 'shoulder', 'elbow_wrist', 'upper_back', 'lower_back', 'hip', 'knee', 'ankle_foot', 'other'];
-const EQUIPMENT = [
-  ['barbell', 'Barra'], ['dumbbell', 'Halteres'], ['kettlebell', 'Kettlebell'], ['band', 'Faixa elástica'], ['pullup_bar', 'Barra fixa'], ['rings', 'Argolas'],
-  ['box', 'Caixa de salto'], ['rope', 'Corda naval'], ['rower', 'Remo'], ['bike', 'Bicicleta'], ['skierg', 'Esqui ergômetro'], ['medicine_ball', 'Bola medicinal'],
-  ['bench', 'Banco'], ['rack', 'Rack'], ['sled', 'Trenó'], ['jump_rope', 'Corda de pular'], ['ab_mat', 'Colchonete'],
-];
-const PATTERNS = [['squat', 'Agachar'], ['hinge', 'Dobrar o quadril'], ['push', 'Empurrar'], ['pull', 'Puxar'], ['carry', 'Carregar'], ['core', 'Core']];
-const ex = (n, namePt, slug, patternCode, kind, extra = {}) => ({
-  id: A(n), slug, namePt, patternCode, kind, isTechnique: false, highImpact: false, stressRegions: ['lower_back'], videoQuery: `${namePt} técnica`, equipment: ['barbell'], scope: 'base', archived: false, ...extra,
-});
-const EXERCISES = [
-  ex('f1', 'Agachamento livre', 'agachamento-livre', 'squat', 'strength', { stressRegions: ['knee', 'hip'] }),
-  ex('f2', 'Levantamento terra', 'levantamento-terra', 'hinge', 'strength'),
-  ex('f3', 'Supino reto', 'supino-reto', 'push', 'strength', { stressRegions: ['shoulder'] }),
-  ex('f4', 'Remada curvada', 'remada-curvada', 'pull', 'strength'),
-  ex('f5', 'Corrida leve', 'corrida-leve', 'core', 'cardio', { equipment: [] }),
-  ex('f6', 'Supino antigo', 'supino-antigo', 'push', 'strength', { archived: true }),
-];
-const strip = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const emptyConsents = () => Object.fromEntries(KINDS.map((k) => [k, { state: 'never', stale: false }]));
 const cents = (v) => Math.round(v * 100);
 
 /**
- * `deps`: `send`, `apiError`, `body`, `page` do servidor principal e `athletes()`, `links()` (os mapas são trocados no reset).
+ * `deps`: `send`, `apiError`, `body`, `page` do servidor principal `exercise(id)` do catálogo e `athletes()`, `links()` (os mapas são trocados no reset).
  */
 export function createHealthMock(deps) {
   let consents; let flags; let profiles; let marks; let injuries;
@@ -95,7 +78,7 @@ export function createHealthMock(deps) {
         && intOk(b.daysPerWeek, 1, 7) && intOk(b.minutesPerSession, 20, 180) && Array.isArray(b.equipment) && b.equipment.length <= 17
         && b.equipment.every((c) => typeof c === 'string' && /^[a-z_]{2,30}$/.test(c)) && new Set(b.equipment).size === b.equipment.length && 'goal' in b && 'level' in b && 'daysPerWeek' in b && 'minutesPerSession' in b;
       if (!ok) return invalid(res);
-      if (!b.equipment.every((c) => EQUIPMENT.some(([k]) => k === c))) return unprocessable(res);
+      if (!b.equipment.every((c) => EQUIPMENT.some((x) => x.code === c))) return unprocessable(res);
       const old = profileOf(a.id);
       profiles.set(a.id, { goal: b.goal, level: b.level, daysPerWeek: b.daysPerWeek, minutesPerSession: b.minutesPerSession, showOnBoard: old.showOnBoard, equipment: b.equipment });
       return deps.send(res, 200, profileOf(a.id));
@@ -108,7 +91,7 @@ export function createHealthMock(deps) {
     const current = () => {
       const latest = new Map();
       for (const x of list) { const p = latest.get(x.exerciseId); if (!p || x.measuredOn >= p.measuredOn) latest.set(x.exerciseId, x); }
-      return [...latest.values()].map((x) => ({ exerciseId: x.exerciseId, exerciseNamePt: EXERCISES.find((e) => e.id === x.exerciseId)?.namePt ?? '', oneRmKg: x.oneRmKg, measuredOn: x.measuredOn, source: x.source }))
+      return [...latest.values()].map((x) => ({ exerciseId: x.exerciseId, exerciseNamePt: deps.exercise(x.exerciseId)?.namePt ?? '', oneRmKg: x.oneRmKg, measuredOn: x.measuredOn, source: x.source }))
         .sort((p, q) => p.exerciseNamePt.localeCompare(q.exerciseNamePt));
     };
     if (req.method === 'GET' && !exerciseId) return deps.send(res, 200, { marks: current() });
@@ -119,7 +102,7 @@ export function createHealthMock(deps) {
     const formatOk = b && typeof b === 'object' && typeof v === 'number' && v > 0 && v <= 999 && Math.abs(cents(v) - v * 100) < 1e-6 && isDate(b.measuredOn)
       && ['tested', 'estimated'].includes(b.source) && (b.confirmUnusual === undefined || typeof b.confirmUnusual === 'boolean');
     if (!formatOk) return invalid(res);
-    const exercise = EXERCISES.find((e) => e.id === exerciseId);
+    const exercise = deps.exercise(exerciseId);
     const reason = !exercise ? 'not_found' : exercise.archived ? 'archived' : exercise.kind !== 'strength' ? 'not_strength' : null;
     if (reason) return deps.send(res, 422, detailed('MARK_EXERCISE_INVALID', 'Este exercício não aceita marca.', { reason }));
     if (b.measuredOn > today()) return unprocessable(res);
@@ -146,7 +129,7 @@ export function createHealthMock(deps) {
       const b = await deps.body(req);
       const ok = b && typeof b === 'object' && REGIONS.includes(b.region) && isDate(b.startedOn) && noteOk(b.note) && (b.patternCode === undefined || b.patternCode === null || (typeof b.patternCode === 'string' && /^[a-z_]{2,30}$/.test(b.patternCode)));
       if (!ok) return invalid(res);
-      if (b.startedOn > today() || (b.patternCode && !PATTERNS.some(([k]) => k === b.patternCode))) return unprocessable(res);
+      if (b.startedOn > today() || (b.patternCode && !PATTERNS.some((x) => x.code === b.patternCode))) return unprocessable(res);
       if (list.some((i) => i.status === 'active' && i.region === b.region && (i.patternCode ?? null) === (b.patternCode ?? null))) return err(res, 409, 'CONFLICT', 'Este valor já está em uso.');
       const row = { id: randomUUID(), region: b.region, patternCode: b.patternCode ?? null, note: b.note ?? null, status: 'active', startedOn: b.startedOn, closedOn: null, recordedBy: u.id };
       list.push(row); injuries.set(a.id, list);
@@ -172,21 +155,6 @@ export function createHealthMock(deps) {
   /** Devolve `true` quando tratou a rota. `u` é o usuário da sessão. */
   async function handle(req, res, path, url, u) {
     if (req.method === 'GET' && path === '/v1/features') return deps.send(res, 200, flags) ?? true;
-    if (req.method === 'GET' && path === '/v1/catalog/meta') {
-      return deps.send(res, 200, {
-        methodVersion: '1', equipment: EQUIPMENT.map(([code, namePt]) => ({ code, namePt })), patterns: PATTERNS.map(([code, namePt]) => ({ code, namePt })),
-        formats: [], conversions: { lbToKg: [], runEquivalents: [], rpePct: [], duToSu: 2 }, intents: [],
-      }) ?? true;
-    }
-    if (req.method === 'GET' && path === '/v1/catalog/exercises') {
-      const q = url.searchParams.get('q');
-      const kind = url.searchParams.get('kind');
-      const limit = url.searchParams.get('limit');
-      const n = limit === null ? 50 : Number(limit);
-      if ((kind !== null && !['strength', 'gymnastics', 'cardio', 'accessory'].includes(kind)) || (q !== null && (q.length < 1 || q.length > 80)) || !Number.isInteger(n) || n < 1 || n > 100) return invalid(res) ?? true;
-      const rows = EXERCISES.filter((e) => !e.archived && (kind === null || e.kind === kind) && (q === null || strip(e.namePt).includes(strip(q))));
-      return deps.send(res, 200, deps.page(rows, url, (e) => e)) ?? true;
-    }
     const m = /^\/v1\/athletes\/([^/]+)\/(profile|marks|injuries)(?:\/([^/]+))?$/.exec(path);
     if (!m) return false;
     const a = UUID_I.test(m[1]) ? deps.athletes().find((x) => x.id === m[1]) : undefined;

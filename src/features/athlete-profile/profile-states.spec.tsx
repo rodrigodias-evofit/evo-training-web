@@ -248,7 +248,7 @@ describe('Marcas de 1RM', () => {
     fireEvent.click(within(sec).getByRole('button', { name: 'Salvar marca' }));
     expect(await within(sec).findByText('A API não aceitou este peso. Confira o valor.')).toBeInTheDocument();
     fireEvent.click(within(sec).getByRole('button', { name: 'Salvar marca' }));
-    expect(await within(sec).findByText('A data não aceita pela API. Ela não pode ser depois de hoje.')).toBeInTheDocument();
+    expect(await within(sec).findByText('A API não aceitou esta data. Ela não pode ser depois de hoje.')).toBeInTheDocument();
   });
 });
 

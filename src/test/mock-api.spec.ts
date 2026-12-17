@@ -328,13 +328,13 @@ describe('servidor falso: alunos, troca de treinador e auditoria (rotas 23, 25, 
   });
 });
 
-describe('servidor falso: autorizações, ficha, marcas, lesões, catálogo e chaves (HIST-ET-010 e 011)', () => {
+describe('servidor falso: autorizações, ficha, marcas, lesões e chaves (HIST-ET-010 e 011)', () => {
   const D1 = '0190a000-0000-7000-8000-0000000000d1';
   const D2 = '0190a000-0000-7000-8000-0000000000d2';
   const D3 = '0190a000-0000-7000-8000-0000000000d3';
-  const SQUAT = '0190a000-0000-7000-8000-0000000000f1';
-  const RUN = '0190a000-0000-7000-8000-0000000000f5';
-  const OLD = '0190a000-0000-7000-8000-0000000000f6';
+  const SQUAT = '0190a000-0000-7000-8000-00000000f001';
+  const GYM = '0190a000-0000-7000-8000-00000000f003';
+  const OLD = '0190a000-0000-7000-8000-00000000f021';
   const day = (back = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - back * 86_400_000));
 
   it('resumo do aluno traz as seis autorizações em ordem fixa, só com kind, state e stale', async () => {
@@ -358,7 +358,7 @@ describe('servidor falso: autorizações, ficha, marcas, lesões, catálogo e ch
     const meta = await call('GET', '/v1/catalog/meta', coach);
     expect(meta.body.equipment).toHaveLength(17);
     expectContract('GET', '/v1/catalog/meta', meta);
-    const found = await call('GET', '/v1/catalog/exercises?kind=strength&q=agachamento', coach);
+    const found = await call('GET', '/v1/catalog/exercises?kind=strength&q=agachamento%20costas', coach);
     expect(found.body.items.map((e: { id: string }) => e.id)).toEqual([SQUAT]);
     expectContract('GET', '/v1/catalog/exercises', found);
     expectContract('GET', '/v1/catalog/exercises', await call('GET', '/v1/catalog/exercises?kind=nada', coach)); // 400
@@ -390,7 +390,7 @@ describe('servidor falso: autorizações, ficha, marcas, lesões, catálogo e ch
     const url = (ex: string, id = D2) => `/v1/athletes/${id}/marks/${ex}`;
     const mark = (kg: number, on: string, extra: object = {}) => ({ oneRmKg: kg, measuredOn: on, source: 'tested', ...extra });
     const first = await call('PUT', url(SQUAT), coach, mark(100, day(1)));
-    expect(first.body).toMatchObject({ oneRmKg: 100, exerciseNamePt: 'Agachamento livre' });
+    expect(first.body).toMatchObject({ oneRmKg: 100, exerciseNamePt: 'Agachamento costas' });
     expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', first);
     expect((await call('PUT', url(SQUAT), coach, mark(130, day()))).status).toBe(200); // 130,00 passa
     const unusual = await call('PUT', url(SQUAT), coach, mark(130.01, day(0)));
@@ -403,7 +403,7 @@ describe('servidor falso: autorizações, ficha, marcas, lesões, catálogo e ch
     const list = await call('GET', `/v1/athletes/${D2}/marks`, coach);
     expect(list.body.marks).toHaveLength(1);
     expectContract('GET', '/v1/athletes/{athleteId}/marks', list);
-    for (const [ex, reason] of [[RUN, 'not_strength'], [OLD, 'archived'], [crypto.randomUUID(), 'not_found']] as const) {
+    for (const [ex, reason] of [[GYM, 'not_strength'], [OLD, 'archived'], [crypto.randomUUID(), 'not_found']] as const) {
       const r = await call('PUT', url(ex), coach, mark(50, day()));
       expect(r.body.error.details).toEqual([{ reason }]);
       expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', r);
@@ -452,5 +452,154 @@ describe('servidor falso: autorizações, ficha, marcas, lesões, catálogo e ch
     expectContract('POST', '/v1/athletes/{athleteId}/injuries', post);
     const never = await call('GET', `/v1/athletes/${D3}/injuries`, coach); // revogada desde o início: o corpo não diz se há lesão
     expect(never.body.error.code).toBe('CONSENT_REQUIRED');
+  });
+});
+
+// ---- catalog (HIST-ET-009): rotas 40 a 46 ----
+describe('servidor falso: catálogo de exercícios (rotas 40 a 46)', () => {
+  const BACK_SQUAT = '0190a000-0000-7000-8000-00000000f001';
+  const GOBLET = '0190a000-0000-7000-8000-00000000f002';
+  const AIR_SQUAT = '0190a000-0000-7000-8000-00000000f003';
+  const TEAM_ROW = '0190a000-0000-7000-8000-00000000f020';
+  const TEAM_OLD = '0190a000-0000-7000-8000-00000000f021';
+  const valid = { namePt: 'Remada Nova Exemplo', patternCode: 'pull_h', kind: 'strength', stressRegions: ['upper_back'], equipment: ['dumbbell'] };
+  const names = (r: { body: { items: { namePt: string }[] } }) => r.body.items.map((i) => i.namePt);
+
+  it('meta: igual para os três papéis, com 17 equipamentos, 16 padrões, 10 formatos e 7 intenções; 401 sem sessão', async () => {
+    await call('POST', '/__test/reset');
+    const metas = [];
+    for (const email of ['admin@exemplo.test', 'aluno@exemplo.test', 'aluno-app@exemplo.test']) {
+      const r = await call('GET', '/v1/catalog/meta', await login(email));
+      expect(r.status).toBe(200);
+      expectContract('GET', '/v1/catalog/meta', r);
+      metas.push(r.body);
+    }
+    expect(metas[1]).toEqual(metas[0]);
+    expect(metas[2]).toEqual(metas[0]);
+    expect(metas[0]).toMatchObject({ methodVersion: 'method-v1' });
+    expect([metas[0].equipment.length, metas[0].patterns.length, metas[0].formats.length, metas[0].intents.length]).toEqual([17, 16, 10, 7]);
+    expectContract('GET', '/v1/catalog/meta', await call('GET', '/v1/catalog/meta'));
+  });
+  it('lista: filtros, ordem, cursor sem dado de pessoa, arquivados por papel e erros 400 e 422', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const student = await login('aluno-app@exemplo.test');
+    const all = await call('GET', '/v1/catalog/exercises', coach);
+    expectContract('GET', '/v1/catalog/exercises', all);
+    expect(names(all)).not.toContain('Exercício antigo');
+    const sorted = [...names(all)].sort((a, b) => a.normalize('NFD').localeCompare(b.normalize('NFD')));
+    expect(names(all)).toEqual(sorted);
+    expect(names(await call('GET', '/v1/catalog/exercises?q=AGÁCHAMENTO', coach))).toEqual(['Agachamento costas', 'Agachamento goblet', 'Agachamento livre']);
+    expect(names(await call('GET', '/v1/catalog/exercises?pattern=hinge', coach))).toEqual(['Levantamento terra', 'Swing com kettlebell']);
+    expect(names(await call('GET', '/v1/catalog/exercises?kind=cardio', coach))).toEqual([]);
+    expect(names(await call('GET', '/v1/catalog/exercises?equipment=kettlebell,dumbbell', coach))).toEqual(['Agachamento goblet', 'Remada da equipe', 'Swing com kettlebell']);
+    expect(names(await call('GET', '/v1/catalog/exercises?includeArchived=true', coach))).toContain('Exercício antigo');
+    expect(names(await call('GET', '/v1/catalog/exercises?includeArchived=true', student))).not.toContain('Exercício antigo');
+    await call('POST', '/__test/seed-exercises', undefined, { count: 60 });
+    const p1 = await call('GET', '/v1/catalog/exercises?limit=50', coach);
+    expect(p1.body.items).toHaveLength(50);
+    expect(JSON.stringify(Buffer.from(p1.body.nextCursor, 'base64url').toString())).not.toMatch(/Exerc/);
+    const p2 = await call('GET', `/v1/catalog/exercises?limit=50&cursor=${p1.body.nextCursor}`, coach);
+    expectContract('GET', '/v1/catalog/exercises', p2);
+    expect(new Set([...p1.body.items, ...p2.body.items].map((i: { id: string }) => i.id)).size).toBe(p1.body.items.length + p2.body.items.length);
+    expect(p2.body.nextCursor).toBeNull();
+    for (const bad of ['kind=x', 'limit=0', 'limit=101', 'cursor=lixo', 'includeArchived=talvez']) expectContract('GET', '/v1/catalog/exercises', await call('GET', `/v1/catalog/exercises?${bad}`, coach)); // 400
+    for (const bad of ['pattern=nao_existe', 'equipment=barbell,nao_existe']) expect((await call('GET', `/v1/catalog/exercises?${bad}`, coach)).status).toBe(422);
+    expectContract('GET', '/v1/catalog/exercises', await call('GET', '/v1/catalog/exercises?pattern=nao_existe', coach));
+    expectContract('GET', '/v1/catalog/exercises', await call('GET', '/v1/catalog/exercises'));
+  });
+  it('detalhe: 200, 400 para id malformado, 404 para id desconhecido e para arquivado visto por aluno', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const student = await login('aluno-app@exemplo.test');
+    const ok = await call('GET', `/v1/catalog/exercises/${BACK_SQUAT}`, student);
+    expect(ok.body.substitutes).toHaveLength(1);
+    expectContract('GET', '/v1/catalog/exercises/{id}', ok);
+    expectContract('GET', '/v1/catalog/exercises/{id}', await call('GET', `/v1/catalog/exercises/${TEAM_OLD}`, coach));
+    const hidden = await call('GET', `/v1/catalog/exercises/${TEAM_OLD}`, student);
+    expect(hidden.status).toBe(404);
+    expectContract('GET', '/v1/catalog/exercises/{id}', hidden);
+    expectContract('GET', '/v1/catalog/exercises/{id}', await call('GET', `/v1/catalog/exercises/${crypto.randomUUID()}`, coach));
+    expectContract('GET', '/v1/catalog/exercises/{id}', await call('GET', '/v1/catalog/exercises/x', coach));
+    expectContract('GET', '/v1/catalog/exercises/{id}', await call('GET', `/v1/catalog/exercises/${BACK_SQUAT}`));
+  });
+  it('criar: 201 com slug e consulta gerados; 400, 403, 409 e 422 no formato do contrato', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const made = await call('POST', '/v1/catalog/exercises', coach, { ...valid, namePt: 'Agachamento Búlgaro Exemplo' });
+    expect(made.status).toBe(201);
+    expect(made.body).toMatchObject({ slug: 'agachamento_bulgaro_exemplo', scope: 'team', archived: false, videoQuery: 'agachamento bulgaro exemplo execucao', highImpact: false, isTechnique: false });
+    expectContract('POST', '/v1/catalog/exercises', made);
+    expect((await call('POST', '/v1/catalog/exercises', coach, { ...valid, namePt: 'Agachamento Búlgaro Exemplo' })).body.error.code).toBe('EXERCISE_NAME_TAKEN');
+    expectContract('POST', '/v1/catalog/exercises', await call('POST', '/v1/catalog/exercises', coach, { ...valid, namePt: 'AGACHAMENTO LIVRE' })); // 409: nome de exercício da plataforma
+    for (const bad of [{ ...valid, stressRegions: [] }, { ...valid, stressRegions: ['other'] }, { ...valid, stressRegions: ['hip', 'hip'] }, { ...valid, namePt: '' }, { ...valid, kind: 'x' }, { ...valid, equipment: 'barbell' }, { ...valid, stressRegions: undefined }]) {
+      const r = await call('POST', '/v1/catalog/exercises', coach, bad);
+      expect(r.status).toBe(400);
+      expectContract('POST', '/v1/catalog/exercises', r);
+    }
+    for (const bad of [{ ...valid, videoQuery: 'ruim & ruim execucao' }, { ...valid, patternCode: 'nao_existe' }, { ...valid, equipment: ['nao_existe'] }]) {
+      const r = await call('POST', '/v1/catalog/exercises', coach, { ...bad, namePt: 'Outro Nome Exemplo' });
+      expect(r.status).toBe(422);
+      expectContract('POST', '/v1/catalog/exercises', r);
+    }
+    expectContract('POST', '/v1/catalog/exercises', await call('POST', '/v1/catalog/exercises', await login('aluno-app@exemplo.test'), valid)); // 403
+    expectContract('POST', '/v1/catalog/exercises', await call('POST', '/v1/catalog/exercises', undefined, valid)); // 401
+  });
+  it('editar e arquivar: base dá 403 EXERCISE_READONLY; 404, 409 e repetir o arquivo dá 204', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const ok = await call('PATCH', `/v1/catalog/exercises/${TEAM_ROW}`, coach, { namePt: 'Remada Renomeada', stressRegions: ['hip', 'knee'] });
+    expect(ok.body).toMatchObject({ namePt: 'Remada Renomeada', stressRegions: ['hip', 'knee'] });
+    expectContract('PATCH', '/v1/catalog/exercises/{id}', ok);
+    const base = await call('PATCH', `/v1/catalog/exercises/${BACK_SQUAT}`, coach, { namePt: 'X' });
+    expect(base.body.error.code).toBe('EXERCISE_READONLY');
+    expectContract('PATCH', '/v1/catalog/exercises/{id}', base);
+    expectContract('PATCH', '/v1/catalog/exercises/{id}', await call('PATCH', `/v1/catalog/exercises/${TEAM_ROW}`, coach, { namePt: 'Agachamento livre' })); // 409
+    expectContract('PATCH', '/v1/catalog/exercises/{id}', await call('PATCH', `/v1/catalog/exercises/${TEAM_ROW}`, coach, {})); // 400
+    expectContract('PATCH', '/v1/catalog/exercises/{id}', await call('PATCH', `/v1/catalog/exercises/${TEAM_ROW}`, coach, { stressRegions: [] })); // 400
+    expectContract('PATCH', '/v1/catalog/exercises/{id}', await call('PATCH', `/v1/catalog/exercises/${TEAM_ROW}`, coach, { videoQuery: 'ruim' })); // 422
+    expectContract('PATCH', '/v1/catalog/exercises/{id}', await call('PATCH', `/v1/catalog/exercises/${crypto.randomUUID()}`, coach, { namePt: 'X' })); // 404
+    expectContract('PATCH', '/v1/catalog/exercises/{id}', await call('PATCH', `/v1/catalog/exercises/${TEAM_ROW}`, await login('aluno-app@exemplo.test'), { namePt: 'X' })); // 403
+    expectContract('DELETE', '/v1/catalog/exercises/{id}', await call('DELETE', `/v1/catalog/exercises/${BACK_SQUAT}`, coach)); // 403
+    for (let i = 0; i < 2; i += 1) {
+      const r = await call('DELETE', `/v1/catalog/exercises/${TEAM_ROW}`, coach);
+      expect(r.status).toBe(204);
+      expectContract('DELETE', '/v1/catalog/exercises/{id}', r);
+    }
+    expect((await call('GET', `/v1/catalog/exercises/${TEAM_ROW}`, coach)).body.archived).toBe(true);
+    expectContract('DELETE', '/v1/catalog/exercises/{id}', await call('DELETE', `/v1/catalog/exercises/${crypto.randomUUID()}`, coach)); // 404
+  });
+  it('substitutos: troca a lista inteira; 422 com details de um objeto; tirar o equipamento apaga o substituto', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const mine = await call('POST', '/v1/catalog/exercises', coach, { ...valid, namePt: 'Remada Com Troca Exemplo', equipment: ['barbell', 'dumbbell'] });
+    const id = mine.body.id as string;
+    const put = (substitutes: unknown, who = coach, target = id) => call('PUT', `/v1/catalog/exercises/${target}/substitutes`, who, { substitutes });
+    const ok = await put([{ missingEquipmentCode: 'barbell', substituteId: AIR_SQUAT }]);
+    expect(ok.body.substitutes).toEqual([{ missingEquipmentCode: 'barbell', substitute: { id: AIR_SQUAT, slug: 'air_squat', namePt: 'Agachamento livre' } }]);
+    expectContract('PUT', '/v1/catalog/exercises/{id}/substitutes', ok);
+    const cases: [string, unknown][] = [
+      ['requires_missing', [{ missingEquipmentCode: 'barbell', substituteId: BACK_SQUAT }]], ['self', [{ missingEquipmentCode: 'barbell', substituteId: id }]],
+      ['not_required', [{ missingEquipmentCode: 'rings', substituteId: AIR_SQUAT }]], ['not_found', [{ missingEquipmentCode: 'barbell', substituteId: crypto.randomUUID() }]],
+      ['archived', [{ missingEquipmentCode: 'barbell', substituteId: TEAM_OLD }]],
+      ['duplicate', [{ missingEquipmentCode: 'barbell', substituteId: AIR_SQUAT }, { missingEquipmentCode: 'barbell', substituteId: GOBLET }]],
+    ];
+    for (const [reason, body] of cases) {
+      const r = await put(body);
+      expect(r.status, reason).toBe(422);
+      expect(r.body.error.details).toHaveLength(1);
+      expect(r.body.error.details[0].reason).toBe(reason);
+      expectContract('PUT', '/v1/catalog/exercises/{id}/substitutes', r);
+    }
+    expect((await call('GET', `/v1/catalog/exercises/${id}`, coach)).body.substitutes).toHaveLength(1); // nada foi gravado pelos erros
+    const cut = await call('PATCH', `/v1/catalog/exercises/${id}`, coach, { equipment: ['dumbbell'] });
+    expect(cut.body.substitutes).toEqual([]);
+    expectContract('PUT', '/v1/catalog/exercises/{id}/substitutes', await put('x')); // 400
+    expectContract('PUT', '/v1/catalog/exercises/{id}/substitutes', await put([], coach, BACK_SQUAT)); // 403
+    expectContract('PUT', '/v1/catalog/exercises/{id}/substitutes', await put([], coach, crypto.randomUUID())); // 404
+    expectContract('PUT', '/v1/catalog/exercises/{id}/substitutes', await put([], await login('aluno-app@exemplo.test'))); // 403
+    const empty = await put([]);
+    expect(empty.body).toEqual({ substitutes: [] });
+    expectContract('PUT', '/v1/catalog/exercises/{id}/substitutes', empty);
   });
 });

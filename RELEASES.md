@@ -1,5 +1,20 @@
 # Versões
 
+## v0.2.0 | 17/12/2026 | Sprint 1, acesso e equipes
+
+**Entrou**
+- Login, termos, aparelhos conectados, convite e redefinição de senha. O código do link sai do endereço ao abrir.
+- Equipe com nome e cor, usuários e convites.
+- Lista de alunos, troca de treinador e consulta da auditoria.
+
+**Testes:** 266 testes e 50 no navegador, na verificação completa do GitHub. Também passou o teste de ponta a ponta com API, banco, web e aplicativo no navegador, todos reais.
+
+**Sem teste ou com limite conhecido**
+- Leitor de tela.
+- A imagem Docker não foi construída.
+
+**Como voltar:** Coloque a imagem da v0.1.0. Não há banco neste repositório.
+
 ## v0.1.0 | 17/12/2026 | Sprint 0, fundação
 
 **Entrou**
