@@ -190,5 +190,5 @@ export function createCatalogMock() {
     }
     return null;
   }
-  return { reset, control, handle, ids: { backSquat: E(1), gobletSquat: E(2), airSquat: E(3), deadlift: E(4), kettlebellSwing: E(5), teamRow: E(20), teamArchived: E(21) } };
+  return { reset, control, handle, meta: META, exercises: () => list, ids: { backSquat: E(1), gobletSquat: E(2), airSquat: E(3), deadlift: E(4), kettlebellSwing: E(5), teamRow: E(20), teamArchived: E(21) } };
 }

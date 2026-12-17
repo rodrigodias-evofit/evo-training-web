@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { createCatalogMock } from './catalog-mock.mjs'; // catalog
+import { createWodsMock } from './wods-mock.mjs'; // wods
 
 const TENANT = '0190a000-0000-7000-8000-000000000001';
 const PASSWORD = 'senha-de-teste-10';
@@ -78,6 +79,7 @@ export function createMockApi() {
   let audit; // linhas de auditoria
   let conflictNext;
   const catalog = createCatalogMock(); // catalog
+  const wods = createWodsMock({ catalog, athletes: () => athletes, links: () => links }); // wods
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
     team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
@@ -85,6 +87,7 @@ export function createMockApi() {
     athletes = seedAthletes(); audit = seedAudit(); conflictNext = false;
     catalog.reset(); // catalog
     links = new Map(athletes.filter((a) => a.coachId).map((a, i) => [a.id, { id: A(`b${i}`), athleteId: a.id, coachId: a.coachId, startedAt: '2026-12-01T12:00:00.000Z', endedAt: null }]));
+    wods.reset(); // wods
   };
   reset();
 
@@ -166,6 +169,10 @@ export function createMockApi() {
     if (req.method === 'POST' && path === '/__test/disable-user') { const id = (await body(req))?.id; const t = teamUsers.find((x) => x.id === id); if (t) t.status = 'disabled'; return send(res, 200, { ok: true }); }
     { // catalog
       const c = await catalog.control(req, path, () => body(req));
+      if (c) return send(res, c.status, c.body);
+    }
+    { // wods
+      const c = await wods.control(req, path, () => body(req));
       if (c) return send(res, c.status, c.body);
     }
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
@@ -459,6 +466,10 @@ export function createMockApi() {
     { // catalog: rotas 40 a 46
       const c = await catalog.handle(req, url, path, u, () => body(req));
       if (c) return send(res, c.status, c.body);
+    }
+    { // wods: rotas 69 a 80
+      const c = await wods.handle(req, url, path, u, () => body(req));
+      if (c) return c.drop ? req.socket.destroy() : send(res, c.status, c.body);
     }
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
   });
