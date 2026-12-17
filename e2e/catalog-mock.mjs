@@ -6,7 +6,7 @@ const REGIONS = ['neck', 'shoulder', 'elbow_wrist', 'upper_back', 'lower_back', 
 export const EQUIPMENT = [
   ['barbell', 'Barra'], ['plates', 'Anilhas'], ['rack', 'Rack'], ['bench', 'Banco'], ['pullup_bar', 'Barra fixa'], ['dumbbell', 'Halteres'], ['kettlebell', 'Kettlebell'],
   ['bike', 'Bicicleta ergométrica'], ['rower', 'Remo ergômetro'], ['jump_rope', 'Corda de pular'], ['box', 'Caixa de salto'], ['wall_ball', 'Bola de wall ball'],
-  ['sled', 'Treno'], ['rings', 'Argolas'], ['medicine_ball', 'Medicine ball'], ['band', 'Elástico'], ['treadmill', 'Esteira'],
+  ['sled', 'Trenó'], ['rings', 'Argolas'], ['medicine_ball', 'Medicine ball'], ['band', 'Elástico'], ['treadmill', 'Esteira'],
 ].map(([code, namePt]) => ({ code, namePt }));
 export const PATTERNS = [
   ['squat', 'Agachar'], ['hinge', 'Dobrar o quadril'], ['lunge', 'Avanço'], ['push_h', 'Empurrar na horizontal'], ['push_v', 'Empurrar na vertical'], ['pull_h', 'Puxar na horizontal'],
