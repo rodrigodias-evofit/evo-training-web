@@ -45,12 +45,12 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
   const version = r.version!;
   const meta = useDetail(() => apiBrowser.GET('/v1/catalog/meta'));
   const diff = useDiff(versionId, version.revision, !r.generating);
-  const guard = useLeaveGuard(r.dirty);
   const [active, setActive] = useState<number | null>(null);
   const [filter, setFilter] = useState<ReadonlySet<Category>>(new Set());
   const [editing, setEditing] = useState<Editing | null>(null);
   const [focusReq, setFocusReq] = useState<{ id: string; n: number } | null>(null);
   const nonce = useRef(0);
+  const guard = useLeaveGuard(r.dirty);
 
   const days = useMemo(() => r.draft.map((d) => d.dayIndex), [r.draft]);
   const day = r.draft.find((d) => d.dayIndex === active) ?? r.draft[0] ?? null;
@@ -104,7 +104,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
         </p>
       </header>
       <StatusBanners version={version} generating={r.generating} notice={r.notice} restorable={r.restorable} onRestore={r.restore} onDrop={r.dropRestorable} />
-      {guard.href && <LeavePrompt onStay={guard.stay} onLeave={guard.leave} />}
+      {guard.asking && <LeavePrompt logout={guard.logout} onStay={guard.stay} onLeave={guard.leave} />}
       {r.conflict && <ConflictPanel changes={conflictChanges} theirState={r.conflict.theirs.state} myText={myText} onKeep={r.keepMine} onTheirs={r.useTheirs}
         canKeep={r.conflict.theirs.state === 'draft' || r.conflict.theirs.state === 'in_review'} />}
       {!r.readOnly && !r.generating && (
@@ -115,7 +115,9 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
           <ViolationsPanel errors={r.validation.errors} stale={stale} canGo={canGo} onGo={goToViolation} />
           <WarningsPanel warnings={r.validation.warnings} stale={stale} canGo={canGo} onGo={goToViolation} />
         </>
-      ) : <p role="status" className="text-sm">{r.validationStatus === 'error' ? m.validationError : m.validationLoading}</p>}
+      ) : r.validationStatus === 'error' ? (
+        <p role="alert" className="text-sm">{m.validationError} <button type="button" className="min-h-11 underline focus-visible:outline-2" onClick={r.retryValidation}>{messages.state.retry}</button></p>
+      ) : <p role="status" className="text-sm">{m.validationLoading}</p>}
 
       <section aria-label={m.filter} className="space-y-2">
         {diff.status === 'error' || diff.status === 'offline' ? (

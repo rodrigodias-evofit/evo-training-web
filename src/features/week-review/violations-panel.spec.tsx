@@ -30,14 +30,10 @@ describe('painel de erros e avisos', () => {
     fireEvent.click(buttons[0]!);
     expect(onGo).toHaveBeenCalledWith(expect.objectContaining({ rule: 'R06' }));
   });
-  it('o aviso exige a caixa "Li e confirmo", uma por aviso', () => {
+  it('o aviso aparece sem caixa: a confirmação fica só na tela de aprovação', () => {
     render(<WarningsPanel stale={false} canGo={go} onGo={vi.fn()} warnings={[violation('W02', { suggestion: CUT }), violation('W03', { itemId: null })]} />);
-    const boxes = screen.getAllByRole('checkbox');
-    expect(boxes).toHaveLength(2);
-    expect(boxes[0]).not.toBeChecked();
-    fireEvent.click(boxes[0]!);
-    expect(boxes[0]).toBeChecked();
-    expect(boxes[1]).not.toBeChecked();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByText(/Você confirma cada um na tela de aprovação\./)).toBeInTheDocument();
     expect(screen.getByText(CUT)).toBeInTheDocument();
   });
   it('avisa quando a lista vale para a última versão salva', () => {

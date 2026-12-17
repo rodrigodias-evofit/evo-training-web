@@ -182,6 +182,85 @@ describe('revisão da semana: editar e salvar', () => {
     expect(await screen.findByRole('button', { name: 'Editar Exercício 1' }, { timeout: 6000 })).toBeInTheDocument();
     expect(screen.queryByText('A IA está montando esta semana.')).toBeNull();
   }, 10000);
+  it('a IA começa a montar a semana com texto não salvo: o texto fica na tela, e no fim a pessoa escolhe', async () => {
+    const calls = serve();
+    const running = { status: 'running', failureCode: null, finishedAt: null };
+    let gets = 0;
+    server.use(
+      http.get(URL_GET, () => {
+        gets += 1;
+        if (gets === 1) return HttpResponse.json(version());
+        return HttpResponse.json(version({ revision: 5, generation: gets < 4 ? running : null }, [item(1, { id: NEW(1), sets: 6 })]));
+      }),
+      record(calls, () => apiError('WEEK_GENERATING', 409)),
+    );
+    await open();
+    await editSets('Exercício 1', '4');
+    save();
+    expect(await screen.findByText('A IA está montando esta semana.')).toBeInTheDocument();
+    await waitFor(() => expect(gets).toBe(3), { timeout: 3000 }); // a consulta de 2 em 2 segundos passou com texto pendente
+    expect(screen.getByText(/4 x 10/, { selector: 'p' })).toBeInTheDocument();
+    const panel = await screen.findByRole('alert', { name: /A semana foi alterada em outra tela/ }, { timeout: 4000 });
+    expect(screen.getByText(/4 x 10/, { selector: 'p' })).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Manter o meu texto sobre a versão atual' }));
+    server.use(record(calls, () => saved(6, [item(1, { id: NEW(3), sets: 4 }), item(2)])));
+    save();
+    await screen.findByText('Semana salva. Revisão 6.');
+    expect(calls.puts[1]!.headers.get('if-match')).toBe('5');
+    expect(calls.puts[1]!.body.days[0]!.blocks[0]!.items[0]).toMatchObject({ id: NEW(1), sets: 4 });
+  }, 12000);
+  it('o editor de bloco abre em tela cheia, pede confirmação para descartar e aplica ao rascunho', async () => {
+    serve();
+    await open();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Editar bloco' })[0]!);
+    const dialog = screen.getByRole('dialog', { name: 'Editar bloco' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true'); // não dá para salvar nem trocar de dia com texto pendente aqui
+    fireEvent.change(within(dialog).getByLabelText('Título do bloco'), { target: { value: 'Força A' } });
+    const closing = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(closing);
+    expect(closing.defaultPrevented).toBe(true);
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar editando' }));
+    expect(within(dialog).getByLabelText('Título do bloco')).toHaveValue('Força A');
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar ao bloco' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name: /Força A/ })).toBeInTheDocument();
+    expect(screen.getByText('Você tem alterações que ainda não foram salvas.')).toBeInTheDocument();
+  });
+  it('"Tentar de novo" depois de um erro carrega a semana e também a validação', async () => {
+    serve();
+    let gets = 0;
+    server.use(http.get(URL_GET, () => { gets += 1; return gets === 1 ? apiError('INTERNAL', 500) : HttpResponse.json(version()); }));
+    render(<ReviewShell versionId={VID} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('heading', { name: /^Erros que bloqueiam a aprovação/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir para a aprovação' })).toBeInTheDocument();
+  });
+  it('validação que falhou tem como tentar de novo', async () => {
+    serve();
+    let n = 0;
+    server.use(http.post(`${B}/week-versions/${VID}/validate`, () => { n += 1; return n === 1 ? apiError('INTERNAL', 500) : HttpResponse.json(validation()); }));
+    render(<ReviewShell versionId={VID} />);
+    const alert = await screen.findByText(/Não foi possível carregar a validação\./);
+    fireEvent.click(within(alert).getByRole('button'));
+    expect(await screen.findByRole('link', { name: 'Ir para a aprovação' })).toBeInTheDocument();
+  });
+  it('sair da conta com alteração não salva pergunta antes; ao confirmar, o formulário segue', async () => {
+    serve();
+    await open();
+    await editSets('Exercício 1', '4');
+    const form = document.createElement('form');
+    form.dataset.leaves = 'logout';
+    const sent = vi.fn((e: Event) => e.preventDefault());
+    form.addEventListener('submit', sent);
+    document.body.append(form);
+    form.requestSubmit();
+    expect(await screen.findByText(/Se sair da conta agora, elas são apagadas deste aparelho\./)).toBeInTheDocument();
+    expect(sent).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Sair sem salvar' }));
+    expect(sent).toHaveBeenCalledTimes(1);
+    form.remove();
+  });
   it('o editor aplica ao rascunho sem redesenhar a semana: digitar não mexe no DOM do dia', async () => {
     serve();
     await open();
@@ -216,7 +295,7 @@ describe('revisão da semana: editar e salvar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Editar Exercício 1' }));
     fireEvent.change(screen.getByLabelText('Séries'), { target: { value: '4' } });
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    expect(screen.getByText('Descartar as mudanças deste item?')).toBeInTheDocument();
+    expect(screen.getByText('Descartar o que você mudou aqui?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar editando' }));
     expect(screen.getByLabelText('Séries')).toHaveValue('4');
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });

@@ -31,7 +31,7 @@ async function editSets(page: Page, name: string, sets: string) {
 
 test.describe('leitura, validação e teclado (360 px)', () => {
   test.use({ viewport: { width: 360, height: 740 } });
-  test('abas de dia por teclado, linhas por dia, erros sem exceção e avisos com caixa, sem rolagem horizontal', async ({ page }) => {
+  test('abas de dia por teclado, linhas por dia, erros sem exceção e avisos, sem rolagem horizontal', async ({ page }) => {
     await openWeek(page);
     const tabs = page.getByRole('tab');
     await expect(tabs).toHaveCount(3);
@@ -45,7 +45,8 @@ test.describe('leitura, validação e teclado (360 px)', () => {
     await expect(errors).toContainText('R12');
     await expect(errors.getByRole('checkbox')).toHaveCount(0); // não existe exceção para erro
     const warnings = page.getByRole('region', { name: /^Avisos/ });
-    await expect(warnings.getByRole('checkbox', { name: 'Li e confirmo o aviso W02' })).toBeVisible();
+    await expect(warnings).toContainText('W02');
+    await expect(warnings).toContainText('Você confirma cada um na tela de aprovação.');
     await tabs.nth(0).focus();
     await page.keyboard.press('ArrowRight');
     await expect(tabs.nth(1)).toBeFocused();

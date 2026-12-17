@@ -29,9 +29,10 @@ export const BlockCard = memo(function BlockCard({ block, parts, meta, categorie
         {(format || params.length > 0) && <p className="text-sm">{[format, ...params].filter(Boolean).join(' · ')}</p>}
         {block.description && <p className="text-sm">{block.description}</p>}
       </header>
-      {editing ? (
+      {editing && (
         <BlockEditor block={block} parts={parts} meta={meta} onCancel={() => setEditing(false)} onApply={(patch) => { dispatch({ type: 'block', blockKey: block.key, patch }); setEditing(false); }} />
-      ) : !readOnly && (
+      )}
+      {!readOnly && (
         <div className="flex flex-wrap gap-2">
           <button type="button" className={btnClass} onClick={() => setEditing(true)}>{m.blockEdit}</button>
           <button type="button" className={btnClass} onClick={() => onAddItem(block.key)}>{m.addItem}</button>

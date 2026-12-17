@@ -299,7 +299,7 @@ export const messages = {
     // salvar e sair
     save: 'Salvar semana', saving: 'Salvando…', saved: (rev: number) => `Semana salva. Revisão ${rev}.`, unsaved: 'Você tem alterações que ainda não foram salvas.',
     discard: 'Descartar alterações', discardAsk: 'Descartar tudo o que você mudou e não salvou?', discardYes: 'Sim, descartar', discardNo: 'Continuar editando',
-    leaveTitle: 'Sair sem salvar?', leaveHelp: 'Você tem alterações que ainda não foram salvas. Se sair agora, elas ficam só neste aparelho, nesta aba.', leaveYes: 'Sair sem salvar', leaveNo: 'Continuar editando',
+    leaveTitle: 'Sair sem salvar?', leaveHelp: 'Você tem alterações que ainda não foram salvas. Se sair agora, elas ficam só neste aparelho, nesta aba.', leaveLogoutHelp: 'Você tem alterações que ainda não foram salvas. Se sair da conta agora, elas são apagadas deste aparelho.', leaveYes: 'Sair sem salvar', leaveNo: 'Continuar editando',
     restoreTitle: 'Há alterações não salvas deste aparelho.', restoreHelp: 'Elas ficaram aqui da última vez que você editou esta semana.', restore: 'Restaurar o que eu digitei', restoreDrop: 'Descartar',
     kgBlocked: (names: string) => `Estes itens usam carga em kg, que não é mais aceita: ${names}. Edite cada item e escolha % do 1RM, RPE ou sem carga.`,
     // aprovar
@@ -326,7 +326,7 @@ export const messages = {
     blockKind: { warmup: 'Aquecimento', core: 'Core', skill: 'Habilidade', strength: 'Força', metcon: 'Metcon', accessory: 'Acessório', cooldown: 'Desaquecimento', recovery: 'Recuperação' },
     blockEdit: 'Editar bloco', blockRemove: 'Remover bloco', blockRemoveAsk: 'Remover este bloco com os exercícios dele?', blockRemoveYes: 'Sim, remover o bloco', blockRemoveNo: 'Manter o bloco',
     blockAdd: 'Adicionar bloco', blockKindField: 'Tipo do bloco', blockTitle: 'Título do bloco', blockPart: 'Parte da página', blockFormat: 'Formato', blockNoFormat: 'Sem formato', blockDescription: 'Descrição do bloco',
-    blockApply: 'Aplicar ao bloco', blockCancel: 'Cancelar', blockNoItems: 'Este bloco ainda não tem exercícios.', blockFormatHelp: 'A lista de formatos e as faixas vêm do catálogo do método.',
+    blockApply: 'Aplicar ao bloco', blockNoItems: 'Este bloco ainda não tem exercícios.', blockFormatHelp: 'A lista de formatos e as faixas vêm do catálogo do método.',
     paramName: { minutes: 'Minutos', rounds: 'Rodadas', step: 'Passo', everyMin: 'A cada (minutos)', times: 'Vezes' } as Record<string, string>,
     paramRange: (min: number, max: number) => `De ${min} a ${max}.`, paramInvalid: (min: number, max: number) => `Informe um número inteiro de ${min} a ${max}.`,
     metaError: 'Não foi possível carregar os formatos do método. Os campos de formato ficam indisponíveis.',
@@ -347,7 +347,7 @@ export const messages = {
     askYes: 'Sim', askNo: 'Cancelar', decided: (n: number) => `${n} ${n === 1 ? 'decisão gravada' : 'decisões gravadas'}.`, pendingDay: (n: number) => `Dia ${n}`,
     // erros e avisos do motor
     violationsTitle: (n: number) => `Erros que bloqueiam a aprovação (${n})`, violationsNone: 'Nenhum erro.', violationsHelp: 'Não existe exceção para erro: corrija o item.',
-    warningsTitle: (n: number) => `Avisos (${n})`, warningsNone: 'Nenhum aviso.', warningAck: 'Li e confirmo', warningAckFor: (rule: string) => `Li e confirmo o aviso ${rule}`,
+    warningsTitle: (n: number) => `Avisos (${n})`, warningsNone: 'Nenhum aviso.', warningsHelp: 'Os avisos não impedem a aprovação. Você confirma cada um na tela de aprovação.',
     validationStale: 'Esta lista vale para a última versão salva. Salve para atualizar.', validationLoading: 'Carregando a validação…', validationError: 'Não foi possível carregar a validação.',
     ruleLine: (rule: string, title: string) => `${rule} · ${title}`, whereDay: (n: number) => `Dia ${n}`, whereWeek: 'Semana toda', exerciseLine: (name: string) => `Exercício: ${name}`,
     goToItem: 'Ir ao item', goToChange: (name: string) => `Ir à mudança de ${name}`, goToItemFor: (rule: string, name: string | null) => `Ir ao item: ${rule}${name ? `, ${name}` : ''}`,
@@ -373,7 +373,7 @@ export const messages = {
     note: 'Nota para o aluno', noteCount: (n: number) => `${n} de 120 caracteres`, noteHealth: 'Não escreva aqui informação de saúde.',
     intRange: (min: number, max: number) => `Informe um número inteiro de ${min} a ${max}.`, numRange: (min: number, max: number) => `Informe um número de ${min} a ${max}, de 0,5 em 0,5.`,
     pctRange: 'Informe um valor de 1 a 130.', loadNeedsKind: 'Escolha o tipo de carga para usar um valor.',
-    apply: 'Aplicar ao rascunho', cancel: 'Cancelar', cancelAsk: 'Descartar as mudanças deste item?', cancelYes: 'Sim, descartar', cancelNo: 'Continuar editando',
+    apply: 'Aplicar ao rascunho', cancel: 'Cancelar', cancelAsk: 'Descartar o que você mudou aqui?', cancelYes: 'Sim, descartar', cancelNo: 'Continuar editando',
     editorFix: 'Corrija os campos indicados.', pendingEdit: 'A IA propôs uma mudança de carga neste item. Ao salvar com outro valor, a mudança conta como decidida.',
     close: 'Fechar',
     searchLabel: 'Buscar exercício', searchHint: 'Digite parte do nome e escolha um exercício da lista.', searchResults: 'Exercícios encontrados', searchNone: 'Nenhum exercício encontrado.',

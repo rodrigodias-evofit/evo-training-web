@@ -1,13 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { Field, btnClass, fieldClass, primaryClass, selectClass } from '@/features/shared';
+import { Field, fieldClass, selectClass } from '@/features/shared';
 import { messages } from '@/lib/messages.pt-BR';
+import { EditorDialog } from './editor-dialog';
 import { BLOCK_KINDS, type BlockKind, type CatalogMetaFull, type DraftBlock, type FormatCode } from './types';
 
 const m = messages.weekReview;
 type Patch = Partial<Pick<DraftBlock, 'part' | 'kind' | 'title' | 'format' | 'formatParams' | 'description'>>;
 
-/** Formulário do bloco, dentro do próprio cartão. Os formatos e as faixas dos parâmetros vêm do catálogo do método. */
+/** Formulário do bloco, em tela cheia. Os formatos e as faixas dos parâmetros vêm do catálogo do método. */
 export function BlockEditor({ block, parts, meta, onApply, onCancel }: { block: DraftBlock; parts: number; meta: CatalogMetaFull | null; onApply: (p: Patch) => void; onCancel: () => void }) {
   const [kind, setKind] = useState<BlockKind>(block.kind);
   const [part, setPart] = useState(block.part);
@@ -16,6 +17,8 @@ export function BlockEditor({ block, parts, meta, onApply, onCancel }: { block: 
   const [format, setFormat] = useState<FormatCode | ''>(block.format ?? '');
   const [params, setParams] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(block.formatParams).map(([k, v]) => [k, v === null ? '' : String(v)])));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const now = JSON.stringify([kind, part, title, description, format, params]);
+  const [initial] = useState(now);
   const spec = meta?.formats.find((f) => f.code === format);
   const apply = () => {
     const errs: Record<string, string> = {};
@@ -30,7 +33,7 @@ export function BlockEditor({ block, parts, meta, onApply, onCancel }: { block: 
     onApply({ kind, part, title: title.trim() === '' ? null : title, description: description.trim() === '' ? null : description, format: format === '' ? null : format, formatParams: out });
   };
   return (
-    <form className="space-y-3 rounded border border-gray-500 p-3" onSubmit={(e) => { e.preventDefault(); apply(); }} aria-label={m.blockEdit}>
+    <EditorDialog title={m.blockEdit} changed={now !== initial} applyLabel={m.blockApply} onApply={apply} onClose={onCancel}>
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor={`bk-${block.key}`} className="block text-sm font-medium">{m.blockKindField}</label>
@@ -62,10 +65,6 @@ export function BlockEditor({ block, parts, meta, onApply, onCancel }: { block: 
         <label htmlFor={`bd-${block.key}`} className="block text-sm font-medium">{m.blockDescription}</label>
         <textarea id={`bd-${block.key}`} rows={2} maxLength={200} className={fieldClass} value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
-      <div className="flex flex-wrap gap-2">
-        <button type="submit" className={primaryClass}>{m.blockApply}</button>
-        <button type="button" className={btnClass} onClick={onCancel}>{m.blockCancel}</button>
-      </div>
-    </form>
+    </EditorDialog>
   );
 }
