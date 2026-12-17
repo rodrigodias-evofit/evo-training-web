@@ -12,11 +12,11 @@ describe('identityHeaders (L-81)', () => {
     expect(from('2001:db8::1')).toMatchObject({ 'x-evo-client-ip': '2001:db8::1' });
   });
   it.each([undefined, 'lixo', '203.0.113.7, lixo', '203.0.113.7:80'])('sem IP válido não envia IP nem chave: %s', (xff) => {
-    expect(from(xff)).toEqual({ 'x-evo-client': 'web/0.2.0' });
+    expect(from(xff)).toEqual({ 'x-evo-client': 'web/0.4.0' });
   });
   it('sem proxy confiável, o cabeçalho do cliente não vale', () => {
     vi.stubEnv('TRUST_PROXY', 'false');
-    expect(from('203.0.113.7')).toEqual({ 'x-evo-client': 'web/0.2.0' });
+    expect(from('203.0.113.7')).toEqual({ 'x-evo-client': 'web/0.4.0' });
   });
   it('com proxy confiável e sem chave forte, falha de forma clara', () => {
     vi.stubEnv('WEB_SHARED_SECRET', 'curta');

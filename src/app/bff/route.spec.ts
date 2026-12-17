@@ -24,7 +24,7 @@ beforeEach(() => {
     seenUrl = request.url;
     const out: Record<string, string> = { 'content-type': 'application/json' };
     const q = new URL(request.url).searchParams;
-    for (const h of ['etag', 'retry-after', 'x-request-id']) {
+    for (const h of ['content-disposition', 'etag', 'retry-after', 'x-request-id']) {
       const v = q.get(`echo-${h}`);
       if (v) out[h] = v;
     }
@@ -68,7 +68,7 @@ describe('BFF origem (critério 4)', () => {
     const res = await GET(req('GET', { 'sec-fetch-site': 'same-origin' }), ctx(['athletes']));
     expect(res.status).toBe(200);
     expect(seen!.get('authorization')).toBe('Bearer tok-secreto');
-    expect(seen!.get('x-evo-client')).toBe('web/0.2.0');
+    expect(seen!.get('x-evo-client')).toBe('web/0.4.0');
     expect(seenUrl).toBe(`${API}/v1/athletes?x=1`);
   });
   it('o token nunca volta no corpo nem nos cabeçalhos', async () => {
@@ -88,9 +88,10 @@ describe('BFF cabeçalhos (critério 4a)', () => {
     expect(seen!.get('if-match')).toBe('"v3"');
     expect(seen!.get('x-request-id')).toBe('r-9');
   });
-  it('repassa na volta etag, retry-after e x-request-id', async () => {
-    const qs = new URLSearchParams({ 'echo-etag': '"v4"', 'echo-retry-after': '12', 'echo-x-request-id': 'r-10' });
+  it('repassa na volta content-disposition, etag, retry-after e x-request-id', async () => {
+    const qs = new URLSearchParams({ 'echo-content-disposition': 'attachment; filename="semana.pdf"', 'echo-etag': '"v4"', 'echo-retry-after': '12', 'echo-x-request-id': 'r-10' });
     const res = await GET(req('GET', { 'sec-fetch-site': 'same-origin' }, undefined, `http://localhost:4311/bff/athletes?${qs}`), ctx(['athletes']));
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="semana.pdf"');
     expect(res.headers.get('etag')).toBe('"v4"');
     expect(res.headers.get('retry-after')).toBe('12');
     expect(res.headers.get('x-request-id')).toBe('r-10');
@@ -101,6 +102,7 @@ describe('BFF cabeçalhos (critério 4a)', () => {
     expect(seen!.has('idempotency-key')).toBe(false);
     expect(seen!.has('if-match')).toBe(false);
     expect(seen!.has('x-request-id')).toBe(false);
+    expect(res.headers.has('content-disposition')).toBe(false);
     expect(res.headers.has('etag')).toBe(false);
     expect(res.headers.has('retry-after')).toBe(false);
     expect(res.headers.has('x-request-id')).toBe(false);

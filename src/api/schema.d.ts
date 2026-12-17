@@ -642,6 +642,412 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/team/ai-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uso e limite de IA da equipe no mês (valores em milionésimos de dólar) */
+        get: operations["getTeamAiUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estado de um pedido de IA feito pelo próprio treinador */
+        get: operations["getAiRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/athletes/{athleteId}/weeks/intent-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Intenções que o treinador pode escolher para a nova semana, a recomendada e o que a tela precisa para montar o formulário
+         * @description Não usa IA e não grava nada. Fase, intenção permitida e recomendação vêm só do motor (src/method). `startDate` ausente vale hoje no fuso da equipe. As sete intenções vêm sempre, na ordem do motor, cada uma com allowed e o motivo. O motivo de uma intenção recusada por lesão só aparece quando há autorização health vigente do aluno; sem ela o servidor não conhece lesão e a recusa não existe.
+         */
+        get: operations["getWeekIntentOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/athletes/{athleteId}/weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Semanas do aluno, da mais recente para a mais antiga, uma linha por semana
+         * @description Por semana vem a versão publicada ou, sem ela, a aberta. Para o treinador, openVersionId e openState mostram a versão em edição (inclusive quando a semana já tem uma publicada). Para o aluno entram só semanas com versão publicada e as versões abertas não aparecem: hasOpenDraft é sempre false e openVersionId e openState são sempre nulos. O aluno pode usar "me" no lugar do id.
+         */
+        get: operations["listAthleteWeeks"];
+        put?: never;
+        /**
+         * Criar a semana e a versão 1 em rascunho (vazia, copiada da semana anterior ou proposta pela IA)
+         * @description Responde 202. Com startedFrom ai, o trabalho de IA entra na fila na mesma transação e a tela consulta a rota 61 com aiRequestId (a cada 2 segundos, enquanto queued ou running); o campo generation da rota 50 traz o mesmo estado. Com startedFrom previous ou empty, aiRequestId vem nulo e a versão já está pronta para editar. Ordem das recusas: aluno e vínculo (404), perfil incompleto, sobreposição de datas, confirmação de restrições, intenção proibida, pré-condição de dado do pico, plano manual obrigatório, ponto de partida, limite de IA. Nenhuma recusa cita lesão: RESTRICTION_CONFIRM_REQUIRED só depende da autorização health (sem ela o treinador marca a caixa); INJURY_NEEDS_MANUAL_PLAN e a razão INJURY_ONLY_READAPT só ocorrem com health vigente.
+         */
+        post: operations["createWeek"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/athletes/me/weeks/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Semana publicada de hoje e a próxima, para o aluno (somente leitura)
+         * @description O aluno é o do token; não há parâmetro de aluno. current é a versão publicada de maior startDate com startDate de hoje ou antes (hoje no fuso da equipe); next é a publicada com startDate depois de hoje mais próxima. O aluno vê a semana assim que publishedAt existe, mesmo com deliveredAt nulo. A resposta nunca traz rascunho, in_review ou archived, violações, pendências, origem da IA, marca de mudança, notas de revisão nem identificador de rascunho. today e todayDayIndex vêm do servidor no fuso da equipe: o aplicativo destaca o dia por eles, não pelo relógio do aparelho. republished é true quando current tem versionNo maior que 1 e foi publicada há menos de 7 dias.
+         */
+        get: operations["getMyCurrentWeek"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/week-versions/{versionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Árvore completa de uma versão da semana (treinador: tudo; aluno: só a publicada, sem dado de revisão)
+         * @description A resposta depende do papel e o campo view diz qual formato veio. Treinador com vínculo ativo recebe WeekVersionDto (view coach), em qualquer estado. O aluno dono recebe AthleteWeekDto (view athlete) e só de versão published; rascunho, in_review e archived dão 404. Esta rota não valida e não grava acesso a saúde: violações vêm só das rotas 51, 52, 54 e 56 (L-61).
+         */
+        get: operations["getWeekVersion"];
+        put?: never;
+        post?: never;
+        /**
+         * Apagar um rascunho (a árvore some junto; se era a única versão, a semana também)
+         * @description Só versão draft. Vale também durante a geração por IA: o trabalho, ao terminar, não encontra a versão, descarta o resultado e acerta o pedido sem gravar árvore. É o caminho do botão "Montar à mão" depois de a geração demorar: apagar e criar de novo com startedFrom empty.
+         */
+        delete: operations["deleteWeekVersion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/week-versions/{versionId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Gravar a árvore inteira da semana (troca tudo) com controle de revisão
+         * @description Enquanto a geração por IA estiver em queued ou running (campo generation do WeekVersionDto), a versão não aceita alteração e a rota responde WEEK_GENERATING. Ordem das checagens: versão e vínculo (404), estado (WEEK_NOT_EDITABLE), geração em curso (WEEK_GENERATING), cabeçalho If-Match (PRECONDITION_REQUIRED, depois REVISION_CONFLICT), exercícios (422). A gravação NÃO falha por violação do motor: o rascunho é gravado e as violações voltam em validation. Os ids dos blocos e dos itens mudam a cada gravação: use a árvore devolvida em version, não a anterior. Item enviado com id de item existente e changeKeep true mantém a marca de mudança dele; uma marca pending nunca some por omissão (changeKeep false ou item sem id), só por decisão na rota 54 ou por edição do valor, que a torna confirmed. Uma versão in_review volta para draft ao ser gravada. O cliente não cria nem altera marcas de mudança. validation segue a regra de saúde do módulo: lesão só entra com autorização health vigente e nunca é citada.
+         */
+        put: operations["putWeekContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/week-versions/{versionId}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rodar as regras do motor sem gravar nada
+         * @description Sem corpo (ou com days ausente), valida a árvore gravada. Com days, valida a árvore enviada como se estivesse gravada, sem escrever: revision e updatedAt não mudam. Mesma função e mesmo contexto da gravação. A tela chama esta rota só ao salvar e ao abrir a aprovação, nunca a cada tecla (L-61). Com autorização health vigente a leitura grava uma linha access.health_read por chamada, feita pelo AccessGate; a resposta nunca cita lesão.
+         */
+        post: operations["validateWeekVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/week-versions/{versionId}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Diferença item a item contra a semana base e o resumo de mudanças
+         * @description Versão 1: a base é a versão publicada mais recente do aluno com startDate anterior (a semana anterior). Versão 2 ou maior: a base é a versão de maior número abaixo desta, da mesma semana, que já foi publicada ou arquivada (o que o aluno viu antes). Sem base, todos os itens são added e baseKind é none. summaryText é o texto do sistema que a aprovação grava em changeSummary (a IA não o escreve).
+         */
+        get: operations["getWeekDiff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/week-versions/{versionId}/change-decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Confirmar ou reverter mudanças de carga que a IA propôs (tudo ou nada)
+         * @description Enquanto a geração por IA estiver em queued ou running (campo generation do WeekVersionDto), a versão não aceita alteração e a rota responde WEEK_GENERATING. Aplica a lista inteira ou nada. Item que não é pending, ou repetido na lista, dá CHANGE_NOT_PENDING e nenhuma decisão é gravada. Item que não é desta versão dá 404. confirm marca confirmed. revert devolve o valor de from e marca reverted. revision sobe 1 por chamada. pending devolve o que ainda falta decidir. If-Match é opcional aqui: se vier e for diferente da revisão gravada, REVISION_CONFLICT.
+         */
+        put: operations["putWeekChangeDecisions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/week-versions/{versionId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mandar o rascunho para revisão (draft passa a in_review; revision não muda)
+         * @description Enquanto a geração por IA estiver em queued ou running (campo generation do WeekVersionDto), a versão não aceita alteração e a rota responde WEEK_GENERATING. Não valida regras: quem bloqueia é a aprovação (rota 56).
+         */
+        post: operations["submitWeekVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/week-versions/{versionId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprovar e publicar a versão (revalida tudo no servidor, arquiva a anterior)
+         * @description Enquanto a geração por IA estiver em queued ou running (campo generation do WeekVersionDto), a versão não aceita alteração e a rota responde WEEK_GENERATING. Só o treinador com vínculo aprova; nunca o sistema nem o aluno. Uma transação: revalida com as regras do motor, grava o resumo de mudanças, arquiva a versão publicada anterior da semana, publica esta e pede o PDF. Ordem das recusas: 404, WEEK_NOT_EDITABLE, WEEK_GENERATING, RESTRICTION_CONFIRM_REQUIRED, WEEK_RULE_VIOLATION (erro que não é R12), WEEK_PENDING_CHANGES (só R12), WARNING_NOT_CONFIRMED. Em toda recusa nada muda no banco. RESTRICTION_CONFIRM_REQUIRED vale quando o aluno não tem autorização health vigente e a versão ainda não tem restrictionConfirmedAt e o corpo não traz restrictionConfirmed true (o campo restrictionConfirmRequired da rota 52 diz de antemão). Violações ligadas a lesão (R03, R04 com reason intent) só aparecem em details com autorização health vigente. warningsAck guarda só os avisos que apareceram e foram confirmados. O aluno passa a ver a semana na hora; deliveredAt só é preenchido depois do PDF pronto.
+         */
+        post: operations["approveWeekVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/week-versions/{versionId}/new-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Criar um novo rascunho a partir da versão publicada
+         * @description Só de versão published e só se a semana não tem versão aberta. O rascunho nasce com source copy, a mesma intenção e fase, revision 1, a árvore copiada sem marcas de mudança e sem confirmação de restrições (cada versão sem health vigente pede a caixa de novo na aprovação). Quando a nova versão for aprovada, a publicada atual vira archived e o resumo de mudanças compara com ela.
+         */
+        post: operations["createWeekNewVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/week-versions/{versionId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Baixar o PDF da semana, ou consultar o estado dele com meta=1
+         * @description Vale o último artefato da versão (por created_at). Sem meta: devolve o arquivo (application/pdf) só com o artefato em ready. O arquivo vai com Content-Disposition attachment e o nome do artefato (por exemplo Aluno_Exemplo_Sem_3.pdf), Cache-Control private, no-store e ETag igual ao SHA-256 dos bytes, entre aspas. Sem arquivo para entregar, a rota responde 409: PDF_NOT_READY quando não há artefato, ele está em pending, rendering ou failed, ou o objeto sumiu do armazenamento (para o aluno também em qa_failed); PDF_QA_FAILED só para o treinador, com os problemas e as sugestões em details. Com meta=1: responde sempre 200 com o estado em JSON, também sem artefato (status none, artifactId nulo) e em failed, para a tela decidir o que mostrar sem tratar erro. Para o aluno, qa_failed aparece como failed, problems é sempre lista vazia e failureCode é sempre nulo. O aluno só acessa versão published do próprio caso; o treinador, versão de aluno com vínculo ativo com ele. Fora disso, 404. deliveredAt é da versão: só fica preenchido quando o PDF está ready e existe resumo de mudanças.
+         */
+        get: operations["getWeekPdf"];
+        put?: never;
+        /**
+         * Pedir o PDF de uma semana publicada
+         * @description Só de versão published. Cria o artefato em pending e enfileira o trabalho pdf.render na mesma transação; responde 202. A tela consulta a rota 60 com meta=1 a cada 3 segundos enquanto o estado for pending ou rendering. Se o último artefato da versão já está em pending ou rendering, a rota devolve esse mesmo artefato e não cria outro (status diz qual dos dois). Nos outros casos (ready, qa_failed, failed ou sem artefato) cria um artefato novo, e o último por created_at passa a valer. A semana continua publicada e visível ao aluno em qualquer resultado do PDF. O PDF nunca leva lesão, medida, refeição, foto nem autorização. A mesma Idempotency-Key não cria outro artefato.
+         */
+        post: operations["requestWeekPdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/athletes/me/offline-pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pacote com tudo o que o aluno precisa para treinar sem internet
+         * @description O aluno é o do token. O pacote leva a equipe, o aluno, o perfil, o estado das seis autorizações, a semana atual e a próxima (árvore completa), os exercícios dessas semanas e as 5 últimas sessões. Não leva lesão, medida, refeição, foto, nota de sessão nem nota de dor: das autorizações vai só o estado. Módulos de WOD, refeição e medida acrescentam seções próprias com chave própria (por exemplo wods). O ETag é o SHA-256 do JSON canônico (chaves em ordem) do pacote sem generatedAt, entre aspas, e muda quando qualquer parte do pacote muda, inclusive um estado de autorização. Com If-None-Match igual, a rota responde 304 sem corpo. O aparelho troca o pacote inteiro a cada 200; nunca mescla. Só consents.health igual a granted autoriza o aparelho a gravar um alerta de dor; stale vale como não concedida. generatedAt é a hora do servidor: o aparelho pode compará-la com o relógio dele para saber se está atrasado ou adiantado.
+         */
+        get: operations["getOfflinePack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sync/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar em lote os registros que o aparelho guardou (sessão, série, alerta de dor e outros)
+         * @description O aluno é o do token: o corpo nunca leva athlete_id nem tenant_id. As operações são aplicadas em ordem crescente de seq, cada uma na própria transação. Reenviar o mesmo lote é seguro: cada operação é idempotente pelo id e pela rev, e a rota não usa Idempotency-Key. Resposta 200 sempre que o lote foi lido: traz um item por operação, na ordem de seq, com result e action. Uma operação recusada não grava nada e não derruba as outras. Compare os itens por seq, entity e id; nunca por posição. result: applied = o servidor gravou; duplicate = o servidor já tinha essa rev; stale = o servidor tem rev mais nova; rejected = o servidor não gravou (o campo code diz o motivo). action diz o que o aparelho faz com o item: remove (applied, duplicate e stale), retry (PARENT_MISSING: o registro pai pode estar numa operação anterior), retry_after_update (ENTITY_UNSUPPORTED: o servidor ainda não conhece a entidade; o aparelho guarda e nunca descarta), retry_after_consent (CONSENT_REQUIRED: falta a autorização do aluno; nada foi gravado; o item fica retido até o pacote mostrar a autorização em vigor), retry_with_new_id (ID_CONFLICT: o id é de outro registro; troque o id e envie de novo) e give_up (VALIDATION, PERMISSION e DUPLICATE_RESULT: recusa definitiva). Alerta de dor (entity pain_alert): sem a autorização health em vigor, na versão vigente do texto, o servidor não grava o alerta nem a nota em lugar nenhum e devolve rejected com code CONSENT_REQUIRED; o resto do lote é aplicado. Sessão feita numa versão da semana que foi substituída por uma nova publicação continua valendo: o item vem applied (ou duplicate) com supersededVersion true. Relógio do aparelho: startedAt, finishedAt e performedAt vêm do aparelho. Hora mais de 24 horas à frente do relógio do servidor é trocada pela hora do servidor, e o item leva clamped true; 23 horas à frente fica como veio. Hora no passado fica como veio. finishedAt antes de startedAt, depois desse ajuste, é rejected com code VALIDATION. receivedAt, a hora em que o servidor gravou, é do servidor e é a que ordena. Erro 500: as operações anteriores do lote podem já ter sido gravadas. O aparelho divide o lote até achar a operação que falha; reenviar é seguro. Erro 400: o corpo está fora do formato; o aparelho também divide o lote até isolar a operação com defeito e a põe em "precisa de atenção".
+         */
+        post: operations["postSyncBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/athletes/{athleteId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sessões de treino do aluno, da mais recente para a mais antiga, sem as apagadas
+         * @description O treinador com vínculo ativo lê as sessões do aluno; o aluno lê as próprias, também por "me". A ordem é o dia de startedAt (no fuso da equipe) e, dentro do mesmo dia, receivedAt, da mais recente para a mais antiga: um aparelho com o relógio errado não esconde uma sessão atrás de outra. startedAt vem do aparelho; receivedAt vem do servidor. A lista não leva a nota da sessão (use a rota 66). madeOnSupersededVersion é true quando a versão da semana em que o aluno treinou deixou de ser a publicada da mesma semana; sem versão publicada é false. setsDone conta as séries não apagadas com done true.
+         */
+        get: operations["listAthleteSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uma sessão de treino com as séries e a nota do aluno
+         * @description O treinador com vínculo ativo com o aluno ou o próprio aluno. Séries e sessão apagadas não aparecem (404 para a sessão). note é o texto livre do aluno (até 500 caracteres); o aplicativo avisa o aluno para não escrever informação de saúde nele. As séries vêm por setNo. performedAt vem do aparelho; receivedAt vem do servidor. madeOnSupersededVersion tem o mesmo sentido da rota 65.
+         */
+        get: operations["getSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pain-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fila de alertas de dor ainda não vistos, do mais antigo para o mais novo
+         * @description Só para o treinador. A lista só traz alertas de alunos com vínculo ativo com ele e com a autorização health em vigor, na versão vigente do texto. Aluno que não passa nessa checagem fica fora da lista, sem erro e sem pista: uma lista vazia não diz nada sobre nenhum aluno. note só vem de aluno aprovado nessa checagem. A leitura grava access.health_read uma vez por aluno por chamada. O alerta é um aviso de dor num exercício; esta rota não diz se o aluno tem lesão. createdAt é a hora em que o servidor gravou o alerta (o alerta não leva hora do aparelho). unseen aceita só true e vale true quando ausente.
+         */
+        get: operations["listPainAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pain-alerts/{alertId}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar um alerta de dor como visto
+         * @description Só o treinador com vínculo ativo com o aluno do alerta. Grava seen_at e seen_by na primeira chamada; repetir mantém o primeiro registro e também responde 204. A checagem da autorização health do aluno roda em toda chamada, inclusive nas repetidas. Sem corpo.
+         */
+        post: operations["markPainAlertSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/cohorts": {
         parameters: {
             query?: never;
@@ -1290,6 +1696,1175 @@ export interface components {
         };
         SubstitutesResponse: {
             substitutes: components["schemas"]["ExerciseSubstitute"][];
+        };
+        AiUsageByKind: {
+            /** @enum {string} */
+            kind: "week" | "meal" | "bodyfat_demo";
+            calls: number;
+            succeeded: number;
+            failed: number;
+            costMicro: number;
+        };
+        AiUsageResponse: {
+            month: string;
+            limitMicro: number;
+            spentMicro: number;
+            reservedMicro: number;
+            warn80: boolean;
+            byKind: components["schemas"]["AiUsageByKind"][];
+        };
+        AiRequestStatus: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "week" | "meal" | "bodyfat_demo";
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed";
+            failureCode: string | null;
+            /** Format: uuid */
+            versionId: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        /** @description Corpo vazio. Também vale não enviar corpo. */
+        EmptyBody: Record<string, never>;
+        IntentOption: {
+            /**
+             * @description Código da intenção, o do motor.
+             * @enum {string}
+             */
+            intent: "progredir" | "segurar" | "renovar" | "progredir_carga_volume" | "pico" | "deload" | "readaptacao";
+            /** @description false: a rota 48 recusa esta intenção com WEEK_RULE_VIOLATION. */
+            allowed: boolean;
+            /** @description Texto em português para mostrar ao treinador; nulo quando allowed é true. Nunca cita lesão sem autorização health vigente. */
+            disabledReason: string | null;
+            /**
+             * @description Mesmo motivo em código; nulo quando allowed é true. NO_ONE_RM_FOR_PEAK é a exigência de marca de 1RM do pico.
+             * @enum {string|null}
+             */
+            disabledCode: "INJURY_ONLY_READAPT" | "ONLY_DELOAD_AFTER_PEAK" | "PEAK_AFTER_PEAK" | "NOT_ALLOWED_FROM_PHASE" | "NO_ONE_RM_FOR_PEAK" | null;
+        };
+        IntentOptionsResponse: {
+            /**
+             * Format: date
+             * @description Data usada no cálculo: a pedida ou, sem pedido, hoje no fuso da equipe.
+             */
+            startDate: string;
+            /**
+             * Format: date
+             * @description Hoje no fuso da equipe.
+             */
+            today: string;
+            /**
+             * @description Intenção que o motor recomenda.
+             * @enum {string}
+             */
+            recommended: "progredir" | "segurar" | "renovar" | "progredir_carga_volume" | "pico" | "deload" | "readaptacao";
+            /** @description Texto fixo em português que explica a recomendação. */
+            reasons: string[];
+            /** @description As sete intenções, na ordem do motor. */
+            options: components["schemas"]["IntentOption"][];
+            /** @description Versão publicada mais recente com startDate antes de startDate, a que "Da semana anterior" copiaria. Nulo: a opção fica desabilitada. */
+            previousPublished: {
+                /** Format: uuid */
+                weekId: string;
+                /** Format: uuid */
+                versionId: string;
+                /** Format: date */
+                startDate: string;
+                /** @enum {string} */
+                intent: "progredir" | "segurar" | "renovar" | "progredir_carga_volume" | "pico" | "deload" | "readaptacao";
+            } | null;
+            /** @description Campos da ficha que faltam. Vazio quando a ficha está completa; a rota 48 recusa com PROFILE_INCOMPLETE se não estiver. */
+            profileMissing: ("goal" | "level" | "daysPerWeek" | "minutesPerSession")[];
+            /** @description true quando o aluno não tem a autorização health vigente (texto antigo conta como faltando): a tela mostra a caixa "Confirmei com o aluno as restrições dele". Não diz nada sobre lesão. */
+            restrictionConfirmRequired: boolean;
+        };
+        CreateWeekRequest: {
+            /**
+             * Format: date
+             * @description Qualquer dia da semana; a data escolhida é o dia 1 (L-60).
+             */
+            startDate: string;
+            /**
+             * @description Intenção do motor. A rota 47 diz quais valem.
+             * @enum {string}
+             */
+            intent: "progredir" | "segurar" | "renovar" | "progredir_carga_volume" | "pico" | "deload" | "readaptacao";
+            /**
+             * @description previous copia a semana anterior publicada; ai pede proposta à IA; empty cria rascunho vazio.
+             * @enum {string}
+             */
+            startedFrom: "previous" | "ai" | "empty";
+            /** @description true quando o treinador marcou "Confirmei com o aluno as restrições dele". Exigido só sem autorização health vigente; com ela é ignorado. */
+            restrictionConfirmed?: boolean;
+        };
+        CreateWeekResponse: {
+            /** Format: uuid */
+            weekId: string;
+            /**
+             * Format: uuid
+             * @description Versão 1, em draft. A tela abre /weeks/{versionId}.
+             */
+            versionId: string;
+            /**
+             * Format: uuid
+             * @description Pedido de IA para consultar na rota 61; nulo quando startedFrom não é ai.
+             */
+            aiRequestId: string | null;
+        };
+        WeekListItem: {
+            /** Format: uuid */
+            weekId: string;
+            /**
+             * Format: date
+             * @description Dia 1 da semana.
+             */
+            startDate: string;
+            /**
+             * Format: uuid
+             * @description Versão publicada da semana ou, sem ela, a aberta.
+             */
+            versionId: string;
+            versionNo: number;
+            /**
+             * @description Estado de versionId. Para o aluno é sempre published.
+             * @enum {string}
+             */
+            state: "draft" | "in_review" | "published" | "archived";
+            /** @enum {string} */
+            intent: "progredir" | "segurar" | "renovar" | "progredir_carga_volume" | "pico" | "deload" | "readaptacao";
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** @description Há versão draft ou in_review. Para o aluno é sempre false. */
+            hasOpenDraft: boolean;
+            /**
+             * Format: uuid
+             * @description Versão aberta da semana, quando há. Para o aluno é sempre nulo.
+             */
+            openVersionId: string | null;
+            /**
+             * @description Estado de openVersionId. Para o aluno é sempre nulo.
+             * @enum {string|null}
+             */
+            openState: "draft" | "in_review" | null;
+        };
+        WeekListPage: {
+            items: components["schemas"]["WeekListItem"][];
+            nextCursor: string | null;
+        };
+        ItemChange: {
+            /**
+             * @description Campo que a IA mudou em relação à base.
+             * @enum {string}
+             */
+            field: "pct_1rm" | "rpe";
+            /** @description Valor da base, em % do 1RM ou RPE. */
+            from: number;
+            /** @description Valor proposto, na mesma unidade. */
+            to: number;
+            /**
+             * @description pending: falta decidir (a aprovação recusa com R12); confirmed; reverted (o valor voltou para from).
+             * @enum {string}
+             */
+            state: "pending" | "confirmed" | "reverted";
+        };
+        WeekItemDto: {
+            /**
+             * Format: uuid
+             * @description Muda a cada gravação da rota 51.
+             */
+            id: string;
+            /** @description Ordem dentro do bloco, a partir de 0. */
+            position: number;
+            /** Format: uuid */
+            exerciseId: string;
+            /** @description Nome do exercício no catálogo visível à equipe. */
+            exerciseName: string;
+            /** @description O exercício foi arquivado depois de entrar na semana. Em rascunho, o motor acusa R10. */
+            exerciseArchived: boolean;
+            /** @description Consulta de vídeo do exercício (catálogo); o cliente monta o endereço com a base de vídeo. */
+            videoQuery: string | null;
+            sets: number | null;
+            reps: number | null;
+            /** @description A repetição vale por lado. */
+            perSide: boolean;
+            durationSec: number | null;
+            distanceM: number | null;
+            calories: number | null;
+            /**
+             * @description Unidade de loadValue. kg só aparece em item antigo; não se grava kg novo.
+             * @enum {string}
+             */
+            loadKind: "none" | "pct_1rm" | "rpe" | "kg";
+            /** @description Em kg com 2 casas (peso do motor); em % do 1RM de 1 a 130; em RPE de 1 a 10. Nulo quando loadKind é none ou a carga está sem valor. */
+            loadValue: number | null;
+            /** @description Esforço percebido alvo, passo de 0,5. */
+            rpe: number | null;
+            /** @description Instrução do treinador ao aluno. Não leva informação de saúde. Não existe nota interna no contrato. */
+            note: string | null;
+            /**
+             * @description ai: o item veio da proposta da IA; coach: criado ou copiado pelo treinador.
+             * @enum {string}
+             */
+            origin: "ai" | "coach";
+            /** @description Marca de mudança de carga da IA; nulo sem marca. */
+            change: components["schemas"]["ItemChange"] | null;
+            /** @description A marca de 1RM do exercício tem mais de 90 dias (decisão do motor). */
+            retestRecommended: boolean;
+        };
+        WeekBlockDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description PARTE 1 ou PARTE 2 da página do dia. */
+            part: number;
+            /** @description Ordem do bloco dentro da parte, a partir de 0. */
+            position: number;
+            /** @enum {string} */
+            kind: "warmup" | "core" | "skill" | "strength" | "metcon" | "accessory" | "cooldown" | "recovery";
+            title: string | null;
+            /** @enum {string|null} */
+            format: "amrap" | "emom" | "for_time" | "ladder_21_15_9" | "chipper" | "n_rounds" | "death_by" | "intervals" | "tabata" | "engine" | null;
+            /** @description Parâmetros do formato: minutes (amrap, emom, engine), rounds (n_rounds), step (death_by), everyMin e times (intervals), workSec e restSec (usados pela IA). */
+            formatParams: {
+                [key: string]: number | null;
+            };
+            description: string | null;
+            items: components["schemas"]["WeekItemDto"][];
+        };
+        WeekDayDto: {
+            /** @description Dia 1 a 7. O dia N é startDate + N - 1. */
+            dayIndex: number;
+            /**
+             * Format: date
+             * @description Data do dia (startDate + dayIndex - 1).
+             */
+            date: string;
+            title: string | null;
+            /** @description Quantas partes a página do dia tem. */
+            parts: number;
+            blocks: components["schemas"]["WeekBlockDto"][];
+        };
+        WeekGeneration: {
+            /**
+             * @description Mesmo estado da rota 61. A tela trava a edição e consulta de 2 em 2 segundos enquanto for queued ou running.
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed";
+            /** @description Código AI_* da falha, quando status é failed. A tela mostra a mensagem do código e libera o editor com a semana vazia. */
+            failureCode: string | null;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        WeekPdfState: {
+            /**
+             * @description Estado do último PDF da versão (HIST-ET-017). none: ainda sem artefato.
+             * @enum {string}
+             */
+            status: "none" | "pending" | "rendering" | "ready" | "qa_failed" | "failed";
+            /** Format: uuid */
+            artifactId: string | null;
+            /** Format: date-time */
+            generatedAt: string | null;
+        };
+        WeekVersionDto: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "coach";
+            /** Format: uuid */
+            versionId: string;
+            /** Format: uuid */
+            weekId: string;
+            /** Format: uuid */
+            athleteId: string;
+            /**
+             * Format: date
+             * @description Dia 1 da semana.
+             */
+            startDate: string;
+            versionNo: number;
+            /** @enum {string} */
+            state: "draft" | "in_review" | "published" | "archived";
+            /** @enum {string} */
+            intent: "progredir" | "segurar" | "renovar" | "progredir_carga_volume" | "pico" | "deload" | "readaptacao";
+            /** @enum {string} */
+            phase: "readaptacao" | "base" | "progressao" | "pico" | "deload" | "recomeco";
+            /**
+             * @description Como a versão nasceu: ai, manual ou copy.
+             * @enum {string}
+             */
+            source: "ai" | "manual" | "copy";
+            /** @enum {string} */
+            startedFrom: "previous" | "ai" | "empty";
+            methodVersion: string;
+            /** @description Vai em If-Match na rota 51. A rota 55 não muda; a 51 e a 54 sobem 1 por chamada. */
+            revision: number;
+            /**
+             * Format: date-time
+             * @description Última gravação da versão.
+             */
+            updatedAt: string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            approvedBy: string | null;
+            /** @description Nome de quem aprovou, para "Publicada por {nome}". */
+            approvedByName: string | null;
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Entrega do PDF ao aluno. Nulo depois de publicada: "entrega pendente".
+             */
+            deliveredAt: string | null;
+            /** @description Resumo de mudanças gravado na aprovação; nulo antes. */
+            changeSummary: string | null;
+            /** @description Avisos confirmados na aprovação. */
+            warningsAck: ("W01" | "W02" | "W03" | "W04" | "W05")[];
+            /**
+             * Format: date-time
+             * @description Quando o treinador marcou a caixa de restrições; nulo sem marca.
+             */
+            restrictionConfirmedAt: string | null;
+            /** Format: uuid */
+            aiRequestId: string | null;
+            /** @description Estado da geração por IA; nulo quando a versão não pediu IA. */
+            generation: components["schemas"]["WeekGeneration"] | null;
+            pdf: components["schemas"]["WeekPdfState"];
+            /** @description Quantos itens têm change.state pending. Não roda o motor nem lê saúde. */
+            pendingChangeCount: number;
+            days: components["schemas"]["WeekDayDto"][];
+        };
+        ItemInput: {
+            /**
+             * Format: uuid
+             * @description Id do item como veio da última leitura, para manter a marca de mudança dele. Ausente: item novo (origin coach).
+             */
+            id?: string;
+            /**
+             * Format: uuid
+             * @description Exercício visível à equipe e não arquivado; senão 422.
+             */
+            exerciseId: string;
+            sets: number | null;
+            reps: number | null;
+            perSide: boolean;
+            durationSec: number | null;
+            distanceM: number | null;
+            calories: number | null;
+            /**
+             * @description kg não se grava.
+             * @enum {string}
+             */
+            loadKind: "none" | "pct_1rm" | "rpe";
+            /** @description Até 2 casas. pct_1rm: de 1 a 130. rpe: de 1 a 10 em passo de 0,5. none: obrigatoriamente nulo. Nulo com pct_1rm ou rpe grava a carga sem valor; o motor acusa R08 ou R04. */
+            loadValue: number | null;
+            /** @description Passo de 0,5. */
+            rpe: number | null;
+            /** @description Não escreva informação de saúde. A nota não vai para a IA. */
+            note: string | null;
+            /**
+             * @description true: manter a marca de mudança do item id. Marca pending nunca some por omissão.
+             * @default false
+             */
+            changeKeep: boolean;
+        };
+        BlockInput: {
+            part: number;
+            /** @enum {string} */
+            kind: "warmup" | "core" | "skill" | "strength" | "metcon" | "accessory" | "cooldown" | "recovery";
+            title: string | null;
+            /** @enum {string|null} */
+            format: "amrap" | "emom" | "for_time" | "ladder_21_15_9" | "chipper" | "n_rounds" | "death_by" | "intervals" | "tabata" | "engine" | null;
+            /** @description Chaves por formato: amrap, emom e engine pedem minutes (1 a 90); n_rounds pede rounds (2 a 20); death_by pede step (1 a 10); intervals pede everyMin (1 a 15) e times (2 a 20). Faixa fora do motor: 422. */
+            formatParams: {
+                [key: string]: number | null;
+            };
+            description: string | null;
+            items: components["schemas"]["ItemInput"][];
+        };
+        DayInput: {
+            dayIndex: number;
+            title: string | null;
+            parts: number;
+            blocks: components["schemas"]["BlockInput"][];
+        };
+        /** @description Árvore completa da semana. Substitui tudo o que estava gravado. */
+        ContentBody: {
+            /** @description A árvore inteira. Dia que não vem é apagado. dayIndex não se repete; no máximo 100 itens ao todo. A ordem da lista define position. */
+            days: components["schemas"]["DayInput"][];
+        };
+        /** @description Mesmas regras de formato do ContentBody. */
+        ValidateWeekRequest: {
+            /** @description Árvore a validar sem gravar. Ausente: valida a árvore gravada. */
+            days?: components["schemas"]["DayInput"][];
+        };
+        ViolationDto: {
+            /**
+             * @description R01 a R12 são erros que bloqueiam a aprovação; W01 a W05 são avisos que o treinador confirma.
+             * @enum {string}
+             */
+            rule: "R01" | "R02" | "R03" | "R04" | "R05" | "R06" | "R07" | "R08" | "R09" | "R10" | "R11" | "R12" | "W01" | "W02" | "W03" | "W04" | "W05";
+            /**
+             * @description Código da regra no motor.
+             * @enum {string}
+             */
+            code: "PEAK_AFTER_PEAK" | "ONLY_DELOAD_AFTER_PEAK" | "INJURY_CONFLICT" | "REHAB_NO_PERCENT_OR_MAX" | "EQUIPMENT_MISSING" | "MOVEMENT_REPEAT" | "PAGE_OVER_LIMIT" | "NO_ONE_RM_FOR_PERCENT" | "VIDEO_QUERY_INVALID" | "EXERCISE_NOT_ALLOWED" | "TRIO_NOT_DIVISIBLE" | "CHANGE_PENDING" | "LOAD_OUT_OF_RANGE" | "PAGE_FULL" | "DELOAD_VOLUME_OFF" | "PEAK_VOLUME_UP" | "NO_ONE_RM_MARK";
+            /** @enum {string} */
+            severity: "error" | "warning";
+            /** @description Título em português, o titlePt do motor. */
+            title: string;
+            /** @description Dia da violação; nulo quando vale para a semana toda. */
+            dayIndex: number | null;
+            /**
+             * Format: uuid
+             * @description Item da violação; nulo quando vale para o dia ou a semana. O botão "Ir ao item" some nesse caso.
+             */
+            itemId: string | null;
+            /** @description Nome do exercício do item, quando há item. */
+            exerciseName: string | null;
+            /** @description Saída em português: R05 com substituto traz "Troque por {nome}."; R07 e W02 trazem o corte de acessório ou a divisão em Parte 1 e Parte 2. Nulo quando não há saída. */
+            suggestion: string | null;
+            /** @description Dados do motor por regra: R01 e R02 (previousPhase, intent); R03 (reason região, padrão ou sem região; exerciseCode); R04 (reason intent, load, max, kind ou high_impact; intent; exerciseCode); R05 (missing, substituteCode); R06 (reason, exerciseCode, days); R07 e W02 (part, lines); R08, R10 (exerciseCode); R09 (reason); R11 (reps); W01 (intent, reason, value, variation); W03 (previous, current, changePct); W04 (previous, current). A região da lesão (injuryRegion do motor) é removida antes de enviar: a resposta nunca traz lesão nem região. R03 e R04 com reason intent só existem com autorização health vigente do aluno; sem ela o servidor não conhece lesão e essas violações não ocorrem. */
+            detail: {
+                [key: string]: string | number | boolean | null;
+            };
+        };
+        RowsPerDay: {
+            dayIndex: number;
+            part: number;
+            /** @description Itens fora do bloco warmup nesta parte do dia. */
+            rows: number;
+            /** @description Linhas que cabem sem aviso: 13 (RANGES.pageFullLines do motor). 13 linhas dão o aviso W02; 14 ou mais dão o erro R07. */
+            max: number;
+        };
+        ValidationDto: {
+            /** @description Erros do motor. Mudança pendente da IA aparece como R12. Nenhuma rota aceita exceção para erro. */
+            errors: components["schemas"]["ViolationDto"][];
+            warnings: components["schemas"]["ViolationDto"][];
+            /** @description Uma linha por dia e parte que tem item. */
+            rowsPerDay: components["schemas"]["RowsPerDay"][];
+            /** @description true quando errors está vazio (inclui R12). Avisos não entram: pedem confirmação na rota 56. */
+            ok: boolean;
+            /** @description Itens com mudança pending, igual à quantidade de R12. */
+            pendingChangeCount: number;
+            /** @description true quando a aprovação (rota 56) pedirá a caixa de restrições: o aluno não tem autorização health vigente e a versão não tem restrictionConfirmedAt. Não diz nada sobre lesão. */
+            restrictionConfirmRequired: boolean;
+        };
+        ContentSavedResponse: {
+            /** @description Nova revisão, a anterior mais 1. Vai no próximo If-Match. */
+            revision: number;
+            validation: components["schemas"]["ValidationDto"];
+            /** @description A árvore gravada, com os ids novos dos blocos e dos itens (os itemId de validation valem para ela). */
+            version: components["schemas"]["WeekVersionDto"];
+        };
+        DiffValues: {
+            /** @enum {string} */
+            loadKind: "none" | "pct_1rm" | "rpe" | "kg";
+            loadValue: number | null;
+            sets: number | null;
+            reps: number | null;
+            durationSec: number | null;
+            distanceM: number | null;
+            calories: number | null;
+        };
+        DiffItem: {
+            /**
+             * Format: uuid
+             * @description Item desta versão; nulo em removed (o item só existe na base).
+             */
+            itemId: string | null;
+            dayIndex: number;
+            /** @enum {string} */
+            blockKind: "warmup" | "core" | "skill" | "strength" | "metcon" | "accessory" | "cooldown" | "recovery";
+            /** @description Nome do exercício atual; em removed, o do exercício que saiu. */
+            exerciseName: string;
+            /** @description Só em swapped: o exercício que saiu. */
+            previousExerciseName: string | null;
+            /**
+             * @description As 7 categorias da L-1: subiu, desceu, trocado, adicionado, removido, igual, formato ou ordem mudou.
+             * @enum {string}
+             */
+            category: "up" | "down" | "swapped" | "added" | "removed" | "same" | "format_order";
+            /** @description Valores na base; nulo em added. */
+            before: components["schemas"]["DiffValues"] | null;
+            /** @description Valores nesta versão; nulo em removed. */
+            after: components["schemas"]["DiffValues"] | null;
+        };
+        DiffCounts: {
+            up: number;
+            down: number;
+            swapped: number;
+            added: number;
+            removed: number;
+            same: number;
+            format_order: number;
+        };
+        DiffResponse: {
+            /**
+             * Format: uuid
+             * @description Versão usada como base, qualquer que seja baseKind.
+             */
+            previousVersionId: string | null;
+            /**
+             * @description previous_week: semana anterior (versão 1); previous_version: versão anterior da mesma semana (versão 2 ou maior); none: sem base.
+             * @enum {string}
+             */
+            baseKind: "none" | "previous_week" | "previous_version";
+            /**
+             * Format: date
+             * @description Dia 1 da semana da base.
+             */
+            previousStartDate: string | null;
+            counts: components["schemas"]["DiffCounts"];
+            items: components["schemas"]["DiffItem"][];
+            /** @description Texto do sistema: uma linha de contagens e até 5 destaques. Igual ao changeSummary gravado na aprovação. */
+            summaryText: string;
+        };
+        ChangeDecision: {
+            /** Format: uuid */
+            itemId: string;
+            /** @enum {string} */
+            decision: "confirm" | "revert";
+        };
+        ChangeDecisionsRequest: {
+            decisions: components["schemas"]["ChangeDecision"][];
+        };
+        PendingChange: {
+            /** Format: uuid */
+            itemId: string;
+            dayIndex: number;
+            exerciseName: string;
+            /** @enum {string} */
+            field: "pct_1rm" | "rpe";
+            from: number;
+            to: number;
+        };
+        ChangeDecisionsResponse: {
+            /** @description Nova revisão. */
+            revision: number;
+            /** @description O que ainda falta decidir. */
+            pending: components["schemas"]["PendingChange"][];
+            validation: components["schemas"]["ValidationDto"];
+            /** @description A árvore depois das decisões (os valores revertidos já voltaram). */
+            version: components["schemas"]["WeekVersionDto"];
+        };
+        ApproveRequest: {
+            /** @description Avisos que o treinador confirmou. Só a interseção com os avisos que realmente aparecem é gravada em warningsAck. */
+            confirmedWarnings: ("W01" | "W02" | "W03" | "W04" | "W05")[];
+            /** @description true quando o treinador marcou "Confirmei com o aluno as restrições dele". Exigido só sem autorização health vigente. */
+            restrictionConfirmed?: boolean;
+        };
+        ApproveResponse: {
+            /** Format: uuid */
+            versionId: string;
+            /** Format: uuid */
+            weekId: string;
+            versionNo: number;
+            /** @enum {string} */
+            state: "published";
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: date-time */
+            approvedAt: string;
+            approvedByName: string;
+            changeSummary: string;
+            warningsAck: ("W01" | "W02" | "W03" | "W04" | "W05")[];
+            /**
+             * @description pending: o PDF foi pedido; none: ainda não há geração de PDF.
+             * @enum {string}
+             */
+            pdfStatus: "pending" | "none";
+        };
+        NewVersionResponse: {
+            /** Format: uuid */
+            weekId: string;
+            /**
+             * Format: uuid
+             * @description Novo rascunho. A tela abre /weeks/{versionId}.
+             */
+            versionId: string;
+            versionNo: number;
+            /** @description Sempre 1. */
+            revision: number;
+            /** @enum {string} */
+            state: "draft";
+        };
+        AthleteItemDto: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /** @description O aplicativo abre a base de vídeo mais encodeURIComponent desta consulta. */
+            videoQuery: string | null;
+            sets: number | null;
+            reps: number | null;
+            perSide: boolean;
+            durationSec: number | null;
+            distanceM: number | null;
+            calories: number | null;
+            /** @enum {string} */
+            loadKind: "none" | "pct_1rm" | "rpe" | "kg";
+            loadValue: number | null;
+            rpe: number | null;
+            /** @description Instrução do treinador ao aluno. */
+            note: string | null;
+        };
+        AthleteBlockDto: {
+            /** Format: uuid */
+            id: string;
+            part: number;
+            position: number;
+            /** @enum {string} */
+            kind: "warmup" | "core" | "skill" | "strength" | "metcon" | "accessory" | "cooldown" | "recovery";
+            title: string | null;
+            /** @enum {string|null} */
+            format: "amrap" | "emom" | "for_time" | "ladder_21_15_9" | "chipper" | "n_rounds" | "death_by" | "intervals" | "tabata" | "engine" | null;
+            formatParams: {
+                [key: string]: number | null;
+            };
+            description: string | null;
+            items: components["schemas"]["AthleteItemDto"][];
+        };
+        AthleteDayDto: {
+            dayIndex: number;
+            /**
+             * Format: date
+             * @description startDate + dayIndex - 1.
+             */
+            date: string;
+            title: string | null;
+            parts: number;
+            blocks: components["schemas"]["AthleteBlockDto"][];
+        };
+        AthleteWeekDto: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "athlete";
+            /**
+             * Format: uuid
+             * @description Sempre de versão publicada.
+             */
+            versionId: string;
+            /** Format: uuid */
+            weekId: string;
+            /**
+             * Format: date
+             * @description Dia 1 da semana.
+             */
+            startDate: string;
+            versionNo: number;
+            /**
+             * @description Em readaptacao, o aplicativo mostra "Retorno gradual" (L-51), nunca o código.
+             * @enum {string}
+             */
+            intent: "progredir" | "segurar" | "renovar" | "progredir_carga_volume" | "pico" | "deload" | "readaptacao";
+            /** Format: date-time */
+            publishedAt: string;
+            /**
+             * Format: date-time
+             * @description Preenchido quando o PDF fica pronto. O aluno vê a semana mesmo com nulo.
+             */
+            deliveredAt: string | null;
+            /** @description Resumo de mudanças em texto simples. */
+            changeSummary: string | null;
+            days: components["schemas"]["AthleteDayDto"][];
+        };
+        AthleteCurrentWeekResponse: {
+            /** @description Publicada de maior startDate até hoje. */
+            current: components["schemas"]["AthleteWeekDto"] | null;
+            /** @description Publicada com startDate depois de hoje, a mais próxima. */
+            next: components["schemas"]["AthleteWeekDto"] | null;
+            /** @description current tem versionNo maior que 1 e publishedAt há menos de 7 dias: mostrar "Seu treinador republicou a semana. Confira as mudanças.". */
+            republished: boolean;
+            /**
+             * Format: date
+             * @description Hoje no fuso da equipe.
+             */
+            today: string;
+            /** @description Fuso da equipe (nome IANA). */
+            timezone: string;
+            /** @description Dia de current que é hoje; nulo quando current é nulo ou hoje passa de 7 dias depois de startDate. */
+            todayDayIndex: number | null;
+        };
+        RequestPdfResponse: {
+            /**
+             * Format: uuid
+             * @description O artefato do PDF. A tela acompanha pela rota 60 com meta=1.
+             */
+            artifactId: string;
+            /**
+             * @description pending: acabou de entrar na fila. rendering: já estava sendo gerado e o pedido devolve o mesmo artefato.
+             * @enum {string}
+             */
+            status: "pending" | "rendering";
+        };
+        PdfProblem: {
+            /** @description Código da checagem de qualidade, por exemplo LINES_OVER_LIMIT, PAGE_OVERFLOW, PAGE_SLACK_LOW, PAGE_COUNT_MISMATCH, LINK_COUNT_MISMATCH ou LINK_HAS_ENTITY. O serviço pode acrescentar códigos novos; a tela mostra a sugestão, não o código. */
+            code: string;
+            /** @description Página do problema; nulo quando o problema é do documento inteiro. */
+            page: number | null;
+            /** @description Explicação curta em português, por exemplo "17 linhas; o máximo é 13". */
+            detail: string;
+            /** @description O que o treinador faz. Sempre preenchida; código sem sugestão própria recebe a orientação de gerar de novo e avisar o suporte. */
+            suggestion: string;
+        };
+        PdfMeta: {
+            /**
+             * Format: uuid
+             * @description Último artefato da versão. Nulo quando status é none.
+             */
+            artifactId: string | null;
+            /**
+             * @description none: a versão ainda não tem PDF pedido. pending e rendering: em geração. ready: pronto para baixar. qa_failed: não passou na checagem de qualidade (só o treinador vê; o aluno recebe failed). failed: a geração falhou.
+             * @enum {string}
+             */
+            status: "none" | "pending" | "rendering" | "ready" | "qa_failed" | "failed";
+            /** @description Nome do arquivo, por exemplo Aluno_Exemplo_Sem_3.pdf. Preenchido só em ready. */
+            fileName: string | null;
+            pages: number | null;
+            bytes: number | null;
+            /**
+             * Format: date-time
+             * @description Hora do servidor em que o PDF ficou pronto.
+             */
+            generatedAt: string | null;
+            /**
+             * @description Só para o treinador, em qa_failed e failed. Para o aluno é sempre nulo.
+             * @enum {string|null}
+             */
+            failureCode: "PDF_QA_FAILED" | "PDF_RENDER_FAILED" | null;
+            /** @description Só para o treinador, em qa_failed. Em todos os outros casos, e sempre para o aluno, é lista vazia. */
+            problems: components["schemas"]["PdfProblem"][];
+            /**
+             * Format: date-time
+             * @description Entrega da versão ao aluno: só com o PDF ready e com resumo de mudanças.
+             */
+            deliveredAt: string | null;
+        };
+        SyncOp: {
+            /** @description Número da operação na fila do aparelho. Não pode se repetir no lote: o segundo com o mesmo seq volta rejected com code VALIDATION. */
+            seq: number;
+            /** @description session, set, pain_alert, wod_result, meal ou measurement. Entidade sem tratador no servidor volta rejected com code ENTITY_UNSUPPORTED. */
+            entity: string;
+            /**
+             * Format: uuid
+             * @description Identificador do registro, gerado no aparelho (UUID v7). O servidor não cria ids.
+             */
+            id: string;
+            /** @description Revisão do registro no aparelho; sobe a cada alteração. Rev igual à do servidor: duplicate. Menor: stale. Maior ou registro novo: applied. */
+            rev: number;
+            /** @description true apaga o registro nas telas (o servidor guarda deleted_at). */
+            deleted: boolean;
+            /** @description Conteúdo da entidade (ver x-entity-data). Campo a mais ou tipo errado em data volta rejected com code VALIDATION; o resto do lote segue. */
+            data: unknown;
+        };
+        /** @description data da entidade session. */
+        SyncSessionData: {
+            /**
+             * Format: uuid
+             * @description Versão da semana em que o aluno treinou: do próprio aluno e published ou archived. Outra: PARENT_MISSING.
+             */
+            weekVersionId: string;
+            dayIndex: number;
+            /** Format: uuid */
+            deviceId: string;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho. Mais de 24 horas à frente do servidor vira a hora do servidor (clamped).
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho, mesma regra de startedAt. Antes de startedAt: VALIDATION.
+             */
+            finishedAt: string | null;
+            /** @description De 1 a 10, de meio em meio ponto. */
+            effortRpe: number | null;
+            /** @description Texto livre. O aplicativo avisa para não escrever informação de saúde. */
+            note: string | null;
+        };
+        /** @description data da entidade set. Outra série ativa com o mesmo (sessionId, weekItemId, setNo) e id diferente: rejected com code DUPLICATE_RESULT. */
+        SyncSetData: {
+            /**
+             * Format: uuid
+             * @description Sessão do próprio aluno e não apagada. Outra: PARENT_MISSING.
+             */
+            sessionId: string;
+            /**
+             * Format: uuid
+             * @description Item da semana da sessão. Item de outra versão: VALIDATION.
+             */
+            weekItemId: string | null;
+            /**
+             * Format: uuid
+             * @description Exercício visível à equipe. Outro: VALIDATION.
+             */
+            exerciseId: string;
+            setNo: number;
+            loadKg: number | null;
+            reps: number | null;
+            /** @description De 1 a 10, de meio em meio ponto. */
+            rpe: number | null;
+            done: boolean;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho. Mais de 24 horas à frente do servidor vira a hora do servidor (clamped).
+             */
+            performedAt: string;
+        };
+        /** @description data da entidade pain_alert. O servidor confere a autorização health antes de ler ou gravar qualquer coisa; sem ela nada é gravado, nem sem a nota. */
+        SyncPainAlertData: {
+            /**
+             * Format: uuid
+             * @description Sessão do próprio aluno e não apagada. Outra: PARENT_MISSING.
+             */
+            sessionId: string;
+            /**
+             * Format: uuid
+             * @description Exercício visível à equipe. Outro: VALIDATION.
+             */
+            exerciseId: string;
+            /** @description Texto livre. Só é gravado com a autorização health em vigor. */
+            note: string | null;
+        };
+        SyncBatchRequest: {
+            /**
+             * Format: uuid
+             * @description Aparelho que envia. Só para registro; não muda o resultado de nenhuma operação.
+             */
+            deviceId?: string;
+            /** @description De 1 a 100 operações, em até 524288 bytes de corpo. Lote vazio: 422. Mais de 100 ou corpo maior: 413. O servidor ordena por seq. */
+            ops: components["schemas"]["SyncOp"][];
+        };
+        SyncApplied: {
+            seq: number;
+            entity: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            result: "applied";
+            /** @constant */
+            action: "remove";
+            /** @description Revisão que o servidor tem agora. */
+            serverRev: number;
+            /** @description O servidor trocou uma hora do aparelho que estava mais de 24 horas no futuro pela hora dele. Só aparece com o valor true. */
+            clamped?: boolean;
+            /** @description O servidor gravou o registro sem a foto, porque ela era inválida ou já tinha sido apagada. O aparelho avisa o aluno. Só aparece com o valor true. */
+            photoDropped?: boolean;
+            /** @description Só em session. A sessão foi feita numa versão da semana que já foi substituída por outra publicação. O treino vale e foi gravado. Só aparece com o valor true. */
+            supersededVersion?: boolean;
+        };
+        SyncDuplicate: {
+            seq: number;
+            entity: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            result: "duplicate";
+            /** @constant */
+            action: "remove";
+            /** @description Revisão que o servidor já tinha. Nada mudou. */
+            serverRev: number;
+            /** @description Só em session; mesmo sentido de applied. Só aparece com o valor true. */
+            supersededVersion?: boolean;
+        };
+        SyncStale: {
+            seq: number;
+            entity: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            result: "stale";
+            /** @constant */
+            action: "remove";
+            /** @description Revisão mais nova que o servidor já tem. Nada mudou; o aparelho descarta a pendência. */
+            serverRev: number;
+        };
+        SyncRejected: {
+            seq: number;
+            entity: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            result: "rejected";
+            /**
+             * @description O que o aparelho faz: ver a descrição da rota. Cada code tem uma ação fixa.
+             * @enum {string}
+             */
+            action: "retry" | "retry_after_update" | "retry_after_consent" | "retry_with_new_id" | "give_up";
+            /**
+             * @description PARENT_MISSING (retry): o registro pai não existe, foi apagado, é de outro aluno ou a versão da semana não vale. VALIDATION (give_up): dado fora do formato, seq repetido, fim antes do início ou exercício ou item que não pertence. PERMISSION (give_up): o aluno não pode gravar isto. CONSENT_REQUIRED (retry_after_consent): falta a autorização do aluno na versão vigente do texto; nada foi gravado. DUPLICATE_RESULT (give_up): já existe um registro ativo igual naquela posição; o aparelho decide por entidade se guarda ou descarta o valor local. ID_CONFLICT (retry_with_new_id): o id pertence a outro registro. ENTITY_UNSUPPORTED (retry_after_update): o servidor ainda não conhece a entidade.
+             * @enum {string}
+             */
+            code: "PARENT_MISSING" | "VALIDATION" | "PERMISSION" | "CONSENT_REQUIRED" | "DUPLICATE_RESULT" | "ID_CONFLICT" | "ENTITY_UNSUPPORTED";
+        };
+        /** @description Resultado de uma operação. result escolhe a forma; action diz o que o aparelho faz. */
+        SyncItemResult: components["schemas"]["SyncApplied"] | components["schemas"]["SyncDuplicate"] | components["schemas"]["SyncStale"] | components["schemas"]["SyncRejected"];
+        SyncBatchResponse: {
+            /** @description Um item por operação recebida, em ordem crescente de seq. */
+            results: components["schemas"]["SyncItemResult"][];
+        };
+        OfflinePackTeam: {
+            name: string;
+            accentHex: string | null;
+            /** @description Fuso da equipe (nome IANA). */
+            timezone: string;
+        };
+        OfflinePackAthlete: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        OfflinePackProfile: {
+            /** @enum {string|null} */
+            goal: "strength" | "hypertrophy" | "conditioning" | "weight_loss" | "general" | null;
+            /** @enum {string|null} */
+            level: "beginner" | "intermediate" | "advanced" | null;
+            daysPerWeek: number | null;
+            minutesPerSession: number | null;
+        };
+        OfflinePackConsents: {
+            /**
+             * @description granted: concedida no texto vigente. stale: concedida em texto antigo e vale como não concedida. none: o aluno nunca decidiu. declined e revoked: como o nome diz.
+             * @enum {string}
+             */
+            health: "granted" | "declined" | "revoked" | "none" | "stale";
+            /**
+             * @description granted: concedida no texto vigente. stale: concedida em texto antigo e vale como não concedida. none: o aluno nunca decidiu. declined e revoked: como o nome diz.
+             * @enum {string}
+             */
+            health_diary: "granted" | "declined" | "revoked" | "none" | "stale";
+            /**
+             * @description granted: concedida no texto vigente. stale: concedida em texto antigo e vale como não concedida. none: o aluno nunca decidiu. declined e revoked: como o nome diz.
+             * @enum {string}
+             */
+            meal_ai: "granted" | "declined" | "revoked" | "none" | "stale";
+            /**
+             * @description granted: concedida no texto vigente. stale: concedida em texto antigo e vale como não concedida. none: o aluno nunca decidiu. declined e revoked: como o nome diz.
+             * @enum {string}
+             */
+            album: "granted" | "declined" | "revoked" | "none" | "stale";
+            /**
+             * @description granted: concedida no texto vigente. stale: concedida em texto antigo e vale como não concedida. none: o aluno nunca decidiu. declined e revoked: como o nome diz.
+             * @enum {string}
+             */
+            album_coach: "granted" | "declined" | "revoked" | "none" | "stale";
+            /**
+             * @description granted: concedida no texto vigente. stale: concedida em texto antigo e vale como não concedida. none: o aluno nunca decidiu. declined e revoked: como o nome diz.
+             * @enum {string}
+             */
+            bodyfat: "granted" | "declined" | "revoked" | "none" | "stale";
+        };
+        OfflinePackExercise: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Consulta de busca do vídeo; nulo quando o exercício não tem. */
+            videoQuery: string | null;
+        };
+        OfflinePackSet: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            weekItemId: string | null;
+            /** Format: uuid */
+            exerciseId: string;
+            setNo: number;
+            loadKg: number | null;
+            reps: number | null;
+            rpe: number | null;
+            done: boolean;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho.
+             */
+            performedAt: string;
+            /**
+             * Format: date-time
+             * @description Hora do servidor. Ordena a "última carga" do aluno.
+             */
+            receivedAt: string;
+        };
+        OfflinePackSession: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            weekVersionId: string;
+            dayIndex: number;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho.
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho.
+             */
+            finishedAt: string | null;
+            effortRpe: number | null;
+            sets: components["schemas"]["OfflinePackSet"][];
+        };
+        /** @description Chaves além destas entram pelo registro de seções de cada módulo (por exemplo wods). As chaves acima são reservadas. */
+        OfflinePack: {
+            /** @constant */
+            schemaVersion: 1;
+            /**
+             * Format: date-time
+             * @description Hora do servidor. Fica fora do ETag.
+             */
+            generatedAt: string;
+            team: components["schemas"]["OfflinePackTeam"];
+            athlete: components["schemas"]["OfflinePackAthlete"];
+            profile: components["schemas"]["OfflinePackProfile"];
+            /** @description Só o estado de cada autorização. Nunca o dado a que ela se refere. */
+            consents: components["schemas"]["OfflinePackConsents"];
+            weeks: {
+                /** @description Publicada de maior startDate até hoje, como na rota 62. */
+                current: components["schemas"]["AthleteWeekDto"] | null;
+                /** @description Publicada com startDate depois de hoje, a mais próxima. */
+                next: components["schemas"]["AthleteWeekDto"] | null;
+            };
+            /** @description Só os exercícios que aparecem em weeks.current e weeks.next. Vazia sem semana. */
+            exercises: components["schemas"]["OfflinePackExercise"][];
+            /** @description As 5 últimas por receivedAt, sem apagadas e sem nota. */
+            recentSessions: components["schemas"]["OfflinePackSession"][];
+        } & {
+            [key: string]: unknown;
+        };
+        SessionListItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            weekVersionId: string;
+            dayIndex: number;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho.
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho.
+             */
+            finishedAt: string | null;
+            effortRpe: number | null;
+            /** @description Séries não apagadas com done true. */
+            setsDone: number;
+            /** @description true: o aluno treinou numa versão que foi republicada depois. O treino vale. */
+            madeOnSupersededVersion: boolean;
+            /**
+             * Format: date-time
+             * @description Hora do servidor em que a sessão chegou.
+             */
+            receivedAt: string;
+        };
+        SessionPage: {
+            items: components["schemas"]["SessionListItem"][];
+            nextCursor: string | null;
+        };
+        SessionSet: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            weekItemId: string | null;
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            setNo: number;
+            loadKg: number | null;
+            reps: number | null;
+            rpe: number | null;
+            done: boolean;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho.
+             */
+            performedAt: string;
+            /**
+             * Format: date-time
+             * @description Hora do servidor.
+             */
+            receivedAt: string;
+        };
+        SessionDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            athleteId: string;
+            /** Format: uuid */
+            weekVersionId: string;
+            dayIndex: number;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho.
+             */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description Hora do aparelho.
+             */
+            finishedAt: string | null;
+            effortRpe: number | null;
+            /** @description Anotação do aluno. */
+            note: string | null;
+            madeOnSupersededVersion: boolean;
+            /**
+             * Format: date-time
+             * @description Hora do servidor em que a sessão chegou.
+             */
+            receivedAt: string;
+            sets: components["schemas"]["SessionSet"][];
+        };
+        PainAlertItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            athleteId: string;
+            athleteName: string;
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: uuid */
+            exerciseId: string;
+            exerciseName: string;
+            /**
+             * Format: date-time
+             * @description Hora do servidor em que o alerta foi gravado.
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Hora do servidor em que o treinador marcou como visto. Nulo enquanto não visto.
+             */
+            seenAt: string | null;
+            /** @description Anotação do aluno, só com a autorização health em vigor. */
+            note: string | null;
+        };
+        PainAlertPage: {
+            items: components["schemas"]["PainAlertItem"][];
+            nextCursor: string | null;
         };
         CohortMember: {
             /** Format: uuid */
@@ -4764,6 +6339,2048 @@ export interface operations {
             };
             /** @description SUBSTITUTE_INVALID (um item não serve; nada é gravado) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getTeamAiUsage: {
+        parameters: {
+            query?: {
+                /** @description Mês AAAA-MM no fuso da equipe. Ausente: mês corrente. */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (month fora do formato ano-mês) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAiRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiRequestStatus"];
+                };
+            };
+            /** @description VALIDATION_FAILED (requestId não é uuid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (pedido inexistente ou de outra equipe) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getWeekIntentOptions: {
+        parameters: {
+            query?: {
+                /** @description Dia 1 da semana (L-60), ano-mês-dia. Ausente: hoje no fuso da equipe. */
+                startDate?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Aluno da equipe com vínculo ativo com o treinador. */
+                athleteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntentOptionsResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (athleteId que não é uuid ou startDate mal escrita) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (aluno inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listAthleteWeeks: {
+        parameters: {
+            query?: {
+                /** @description Primeiro dia 1 de semana a listar (inclusive), ano-mês-dia. */
+                from?: string;
+                /** @description Último dia 1 de semana a listar (inclusive), ano-mês-dia. */
+                to?: string;
+                /** @description Valor de nextCursor da página anterior. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description UUID do aluno, ou "me" para o próprio aluno. Outro texto devolve 404. */
+                athleteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok, por startDate decrescente e weekId */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekListPage"];
+                };
+            };
+            /** @description VALIDATION_FAILED (formato errado: data mal escrita, cursor ilegível, limit fora de 1 a 100) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (aluno inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description VALIDATION_FAILED (from depois de to) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createWeek: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID novo por ação. Repetir a chave com o mesmo corpo devolve a resposta guardada por 24 horas. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Aluno da equipe com vínculo ativo com o treinador. */
+                athleteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWeekRequest"];
+            };
+        };
+        responses: {
+            /** @description semana e versão criadas; a IA, se pedida, ainda está na fila */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateWeekResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (formato errado: athleteId, data, intenção ou ponto de partida fora da lista, campo a mais) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AI_BUDGET_EXCEEDED (limite mensal de IA da equipe atingido; nada é criado) */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (aluno inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description WEEK_OVERLAP (já existe semana do aluno a menos de 7 dias da data, ou na mesma data), INJURY_NEEDS_MANUAL_PLAN (a proposta por IA não é possível; monte à mão em readaptação), RESTRICTION_CONFIRM_REQUIRED (aluno sem a autorização health vigente e sem restrictionConfirmed true; details vazio) ou IDEMPOTENCY_IN_PROGRESS (a mesma chave ainda está em execução) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description PROFILE_INCOMPLETE (ficha do aluno sem campos obrigatórios), WEEK_RULE_VIOLATION (intenção que o motor proíbe depois da fase anterior, ou pico sem marca de 1RM), VALIDATION_FAILED (startedFrom previous sem semana anterior publicada, ou cabeçalho Idempotency-Key fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AI_USER_LIMIT (o treinador pediu propostas demais; tente mais tarde) ou RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getMyCurrentWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok; aluno sem semana recebe current e next nulos, republished false */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AthleteCurrentWeekResponse"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getWeekVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok; view coach ou view athlete conforme o papel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekVersionDto"] | components["schemas"]["AthleteWeekDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED (versionId que não é uuid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteWeekVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description sem corpo */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED (versionId que não é uuid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description WEEK_NOT_EDITABLE (a versão não é draft) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    putWeekContent: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Revisão que a tela leu (campo revision), em número inteiro, sem aspas. Ausente: 428. Diferente da gravada: 409 REVISION_CONFLICT. */
+                "If-Match": string;
+                /** @description Opcional. UUID novo por ação. Repetir a chave com o mesmo corpo devolve a resposta guardada por 24 horas. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentBody"];
+            };
+        };
+        responses: {
+            /** @description árvore gravada; revision é a nova revisão (sempre a anterior mais 1) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentSavedResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (formato errado: kg, part 3, bloco de tipo fora da lista, dayIndex repetido, mais de 100 itens, campo a mais, If-Match mal escrito, versionId que não é uuid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description REVISION_CONFLICT (outra tela gravou antes; nada muda), WEEK_NOT_EDITABLE (a versão é published ou archived), WEEK_GENERATING (a IA ainda monta a semana) ou IDEMPOTENCY_IN_PROGRESS (a mesma chave ainda está em execução) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description VALIDATION_FAILED (exercício que a equipe não vê ou arquivado, id de item de outra versão, parâmetro de formato fora da faixa, ou cabeçalho Idempotency-Key fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description PRECONDITION_REQUIRED (cabeçalho If-Match ausente) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    validateWeekVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ValidateWeekRequest"];
+            };
+        };
+        responses: {
+            /** @description ok; nada foi gravado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED (formato errado, como na rota 51) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description VALIDATION_FAILED (exercício que a equipe não vê ou arquivado, id de item de outra versão ou parâmetro de formato fora da faixa) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getWeekDiff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok; counts sempre com as sete chaves */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiffResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (versionId que não é uuid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    putWeekChangeDecisions: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Opcional. Revisão que a tela leu, em número inteiro, sem aspas. */
+                "If-Match"?: string;
+                /** @description Opcional. UUID novo por ação. Repetir a chave com o mesmo corpo devolve a resposta guardada por 24 horas. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeDecisionsRequest"];
+            };
+        };
+        responses: {
+            /** @description decisões gravadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeDecisionsResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (formato errado: lista vazia ou com mais de 100, decision fora da lista, campo a mais, If-Match mal escrito, versionId que não é uuid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão ou item inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description CHANGE_NOT_PENDING (algum item já foi decidido ou está repetido; nada é aplicado), WEEK_NOT_EDITABLE (a versão é published ou archived), REVISION_CONFLICT (If-Match diferente da revisão gravada), WEEK_GENERATING (a IA ainda monta a semana) ou IDEMPOTENCY_IN_PROGRESS (a mesma chave ainda está em execução) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description VALIDATION_FAILED (cabeçalho Idempotency-Key fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    submitWeekVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmptyBody"];
+            };
+        };
+        responses: {
+            /** @description versão em revisão */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekVersionDto"];
+                };
+            };
+            /** @description VALIDATION_FAILED (versionId que não é uuid ou corpo com campo) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description WEEK_NOT_EDITABLE (a versão não é draft) ou WEEK_GENERATING (a IA ainda monta a semana) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    approveWeekVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID novo por ação. Repetir a chave com o mesmo corpo devolve a resposta guardada por 24 horas. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description versão publicada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApproveResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (formato errado: aviso fora de W01 a W05, aviso repetido, campo a mais, versionId que não é uuid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description WEEK_NOT_EDITABLE (a versão não é draft nem in_review), WEEK_GENERATING (a IA ainda monta a semana), RESTRICTION_CONFIRM_REQUIRED (details vazio) ou IDEMPOTENCY_IN_PROGRESS (a mesma chave ainda está em execução) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description WEEK_RULE_VIOLATION (há erro do motor que não é mudança pendente), WEEK_PENDING_CHANGES (há mudança da IA sem decisão), WARNING_NOT_CONFIRMED (há aviso fora de confirmedWarnings), VALIDATION_FAILED (cabeçalho Idempotency-Key fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createWeekNewVersion: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID novo por ação. Repetir a chave com o mesmo corpo devolve a resposta guardada por 24 horas. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmptyBody"];
+            };
+        };
+        responses: {
+            /** @description rascunho criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewVersionResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (versionId que não é uuid ou corpo com campo) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description WEEK_OPEN_VERSION_EXISTS (a semana já tem rascunho ou versão em revisão; details traz qual), WEEK_NOT_PUBLISHED (a versão não é published) ou IDEMPOTENCY_IN_PROGRESS (a mesma chave ainda está em execução) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description VALIDATION_FAILED (cabeçalho Idempotency-Key ausente ou fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getWeekPdf: {
+        parameters: {
+            query?: {
+                /** @description Passe 1 para receber o estado em JSON em vez do arquivo. Outro valor devolve 400. */
+                meta?: "1";
+            };
+            header?: never;
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description sem meta, o arquivo PDF; com meta=1, o estado em JSON */
+            200: {
+                headers: {
+                    /** @description Só no arquivo. attachment; filename="<nome do artefato>". */
+                    "Content-Disposition"?: string;
+                    /** @description Só no arquivo. private, no-store. */
+                    "Cache-Control"?: string;
+                    /** @description Só no arquivo. SHA-256 dos bytes em hexadecimal, entre aspas. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/json": components["schemas"]["PdfMeta"];
+                };
+            };
+            /** @description VALIDATION_FAILED (versionId que não é uuid, ou meta com valor diferente de 1) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description PDF_NOT_READY (sem arquivo para entregar agora; tente de novo depois de consultar meta=1) ou PDF_QA_FAILED (o PDF não passou na checagem de qualidade; só o treinador recebe este código) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    requestWeekPdf: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID novo por ação. Repetir a chave com o mesmo corpo devolve a resposta guardada por 24 horas. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Identificador da versão da semana. */
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EmptyBody"];
+            };
+        };
+        responses: {
+            /** @description pedido aceito; o trabalho de geração está na fila ou já estava */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestPdfResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (versionId que não é uuid ou corpo com campo) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (versão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador, ou, para o aluno, que não é dele ou não está publicada; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description WEEK_NOT_PUBLISHED (a versão não é published; details traz o estado) ou IDEMPOTENCY_IN_PROGRESS (a mesma chave ainda está em execução) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description VALIDATION_FAILED (cabeçalho Idempotency-Key ausente ou fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getOfflinePack: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description ETag do último pacote guardado, com as aspas. */
+                "If-None-Match"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description pacote completo */
+            200: {
+                headers: {
+                    /** @description SHA-256 do pacote sem generatedAt, entre aspas. */
+                    ETag?: string;
+                    /** @description private, no-cache. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflinePack"];
+                };
+            };
+            /** @description o pacote não mudou; sem corpo */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    postSyncBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description um item por operação, na ordem de seq */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncBatchResponse"];
+                };
+            };
+            /** @description VALIDATION_FAILED (corpo fora do formato: campo a mais, id que não é uuid, tipo errado ou seq negativo; nada foi aplicado) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description BATCH_TOO_LARGE (mais de 100 operações ou corpo acima de 524288 bytes; nada foi aplicado; details traz qual limite estourou) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description VALIDATION_FAILED (lote sem nenhuma operação) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED (mais de 30 lotes por minuto por usuário; retryAfterSec e o cabeçalho Retry-After dizem em quantos segundos tentar de novo; nada foi aplicado) */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listAthleteSessions: {
+        parameters: {
+            query?: {
+                /** @description Primeiro dia (inclusive), ano-mês-dia, no fuso da equipe, comparado com o dia de startedAt. */
+                from?: string;
+                /** @description Último dia (inclusive), ano-mês-dia, no fuso da equipe. */
+                to?: string;
+                /** @description Valor de nextCursor da página anterior. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description UUID do aluno, ou "me" para o próprio aluno. Outro texto devolve 404. */
+                athleteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionPage"];
+                };
+            };
+            /** @description VALIDATION_FAILED (formato errado: data mal escrita, cursor ilegível, limit fora de 1 a 100) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (aluno inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador ou, para o aluno, que não é dele; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description VALIDATION_FAILED (from depois de to) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador da sessão (o id que o aparelho gerou). */
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionDetail"];
+                };
+            };
+            /** @description VALIDATION_FAILED (sessionId que não é uuid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (sessão inexistente, de outra equipe, de aluno sem vínculo ativo com o treinador ou, para o aluno, que não é dele; corpo igual em todos os casos) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listPainAlerts: {
+        parameters: {
+            query?: {
+                /** @description Só aceita true. Ausente vale true. */
+                unseen?: "true";
+                /** @description Valor de nextCursor da página anterior. */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainAlertPage"];
+                };
+            };
+            /** @description VALIDATION_FAILED (unseen diferente de true, cursor ilegível ou limit fora de 1 a 100) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description FORBIDDEN (o papel do usuário não pode usar esta rota) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Segundos até poder tentar de novo. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description INTERNAL */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    markPainAlertSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identificador do alerta de dor. */
+                alertId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description marcado como visto (ou já estava) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED (alertId que não é uuid) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description AUTH_REQUIRED (token ausente, inválido ou vencido) ou AUTH_SESSION_REVOKED (sessão encerrada) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description CONSENT_REQUIRED (falta a autorização health do aluno na versão vigente do texto; o corpo não diz se há lesão) ou FORBIDDEN (papel ou vínculo não permitem) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description NOT_FOUND (alerta inexistente, de outra equipe ou de aluno sem vínculo ativo com o treinador; corpo igual em todos os casos) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

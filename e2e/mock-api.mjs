@@ -3,7 +3,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { createHealthMock } from './mock-health.mjs';
 import { createCatalogMock } from './catalog-mock.mjs'; // catalog
+import { createWeeksMock } from './weeks-mock.mjs'; // weeks (HIST-ET-013 e 015)
+import { createWeekReviewMock } from './week-review-mock.mjs'; // week-review
+import { createS4Mock } from './s4-mock.mjs'; // s4: PDF da semana e sessões (HIST-ET-017 e 018)
 import { createWodsMock } from './wods-mock.mjs'; // wods
 
 const TENANT = '0190a000-0000-7000-8000-000000000001';
@@ -78,7 +82,11 @@ export function createMockApi() {
   let links; // alunoId -> vínculo ativo { id, athleteId, coachId, startedAt, endedAt }
   let audit; // linhas de auditoria
   let conflictNext;
+  let health; // autorizações, ficha, marcas, lesões e chaves (e2e/mock-health.mjs)
   const catalog = createCatalogMock(); // catalog
+  const weeks = createWeeksMock({ athletes: () => athletes, links: () => links, consents: (id) => health.consentList(id), profileMissing: (id) => health.profileMissing(id) }); // weeks
+  let weekReview; // week-review (criado depois de `body`)
+  let s4; // s4: PDF da semana, sessões e alertas de dor (e2e/s4-mock.mjs)
   const wods = createWodsMock({ catalog, athletes: () => athletes, links: () => links }); // wods
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
@@ -86,7 +94,11 @@ export function createMockApi() {
     teamUsers = seedTeamUsers(); dyn = new Map(); invites = []; resetTokens = new Map(); idem = new Map(); idemLog = []; dropNext = false;
     athletes = seedAthletes(); audit = seedAudit(); conflictNext = false;
     catalog.reset(); // catalog
+    weeks.reset(); // weeks
+    weekReview?.reset(); // week-review
     links = new Map(athletes.filter((a) => a.coachId).map((a, i) => [a.id, { id: A(`b${i}`), athleteId: a.id, coachId: a.coachId, startedAt: '2026-12-01T12:00:00.000Z', endedAt: null }]));
+    health?.reset();
+    s4?.reset(); // s4
     wods.reset(); // wods
   };
   reset();
@@ -135,6 +147,9 @@ export function createMockApi() {
     req.on('data', (c) => { raw += c; });
     req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { resolve(null); } });
   });
+  weekReview = createWeekReviewMock({ send, body, exercise: (id) => catalog.find(id) }); // week-review
+  health = createHealthMock({ send, apiError, body, page, exercise: (id) => catalog.find(id), athletes: () => athletes, links: () => links });
+  s4 = createS4Mock({ apiError, body, page, athletes: () => athletes, links: () => links, consentList: (id) => health.consentList(id) }); // s4
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
@@ -167,10 +182,17 @@ export function createMockApi() {
     }
     if (req.method === 'POST' && path === '/__test/conflict-next') { conflictNext = true; return send(res, 200, { ok: true }); }
     if (req.method === 'POST' && path === '/__test/disable-user') { const id = (await body(req))?.id; const t = teamUsers.find((x) => x.id === id); if (t) t.status = 'disabled'; return send(res, 200, { ok: true }); }
+    if (path.startsWith('/__test/week-') && (await weekReview.control(req, res, path))) return; // week-review
+    if (path.startsWith('/__test/') && (await health.control(req, res, path, url))) return; // controles de autorizações, ficha, marcas e lesões
     { // catalog
       const c = await catalog.control(req, path, () => body(req));
       if (c) return send(res, c.status, c.body);
     }
+    { // weeks: controles do teste
+      const c = await weeks.control(req, path, () => body(req));
+      if (c) return send(res, c.status, c.body);
+    }
+    if (path.startsWith('/__test/') && (await s4.control(req, res, path))) return; // s4: controles do PDF, das sessões e dos alertas
     { // wods
       const c = await wods.control(req, path, () => body(req));
       if (c) return send(res, c.status, c.body);
@@ -421,7 +443,7 @@ export function createMockApi() {
       const a = UUID_I.test(athleteOne[1]) ? athletes.find((x) => x.id === athleteOne[1]) : undefined;
       if (!a) return send(res, 404, apiError('NOT_FOUND', 'Não encontramos o que você procura.'));
       if (!(u.roles.admin || (u.roles.coach && links.get(a.id)?.coachId === u.id))) return forbidden();
-      return send(res, 200, { ...publicAthlete(a), consents: [] });
+      return send(res, 200, { ...publicAthlete(a), consents: health.consentList(a.id) });
     }
     const coachRoute = /^\/v1\/team\/athletes\/([^/]+)\/coach$/.exec(path);
     if (req.method === 'PUT' && coachRoute) {
@@ -463,10 +485,18 @@ export function createMockApi() {
         nextCursor: rows.length > limit ? b64({ a: last.occurredAt, id: last.id }) : null,
       });
     }
+    if (await health.handle(req, res, path, url, u)) return; // /v1/features, ficha, marcas e lesões
+    if (await weekReview.handle(req, res, path, url, u)) return; // week-review: rotas 50 a 54 das semanas da faixa `e`; as outras seguem para `weeks`
     { // catalog: rotas 40 a 46
       const c = await catalog.handle(req, url, path, u, () => body(req));
       if (c) return send(res, c.status, c.body);
     }
+    { // weeks: rotas 47 a 58 (a 202 leva corpo, então não passa por `send`)
+      const w = await weeks.handle(req, url, path, u, () => body(req));
+      if (w?.drop) return req.socket.destroy();
+      if (w) { if (w.status === 204) return send(res, 204); res.writeHead(w.status, { 'content-type': 'application/json' }); return res.end(JSON.stringify(w.body)); }
+    }
+    if (s4.handle(req, res, path, url, u)) return; // s4: rotas 59, 60 e 65 a 68
     { // wods: rotas 69 a 80
       const c = await wods.handle(req, url, path, u, () => body(req));
       if (c) return c.drop ? req.socket.destroy() : send(res, c.status, c.body);

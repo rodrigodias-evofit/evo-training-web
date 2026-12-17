@@ -3,12 +3,12 @@
 const UUID_I = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KINDS = ['strength', 'gymnastics', 'cardio', 'accessory'];
 const REGIONS = ['neck', 'shoulder', 'elbow_wrist', 'upper_back', 'lower_back', 'hip', 'knee', 'ankle_foot'];
-const EQUIPMENT = [
+export const EQUIPMENT = [
   ['barbell', 'Barra'], ['plates', 'Anilhas'], ['rack', 'Rack'], ['bench', 'Banco'], ['pullup_bar', 'Barra fixa'], ['dumbbell', 'Halteres'], ['kettlebell', 'Kettlebell'],
   ['bike', 'Bicicleta ergométrica'], ['rower', 'Remo ergômetro'], ['jump_rope', 'Corda de pular'], ['box', 'Caixa de salto'], ['wall_ball', 'Bola de wall ball'],
-  ['sled', 'Treno'], ['rings', 'Argolas'], ['medicine_ball', 'Medicine ball'], ['band', 'Elástico'], ['treadmill', 'Esteira'],
+  ['sled', 'Trenó'], ['rings', 'Argolas'], ['medicine_ball', 'Medicine ball'], ['band', 'Elástico'], ['treadmill', 'Esteira'],
 ].map(([code, namePt]) => ({ code, namePt }));
-const PATTERNS = [
+export const PATTERNS = [
   ['squat', 'Agachar'], ['hinge', 'Dobrar o quadril'], ['lunge', 'Avanço'], ['push_h', 'Empurrar na horizontal'], ['push_v', 'Empurrar na vertical'], ['pull_h', 'Puxar na horizontal'],
   ['pull_v', 'Puxar na vertical'], ['carry', 'Carregar'], ['core', 'Core'], ['olympic', 'Levantamento olímpico'], ['jump', 'Salto'], ['run', 'Corrida'], ['row', 'Remo'],
   ['bike', 'Bicicleta'], ['rope', 'Corda'], ['other', 'Outros'],
@@ -190,5 +190,6 @@ export function createCatalogMock() {
     }
     return null;
   }
-  return { reset, control, handle, meta: META, exercises: () => list, ids: { backSquat: E(1), gobletSquat: E(2), airSquat: E(3), deadlift: E(4), kettlebellSwing: E(5), teamRow: E(20), teamArchived: E(21) } };
+  const find = (id) => list.find((e) => e.id === id); // usado pelas marcas de 1RM
+  return { reset, control, handle, find, meta: META, exercises: () => list, ids: { backSquat: E(1), gobletSquat: E(2), airSquat: E(3), deadlift: E(4), kettlebellSwing: E(5), teamRow: E(20), teamArchived: E(21) } };
 }

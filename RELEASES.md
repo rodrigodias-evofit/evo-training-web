@@ -1,5 +1,35 @@
 # Versões
 
+## v0.4.0 | 17/12/2026 | Sprint 3, semana do aluno, IA, revisão e aprovação
+
+**Entrou**
+- Nova semana, espera da IA, revisão e aprovação numa só página da semana.
+- Editores em tela cheia, aviso antes de sair com texto não salvo e escolha quando a IA termina com texto pendente.
+- Ao sair da conta, a tela pergunta antes e apaga os rascunhos guardados no navegador.
+
+**Testes:** 539 testes e 124 no navegador, na verificação completa do GitHub. Também passou o teste de ponta a ponta com API, banco, web e aplicativo no navegador, todos reais.
+
+**Sem teste ou com limite conhecido**
+- Leitor de tela.
+- A imagem Docker não foi construída.
+
+**Como voltar:** Coloque a imagem da v0.3.0. Não há banco neste repositório.
+
+## v0.3.0 | 17/12/2026 | Sprint 2, método, ficha e autorizações
+
+**Entrou**
+- Catálogo de exercícios: busca, exercício da equipe, cópia, substitutos e vídeo.
+- Ficha do aluno, marcas de 1RM e lesões. Sem a autorização do aluno, a tela não mostra lesão nem diz se ela existe.
+- Estado das seis autorizações na página do aluno.
+
+**Testes:** 398 testes e 83 no navegador, na verificação completa do GitHub. Também passou o teste de ponta a ponta com API, banco, web e aplicativo no navegador, todos reais.
+
+**Sem teste ou com limite conhecido**
+- Leitor de tela.
+- A imagem Docker não foi construída.
+
+**Como voltar:** Coloque a imagem da v0.2.0. Não há banco neste repositório.
+
 ## v0.2.0 | 17/12/2026 | Sprint 1, acesso e equipes
 
 **Entrou**
