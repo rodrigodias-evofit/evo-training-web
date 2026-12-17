@@ -201,11 +201,15 @@ test.describe('equipe (administrador)', () => {
     await expect(page.locator('main [role=alert]')).toHaveText('Administrador Exemplo: A equipe precisa de pelo menos um administrador ativo.');
     await page.getByRole('button', { name: 'Tornar administrador: Treinador Exemplo' }).click();
     await expect(page.getByRole('button', { name: 'Remover administrador: Treinador Exemplo' })).toBeVisible();
-    await page.getByRole('button', { name: 'Desativar: Administrador Exemplo' }).click();
-    await expect(page.getByRole('button', { name: 'Ativar: Administrador Exemplo' })).toBeVisible();
     await page.getByLabel('Papel').selectOption('athlete');
     await expect(page.getByText('Aluno Um Exemplo')).toBeVisible();
     await expect(page.getByText('Treinador Exemplo')).toHaveCount(0);
+    await page.getByLabel('Papel').selectOption('admin');
+    // Com outro administrador, a própria conta pode ser desativada. A sessão dela cai no pedido seguinte.
+    await page.getByRole('button', { name: 'Desativar: Administrador Exemplo' }).click();
+    await expect(page.getByRole('button', { name: 'Ativar: Administrador Exemplo' })).toBeVisible();
+    await page.getByLabel('Papel').selectOption('athlete');
+    await expect(page).toHaveURL(/\/login\?motivo=revogada$/);
   });
   test('convites: criar, reenviar e revogar; falha de rede repete a mesma Idempotency-Key e cria um convite só', async ({ page, request }) => {
     await login(page, 'admin@exemplo.test');
