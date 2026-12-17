@@ -120,7 +120,7 @@ describe('espera da IA: consulta de 2 em 2 segundos', () => {
     render(ui());
     await settle();
     expect(screen.getByText('Rascunho pronto')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Revisar e aprovar' })).toHaveAttribute('href', `/weeks/${VERSION}/approve`);
+    expect(screen.getByText(`Revisão da versão ${VERSION}`)).toBeInTheDocument(); // a revisão (com o link da aprovação) entra no lugar dela
   });
 
   it('versão publicada: mostra o banner e "Criar nova versão", sem o link de aprovar', async () => {
@@ -129,7 +129,7 @@ describe('espera da IA: consulta de 2 em 2 segundos', () => {
     await settle();
     expect(screen.getByText('Banner publicada')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Criar nova versão' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Revisar e aprovar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ir para a aprovação' })).not.toBeInTheDocument();
   });
 });
 

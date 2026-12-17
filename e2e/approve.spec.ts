@@ -79,7 +79,7 @@ test.describe('aprovar e criar nova versão', () => {
     await page.goto(`/weeks/${PUBLISHED}`);
     await expect(page.getByText(/^Publicada por Treinador Exemplo em/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Criar nova versão' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Revisar e aprovar' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Ir para a aprovação' })).toHaveCount(0);
     await page.goto(`/weeks/${PUBLISHED}/approve`);
     await expect(approve(page)).toHaveCount(0);
     await expect(page.getByText(/^Publicada por Treinador Exemplo em/)).toBeVisible();
@@ -114,7 +114,7 @@ test.describe('aprovar e criar nova versão', () => {
     await page.goto(`/weeks/${PUBLISHED}`);
     await page.getByRole('button', { name: 'Criar nova versão' }).click();
     await expect(page.getByText('Versão 2 · Rascunho · Progredir')).toBeVisible();
-    await page.getByRole('link', { name: 'Revisar e aprovar' }).click();
+    await page.getByRole('link', { name: 'Ir para a aprovação' }).click();
     await approve(page).click();
     await expect(page.getByText('Semana publicada. O aluno já pode vê-la.')).toBeVisible();
     await page.goto(`/weeks/${PUBLISHED}`);

@@ -260,7 +260,7 @@ export function createWeeksMock(deps) {
         return { status: 200, body: { versionId: v.id, weekId: v.weekId, versionNo: v.no, state: 'published', publishedAt: when, approvedAt: when, approvedByName: u.name, changeSummary: v.changeSummary, warningsAck: v.warningsAck, pdfStatus: 'none' } };
       });
     }
-    // PROVISÓRIO (HIST-ET-014 traz as rotas 52 e 53 completas): só o bastante para a tela de aprovação.
+    // Rotas 52 e 53 simplificadas para as semanas deste servidor falso. As semanas da revisão (faixa `e`) ficam em week-review-mock.mjs.
     if (req.method === 'POST' && action === '/validate') {
       const errors = errorsOf(v);
       return {

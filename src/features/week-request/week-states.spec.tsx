@@ -72,7 +72,7 @@ describe('semana: papel', () => {
     server.use(http.get(`${B}/week-versions/${VERSION}`, () => HttpResponse.json(done())));
     render(<WeekVersionScreen versionId={VERSION} isCoach={false} review={Review} />);
     expect(await screen.findByText('Você não tem acesso a esta tela.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Revisar e aprovar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ir para a aprovação' })).not.toBeInTheDocument();
   });
   it('a visão do aluno nunca mostra a revisão', async () => {
     server.use(http.get(`${B}/week-versions/${VERSION}`, () => HttpResponse.json({ view: 'athlete', versionId: VERSION })));

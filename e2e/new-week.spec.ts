@@ -60,7 +60,7 @@ test.describe('lista e formulário', () => {
     await expect(page).toHaveURL(/\/weeks\/0190a000/);
     await expect(page.getByRole('heading', { name: 'Semana de 01/03/2027' })).toBeVisible();
     await expect(page.getByText('Rascunho pronto')).toBeVisible();
-    await expect(page.getByText('A revisão e a edição da semana aparecem aqui.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Revisão da semana' })).toBeVisible();
   });
 
   test('aluno sem a autorização de saúde: a caixa aparece, bloqueia o botão e a tela não fala de lesão', async ({ page, request }) => {
@@ -130,8 +130,8 @@ test.describe('espera da IA', () => {
     await page.getByRole('button', { name: 'Criar' }).click();
     await expect(page.getByText('A IA está montando a semana. Isso leva até 90 segundos.')).toBeVisible();
     await expect(page.getByText('Proposta pronta')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('A revisão e a edição da semana aparecem aqui.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Revisar e aprovar' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Revisão da semana' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir para a aprovação' })).toBeVisible();
   });
 
   test('a IA falha: mostra o motivo, avisa que a semana começou vazia e libera a revisão', async ({ page, request }) => {
@@ -141,7 +141,7 @@ test.describe('espera da IA', () => {
     await page.getByRole('button', { name: 'Criar' }).click();
     await expect(page.getByText('A resposta da IA não pôde ser usada.')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('A semana começou vazia. Você pode montá-la à mão.')).toBeVisible();
-    await expect(page.getByText('A revisão e a edição da semana aparecem aqui.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Revisão da semana' })).toBeVisible();
   });
 
   test('sair e voltar mostra o estado certo; demorando, "Montar à mão" apaga o rascunho e cria um vazio, com confirmação', async ({ page, request }) => {
@@ -218,6 +218,6 @@ test.describe('papéis', () => {
     await expect(page.getByRole('heading', { name: 'Semanas' })).toHaveCount(0);
     await page.goto(`/weeks/${V3}`);
     await expect(page.getByText('Você não tem acesso a esta tela.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Revisar e aprovar' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Ir para a aprovação' })).toHaveCount(0);
   });
 });

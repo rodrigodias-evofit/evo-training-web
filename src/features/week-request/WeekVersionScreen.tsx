@@ -51,7 +51,6 @@ export function WeekVersionScreen({ versionId, isCoach, review: Review }: { vers
         <>
           {!editable && <PublishedBanner approvedByName={v.approvedByName} publishedAt={v.publishedAt} changeSummary={v.changeSummary} deliveredAt={v.deliveredAt} />}
           {v.state === 'published' && <NewVersionButton versionId={v.versionId} />}
-          {editable && <p><Link href={`/weeks/${v.versionId}/approve`} className={linkClass}>{m.page.goApprove}</Link></p>}
           <Review versionId={v.versionId} />
         </>
       )}
