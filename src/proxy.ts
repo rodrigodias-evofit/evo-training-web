@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC = [/^\/login(\/|$)/, /^\/invite\//, /^\/reset(\/|$)/, /^\/_next\//, /^\/favicon/, /^\/bff\//]; // `/login-x` NÃO é público; /bff/ responde 401 por conta própria
+const PUBLIC = [/^\/login(\/|$)/, /^\/invite(\/|$)/, /^\/reset(\/|$)/, /^\/_next\//, /^\/favicon/, /^\/bff\//]; // `/login-x` NÃO é público; /bff/ responde 401 por conta própria
 
 export function buildCsp(nonce: string, dev = process.env.NODE_ENV !== 'production') {
   return [
@@ -14,12 +14,33 @@ export function buildCsp(nonce: string, dev = process.env.NODE_ENV !== 'producti
   ].join('; ');
 }
 
+/**
+ * Convite e redefinição trazem o código no endereço (`/invite/<código>`, `/reset?token=<código>`). O servidor
+ * troca esse endereço por `/invite#<código>` e `/reset#<código>`: o fragmento não vai ao servidor, nem em `Referer`,
+ * e a página renderizada não leva o código no HTML nem nos dados da página (RSC). O componente de cliente lê o
+ * fragmento, tira-o da barra de endereço e guarda o código só na memória.
+ */
+function codeInAddress(req: NextRequest): { to: string; code: string } | null {
+  const { pathname, searchParams } = req.nextUrl;
+  const m = /^\/invite\/([^/]+)\/?$/.exec(pathname);
+  if (m) return { to: '/invite', code: m[1]! };
+  const t = pathname === '/reset' ? searchParams.get('token') : null;
+  return t ? { to: '/reset', code: encodeURIComponent(t) } : null;
+}
+
 export function proxy(req: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
   const csp = buildCsp(nonce);
   const { pathname } = req.nextUrl;
   let res: NextResponse;
-  if (!PUBLIC.some((p) => p.test(pathname)) && !req.cookies.get('evo_session')) {
+  const secret = PUBLIC.some((p) => p.test(pathname)) ? codeInAddress(req) : null;
+  if (secret) {
+    const url = new URL(secret.to, req.url);
+    url.hash = secret.code;
+    res = NextResponse.redirect(url, 307);
+    res.headers.set('Referrer-Policy', 'no-referrer');
+    res.headers.set('Cache-Control', 'no-store');
+  } else if (!PUBLIC.some((p) => p.test(pathname)) && !req.cookies.get('evo_session')) {
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     res = NextResponse.redirect(url);

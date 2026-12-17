@@ -20,8 +20,8 @@ function violations(schema: Schema, value: unknown, at = '$'): string[] {
   if (types.length && !types.includes(kind) && !(kind === 'integer' && types.includes('number'))) return [`${at}: tipo ${kind}, esperado ${types.join('|')}`];
   const out: string[] = [];
   if (schema.enum && !schema.enum.includes(value)) out.push(`${at}: fora do enum`);
-  if (schema.format === 'uuid' && !UUID.test(String(value))) out.push(`${at}: uuid inválido`);
-  if (schema.format === 'date-time' && Number.isNaN(Date.parse(String(value)))) out.push(`${at}: data inválida`);
+  if (value !== null && schema.format === 'uuid' && !UUID.test(String(value))) out.push(`${at}: uuid inválido`);
+  if (value !== null && schema.format === 'date-time' && Number.isNaN(Date.parse(String(value)))) out.push(`${at}: data inválida`);
   if (kind === 'object') {
     const obj = value as Record<string, unknown>;
     for (const k of schema.required ?? []) if (!(k in obj)) out.push(`${at}.${k}: faltando`);
@@ -41,10 +41,10 @@ beforeAll(async () => {
 beforeEach(() => { msw.use(http.all(/^http:\/\/127\.0\.0\.1:\d+\//, () => passthrough())); }); // fala com o servidor falso de verdade
 afterAll(() => new Promise<void>((r) => server.close(() => r())));
 
-async function call(method: string, path: string, token?: string, json?: unknown) {
+async function call(method: string, path: string, token?: string, json?: unknown, extra: Record<string, string> = {}) {
   const res = await fetch(base + path, {
     method,
-    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(json ? { 'content-type': 'application/json' } : {}) },
+    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(json ? { 'content-type': 'application/json' } : {}), ...extra },
     body: json ? JSON.stringify(json) : undefined,
   });
   const text = await res.text();
@@ -103,5 +103,136 @@ describe('servidor falso do e2e segue o contrato', () => {
     const me = await call('GET', '/v1/me', l.body.token);
     expect(me.body.termsPending).toHaveLength(2);
     expectContract('GET', '/v1/me', me);
+  });
+});
+
+const PASS = 'senha-de-teste-10';
+const UUID_K = () => crypto.randomUUID();
+const login = async (email: string) => (await call('POST', '/v1/auth/login', undefined, { email, password: PASS, client: 'web' })).body.token as string;
+
+describe('servidor falso: redefinição de senha e convite (rotas 3 a 6)', () => {
+  it('redefinição: 202 sem corpo com e sem cadastro; confirmação 204, 410 e 422', async () => {
+    await call('POST', '/__test/reset');
+    for (const email of ['aluno@exemplo.test', 'ninguem@exemplo.test']) {
+      const r = await call('POST', '/v1/auth/password-reset/request', undefined, { email });
+      expect(r.status).toBe(202);
+      expectContract('POST', '/v1/auth/password-reset/request', r);
+    }
+    expectContract('POST', '/v1/auth/password-reset/request', await call('POST', '/v1/auth/password-reset/request', undefined, { email: 1 }));
+    const { body: { token } } = await call('POST', '/__test/mint-reset');
+    expectContract('POST', '/v1/auth/password-reset/confirm', await call('POST', '/v1/auth/password-reset/confirm', undefined, { token: 'x', newPassword: 'outra-senha-10' }));
+    expectContract('POST', '/v1/auth/password-reset/confirm', await call('POST', '/v1/auth/password-reset/confirm', undefined, { token, newPassword: 'curta' }));
+    expectContract('POST', '/v1/auth/password-reset/confirm', await call('POST', '/v1/auth/password-reset/confirm', undefined, { token }));
+    const ok = await call('POST', '/v1/auth/password-reset/confirm', undefined, { token, newPassword: 'outra-senha-10' });
+    expect(ok.status).toBe(204);
+    expectContract('POST', '/v1/auth/password-reset/confirm', ok);
+    expect((await call('POST', '/v1/auth/password-reset/confirm', undefined, { token, newPassword: 'outra-senha-10' })).status).toBe(410); // uso único
+  });
+  it('convite: inspect, accept com erros e sucesso', async () => {
+    await call('POST', '/__test/reset');
+    const { body: mint } = await call('POST', '/__test/mint-invite', undefined, { email: 'novo@exemplo.test', roles: { admin: false, coach: true, athlete: false } });
+    const info = await call('POST', '/v1/auth/invites/inspect', undefined, { token: mint.token });
+    expect(info.body.emailMasked).toBe('n***@exemplo.test');
+    expectContract('POST', '/v1/auth/invites/inspect', info);
+    expectContract('POST', '/v1/auth/invites/inspect', await call('POST', '/v1/auth/invites/inspect', undefined, { token: 'x' }));
+    expectContract('POST', '/v1/auth/invites/inspect', await call('POST', '/v1/auth/invites/inspect', undefined, {}));
+    const base = { token: mint.token, name: 'Pessoa Exemplo', password: PASS, acceptedDocs: info.body.documents.map((d: { docKind: string; version: number }) => ({ docKind: d.docKind, version: d.version })), client: 'web' };
+    expectContract('POST', '/v1/auth/invites/accept', await call('POST', '/v1/auth/invites/accept', undefined, { ...base, password: 'curta' }));
+    expectContract('POST', '/v1/auth/invites/accept', await call('POST', '/v1/auth/invites/accept', undefined, { ...base, acceptedDocs: [] }));
+    expectContract('POST', '/v1/auth/invites/accept', await call('POST', '/v1/auth/invites/accept', undefined, { token: 1 }));
+    expectContract('POST', '/v1/auth/invites/accept', await call('POST', '/v1/auth/invites/accept', undefined, { ...base, token: 'x' }));
+    const { body: used } = await call('POST', '/__test/mint-invite', undefined, { email: 'aluno@exemplo.test' });
+    expectContract('POST', '/v1/auth/invites/accept', await call('POST', '/v1/auth/invites/accept', undefined, { ...base, token: used.token })); // 409
+    const ok = await call('POST', '/v1/auth/invites/accept', undefined, { ...base, deviceLabel: 'Chrome no Mac' });
+    expect(ok.status).toBe(201);
+    expectContract('POST', '/v1/auth/invites/accept', ok);
+    expectContract('POST', '/v1/auth/invites/accept', await call('POST', '/v1/auth/invites/accept', undefined, base)); // 410, uso único
+    const { body: kid } = await call('POST', '/__test/mint-invite', undefined, { email: 'jovem@exemplo.test', roles: { admin: false, coach: false, athlete: true } });
+    const young = await call('POST', '/v1/auth/invites/accept', undefined, { ...base, token: kid.token, birthDate: '2015-01-01' });
+    expect(young.body.error.code).toBe('AGE_UNDER_18');
+    expectContract('POST', '/v1/auth/invites/accept', young);
+    expectContract('POST', '/v1/auth/invites/accept', await call('POST', '/v1/auth/invites/accept', undefined, { ...base, token: kid.token })); // sem birthDate: 422
+  });
+});
+
+describe('servidor falso: equipe, usuários e convites do administrador (rotas 15 a 22)', () => {
+  it('equipe: leitura, tema, contraste, nome repetido, permissão', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const coach = await login('aluno@exemplo.test');
+    expectContract('GET', '/v1/team', await call('GET', '/v1/team', coach));
+    expectContract('GET', '/v1/team', await call('GET', '/v1/team'));
+    const saved = await call('PATCH', '/v1/team', admin, { accentHex: '#1f6feb' });
+    expect(saved.body.accentHex).toBe('#1F6FEB');
+    expectContract('PATCH', '/v1/team', saved);
+    expectContract('PATCH', '/v1/team', await call('PATCH', '/v1/team', admin, { accentHex: '#000000' }));
+    expectContract('PATCH', '/v1/team', await call('PATCH', '/v1/team', admin, { name: 'Equipe Repetida' }));
+    expectContract('PATCH', '/v1/team', await call('PATCH', '/v1/team', admin, { accentHex: 'azul' }));
+    expectContract('PATCH', '/v1/team', await call('PATCH', '/v1/team', coach, { name: 'X' }));
+    expectContract('PATCH', '/v1/team', await call('PATCH', '/v1/team', admin, { accentHex: null }));
+  });
+  it('usuários: lista, filtros, página, papéis, último administrador', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const list = await call('GET', '/v1/team/users?limit=2', admin);
+    expect(list.body.items).toHaveLength(2);
+    expect(list.body.nextCursor).not.toBeNull();
+    expectContract('GET', '/v1/team/users', list);
+    expectContract('GET', '/v1/team/users', await call('GET', `/v1/team/users?limit=2&cursor=${list.body.nextCursor}`, admin));
+    expectContract('GET', '/v1/team/users', await call('GET', '/v1/team/users?role=coach&status=active', admin));
+    expectContract('GET', '/v1/team/users', await call('GET', '/v1/team/users?role=chefe', admin));
+    expectContract('GET', '/v1/team/users', await call('GET', '/v1/team/users', await login('aluno@exemplo.test')));
+    const all = (await call('GET', '/v1/team/users', admin)).body.items as { id: string; email: string }[];
+    const id = (email: string) => all.find((u) => u.email === email)!.id;
+    const ok = await call('PATCH', `/v1/team/users/${id('treinador@exemplo.test')}`, admin, { roles: { admin: true } });
+    expect(ok.body.roles.admin).toBe(true);
+    expectContract('PATCH', '/v1/team/users/{userId}', ok);
+    expectContract('PATCH', '/v1/team/users/{userId}', await call('PATCH', `/v1/team/users/${id('aluno1@exemplo.test')}`, admin, { roles: { coach: true } })); // 422
+    expectContract('PATCH', '/v1/team/users/{userId}', await call('PATCH', `/v1/team/users/${id('treinador@exemplo.test')}`, admin, { roles: { admin: false, coach: false } })); // 422
+    expectContract('PATCH', '/v1/team/users/{userId}', await call('PATCH', `/v1/team/users/${UUID_K()}`, admin, { status: 'disabled' })); // 404
+    expectContract('PATCH', '/v1/team/users/{userId}', await call('PATCH', '/v1/team/users/x', admin, {})); // 400
+    expectContract('PATCH', '/v1/team/users/{userId}', await call('PATCH', `/v1/team/users/${id('treinador@exemplo.test')}`, admin, { status: 'disabled' }));
+    const last = await call('PATCH', `/v1/team/users/${id('admin@exemplo.test')}`, admin, { roles: { admin: false } });
+    expectContract('PATCH', '/v1/team/users/{userId}', last);
+    const lastOff = await call('PATCH', `/v1/team/users/${id('admin@exemplo.test')}`, admin, { status: 'disabled' });
+    expect(lastOff.body.error.code).toBe('LAST_ADMIN');
+    expectContract('PATCH', '/v1/team/users/{userId}', lastOff);
+  });
+  it('convites: criar com chave, repetir, reutilizar, reenviar, revogar e listar sem código', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const key = UUID_K();
+    const body = { email: 'Nova@Exemplo.test', roles: { admin: false, coach: true, athlete: false } };
+    const hdr = { 'idempotency-key': key };
+    const created = await call('POST', '/v1/team/invites', admin, body, hdr);
+    expect(created.status).toBe(201);
+    expectContract('POST', '/v1/team/invites', created);
+    expect(JSON.stringify(created.body)).not.toContain('token');
+    const again = await call('POST', '/v1/team/invites', admin, body, hdr);
+    expect(again.body).toEqual(created.body); // mesma chave e mesmo corpo: resposta guardada
+    expect((await call('GET', '/__test/invite-count')).body.count).toBe(1);
+    expectContract('POST', '/v1/team/invites', await call('POST', '/v1/team/invites', admin, { ...body, email: 'outra@exemplo.test' }, hdr)); // 422 chave reutilizada
+    expectContract('POST', '/v1/team/invites', await call('POST', '/v1/team/invites', admin, body)); // 422 sem chave
+    expectContract('POST', '/v1/team/invites', await call('POST', '/v1/team/invites', admin, body, { 'idempotency-key': UUID_K() })); // 409 aberto
+    expectContract('POST', '/v1/team/invites', await call('POST', '/v1/team/invites', admin, { ...body, email: 'aluno@exemplo.test' }, { 'idempotency-key': UUID_K() })); // 409 e-mail
+    expectContract('POST', '/v1/team/invites', await call('POST', '/v1/team/invites', admin, { email: 'x@exemplo.test', roles: { admin: true, coach: false, athlete: true } }, { 'idempotency-key': UUID_K() })); // 422
+    expectContract('POST', '/v1/team/invites', await call('POST', '/v1/team/invites', admin, { email: 1 }, { 'idempotency-key': UUID_K() })); // 400
+    expectContract('POST', '/v1/team/invites', await call('POST', '/v1/team/invites', await login('aluno@exemplo.test'), body, { 'idempotency-key': UUID_K() })); // 403
+    const list = await call('GET', '/v1/team/invites?state=open', admin);
+    expectContract('GET', '/v1/team/invites', list);
+    expectContract('GET', '/v1/team/invites', await call('GET', '/v1/team/invites?state=nada', admin));
+    const id = created.body.id as string;
+    const resent = await call('POST', `/v1/team/invites/${id}/resend`, admin, undefined, { 'idempotency-key': UUID_K() });
+    expectContract('POST', '/v1/team/invites/{inviteId}/resend', resent);
+    expectContract('POST', '/v1/team/invites/{inviteId}/resend', await call('POST', `/v1/team/invites/${UUID_K()}/resend`, admin, undefined, { 'idempotency-key': UUID_K() })); // 404
+    expectContract('POST', '/v1/team/invites/{inviteId}/resend', await call('POST', '/v1/team/invites/x/resend', admin, undefined, { 'idempotency-key': UUID_K() })); // 400
+    expectContract('DELETE', '/v1/team/invites/{inviteId}', await call('DELETE', `/v1/team/invites/${resent.body.id}`, admin));
+    expectContract('DELETE', '/v1/team/invites/{inviteId}', await call('DELETE', `/v1/team/invites/${UUID_K()}`, admin)); // 404
+    expectContract('DELETE', '/v1/team/invites/{inviteId}', await call('DELETE', '/v1/team/invites/x', admin)); // 400
+    const { body: m } = await call('POST', '/__test/mint-invite', undefined, { email: 'usado@exemplo.test' });
+    const docs = (await call('POST', '/v1/auth/invites/inspect', undefined, { token: m.token })).body.documents;
+    await call('POST', '/v1/auth/invites/accept', undefined, { token: m.token, name: 'Pessoa', password: PASS, acceptedDocs: docs, client: 'web' });
+    expectContract('DELETE', '/v1/team/invites/{inviteId}', await call('DELETE', `/v1/team/invites/${m.id}`, admin)); // 409
+    expectContract('POST', '/v1/team/invites/{inviteId}/resend', await call('POST', `/v1/team/invites/${m.id}/resend`, admin, undefined, { 'idempotency-key': UUID_K() })); // 409
   });
 });

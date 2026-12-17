@@ -5,6 +5,11 @@ const config: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   async headers() {
+    // Páginas com código no endereço (convite e redefinição): sem Referer e sem cópia em cache.
+    const secret = [
+      { key: 'Referrer-Policy', value: 'no-referrer' },
+      { key: 'Cache-Control', value: 'no-store' },
+    ];
     return [{
       source: '/:path*',
       headers: [
@@ -13,7 +18,7 @@ const config: NextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
       ],
-    }];
+    }, { source: '/invite', headers: secret }, { source: '/invite/:path*', headers: secret }, { source: '/reset', headers: secret }];
   },
 };
 export default config;

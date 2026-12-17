@@ -7,6 +7,7 @@ export interface NavItem { href: string; label: string; roles: Role[] }
 export const navItems: NavItem[] = [
   { href: '/athletes', label: messages.nav.athletes, roles: ['admin', 'coach'] },
   { href: '/privacy/security', label: messages.nav.security, roles: ['admin', 'coach', 'athlete'] },
+  { href: '/team', label: messages.nav.team, roles: ['admin'] },
 ];
 
 export const itemsFor = (roles: Record<Role, boolean>): NavItem[] => navItems.filter((i) => i.roles.some((r) => roles[r]));

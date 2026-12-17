@@ -11,6 +11,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main id="conteudo" className="mx-auto w-full max-w-sm p-4 sm:p-6">
       <h1 className="mb-6 text-2xl font-semibold">{messages.login.title}</h1>
       <LoginForm loginAction={loginAction} notice={notice} />
+      <p className="mt-4 text-sm"><a href="/reset" className="inline-flex min-h-11 min-w-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.reset.forgot}</a></p>
     </main>
   );
 }

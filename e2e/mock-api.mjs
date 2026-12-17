@@ -1,6 +1,6 @@
 // Servidor falso da API para os testes (porta 4317). Só para teste.
 // Responde no formato do contrato (contract/openapi.json); src/test/mock-api.spec.ts confere isso.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 
@@ -14,19 +14,49 @@ const USERS = {
   'aluno@exemplo.test': { id: '0190a000-0000-7000-8000-0000000000a1', name: 'Aluno Exemplo', roles: { admin: false, coach: true, athlete: false }, pending: false, others: 2 },
   'termos@exemplo.test': { id: '0190a000-0000-7000-8000-0000000000a2', name: 'Pessoa Exemplo', roles: { admin: false, coach: true, athlete: false }, pending: true, others: 0 },
   'solo@exemplo.test': { id: '0190a000-0000-7000-8000-0000000000a3', name: 'Treinador Exemplo', roles: { admin: true, coach: false, athlete: false }, pending: false, others: 0 },
+  'admin@exemplo.test': { id: '0190a000-0000-7000-8000-0000000000a4', name: 'Administrador Exemplo', roles: { admin: true, coach: false, athlete: false }, pending: false, others: 0 },
   'bloqueado@exemplo.test': null,
 };
+const COACH_ID = '0190a000-0000-7000-8000-0000000000c1';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const roles3 = (admin, coach, athlete) => ({ admin, coach, athlete });
+const seedTeamUsers = () => [
+  { id: '0190a000-0000-7000-8000-0000000000d1', name: 'Aluno Um Exemplo', email: 'aluno1@exemplo.test', roles: roles3(false, false, true), status: 'active', lastLoginAt: null },
+  { id: COACH_ID, name: 'Treinador Exemplo', email: 'treinador@exemplo.test', roles: roles3(false, true, false), status: 'active', lastLoginAt: '2026-12-16T12:00:00.000Z' },
+  { id: USERS['admin@exemplo.test'].id, name: 'Administrador Exemplo', email: 'admin@exemplo.test', roles: roles3(true, false, false), status: 'active', lastLoginAt: '2026-12-17T12:00:00.000Z' },
+];
+
+// Mesma regra de contraste da API (WCAG): texto sobre a cor >= 4,5 e cor sobre o fundo escuro >= 3,0.
+const lin = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255); };
+const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const contrastOk = (hex) => { const l = lum(hex); return Math.max(ratio(1, l), ratio(0, l)) >= 4.5 && ratio(l, lum('#101012')) >= 3.0; };
+const maskEmail = (e) => `${e[0]}***@${e.split('@')[1]}`;
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const unb64 = (c) => { try { return JSON.parse(Buffer.from(c, 'base64url').toString('utf8')); } catch { return null; } };
 
 export function createMockApi() {
   let sessions; // token -> { id, email, client, label, lastUsedAt, revoked }
   let accepted; // email -> Set('kind:version')
   let outage;
-  const reset = () => { sessions = new Map(); accepted = new Map(); outage = false; };
+  let team; // equipe da sessão
+  let teamUsers; // usuários da equipe, do mais novo para o mais antigo
+  let dyn; // email -> usuário criado pelo aceite de convite
+  let invites; // convites, do mais novo para o mais antigo; `secret` nunca sai nas respostas
+  let resetTokens; // token -> e-mail
+  let idem; // chave -> { hash, status, body }
+  let idemLog; // chaves recebidas, para o teste conferir
+  let dropNext;
+  const reset = () => {
+    sessions = new Map(); accepted = new Map(); outage = false;
+    team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
+    teamUsers = seedTeamUsers(); dyn = new Map(); invites = []; resetTokens = new Map(); idem = new Map(); idemLog = []; dropNext = false;
+  };
   reset();
 
   const apiError = (code, message, retryAfterSec = null) => ({ error: { code, message, details: [], requestId: 'req-mock', retryAfterSec } });
   const send = (res, status, body, headers = {}) => {
-    if (status === 204) { res.writeHead(204, headers); return res.end(); }
+    if (status === 204 || status === 202) { res.writeHead(status, headers); return res.end(); }
     res.writeHead(status, { 'content-type': 'application/json', ...headers });
     res.end(JSON.stringify(body));
   };
@@ -34,6 +64,23 @@ export function createMockApi() {
     const token = `${TENANT}.token-falso-de-teste-${randomUUID().replaceAll('-', '')}`;
     sessions.set(token, { id: randomUUID(), email, client, label, lastUsedAt: new Date().toISOString(), revoked: false });
     return token;
+  };
+  const userOf = (email) => USERS[email] ?? dyn.get(email);
+  const mint = (kind) => `${TENANT}.${kind}-falso-de-teste-${randomUUID().replaceAll('-', '')}`;
+  const stateOf = (i) => (i.usedAt ? 'used' : i.revokedAt ? 'revoked' : Date.parse(i.expiresAt) < Date.now() ? 'expired' : 'open');
+  const publicInvite = (i) => ({ id: i.id, email: i.email, roles: i.roles, coachId: i.coachId, state: stateOf(i), createdAt: i.createdAt, expiresAt: i.expiresAt, usedAt: i.usedAt, revokedAt: i.revokedAt });
+  const newInvite = (email, roles, coachId) => {
+    const now = Date.now();
+    const i = { id: randomUUID(), email, roles, coachId: coachId ?? null, createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 72 * 3_600_000).toISOString(), usedAt: null, revokedAt: null, secret: mint('convite') };
+    invites.unshift(i);
+    return i;
+  };
+  const emailKnown = (email) => Boolean(USERS[email]) || dyn.has(email) || teamUsers.some((t) => t.email === email);
+  const page = (list, url, map) => {
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 50) || 50, 1), 100);
+    const at = url.searchParams.get('cursor') ? (unb64(url.searchParams.get('cursor'))?.at ?? 0) : 0;
+    const items = list.slice(at, at + limit).map(map);
+    return { items, nextCursor: at + limit < list.length ? b64({ at: at + limit }) : null };
   };
   const pendingOf = (email) => {
     if (!USERS[email]?.pending) return [];
@@ -54,6 +101,17 @@ export function createMockApi() {
     // Controle do teste (não existe no contrato).
     if (req.method === 'POST' && path === '/__test/reset') { reset(); return send(res, 200, { ok: true }); }
     if (req.method === 'POST' && path === '/__test/revoke') { for (const s of sessions.values()) s.revoked = true; return send(res, 200, { ok: true }); }
+    if (req.method === 'POST' && path === '/__test/mint-invite') { // cria um convite e devolve o código (só o teste vê)
+      const b = (await body(req)) ?? {};
+      const i = newInvite(b.email ?? `convite-${invites.length + 1}@exemplo.test`, b.roles ?? roles3(false, true, false), b.coachId);
+      if (b.expired) i.expiresAt = new Date(Date.now() - 1000).toISOString();
+      return send(res, 200, { token: i.secret, id: i.id });
+    }
+    if (req.method === 'POST' && path === '/__test/mint-reset') { const t = mint('redefinicao'); resetTokens.set(t, 'aluno@exemplo.test'); return send(res, 200, { token: t }); }
+    if (req.method === 'POST' && path === '/__test/team') { const b = (await body(req)) ?? {}; if ('accentHex' in b) team.accentHex = b.accentHex; if (typeof b.name === 'string') team.name = b.name; return send(res, 200, { ok: true }); }
+    if (req.method === 'POST' && path === '/__test/drop-next') { dropNext = true; return send(res, 200, { ok: true }); }
+    if (req.method === 'GET' && path === '/__test/idempotency') return send(res, 200, idemLog);
+    if (req.method === 'GET' && path === '/__test/invite-count') return send(res, 200, { count: invites.length });
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
 
     if (req.method === 'POST' && path === '/v1/auth/login') {
@@ -62,16 +120,61 @@ export function createMockApi() {
       if (email === 'bloqueado@exemplo.test') {
         return send(res, 401, apiError('AUTH_INVALID_CREDENTIALS', 'E-mail ou senha incorretos.', 899), { 'retry-after': '899' });
       }
-      const u = USERS[email];
+      const u = userOf(email);
       if (!u || b.password !== PASSWORD || !['web', 'mobile'].includes(b.client)) {
         if (b === null || typeof b.email !== 'string' || typeof b.password !== 'string' || !['web', 'mobile'].includes(b.client)) {
           return send(res, 400, apiError('VALIDATION_FAILED', 'Dados inválidos.'));
         }
         return send(res, 401, apiError('AUTH_INVALID_CREDENTIALS', 'E-mail ou senha incorretos.'));
       }
-      const token = addSession(email, 'web', 'Navegador de teste');
+      const label = typeof b.deviceLabel === 'string' && b.deviceLabel.length <= 80 ? b.deviceLabel : 'Navegador de teste';
+      const token = addSession(email, 'web', label);
       for (let i = 0; i < u.others; i += 1) addSession(email, i % 2 === 0 ? 'mobile' : 'web', i % 2 === 0 ? 'Celular Exemplo' : 'Notebook Exemplo');
-      return send(res, 200, { token, user: { id: u.id, name: u.name, email, roles: u.roles }, team: { name: 'Equipe Exemplo', accentHex: null } });
+      return send(res, 200, { token, user: { id: u.id, name: u.name, email, roles: u.roles }, team: { name: team.name, accentHex: team.accentHex } });
+    }
+    if (req.method === 'POST' && path === '/v1/auth/password-reset/request') {
+      const b = await body(req);
+      if (!b || typeof b.email !== 'string' || b.email.length < 1 || b.email.length > 254) return send(res, 400, apiError('VALIDATION_FAILED', 'Dados inválidos.'));
+      const email = b.email.trim().toLowerCase();
+      if (userOf(email)) resetTokens.set(mint('redefinicao'), email); // com e sem cadastro a resposta é a mesma
+      return send(res, 202);
+    }
+    if (req.method === 'POST' && path === '/v1/auth/password-reset/confirm') {
+      const b = await body(req);
+      if (!b || typeof b.token !== 'string' || b.token.length < 1 || b.token.length > 200 || typeof b.newPassword !== 'string' || b.newPassword.length > 128) return send(res, 400, apiError('VALIDATION_FAILED', 'Dados inválidos.'));
+      if (!resetTokens.has(b.token)) return send(res, 410, apiError('TOKEN_INVALID', 'Este link não vale mais. Peça um novo.'));
+      if (b.newPassword.length < 10) return send(res, 422, apiError('PASSWORD_WEAK', 'A senha precisa ter de 10 a 128 caracteres.'));
+      resetTokens.delete(b.token);
+      return send(res, 204);
+    }
+    if (req.method === 'POST' && path === '/v1/auth/invites/inspect') {
+      const b = await body(req);
+      if (!b || typeof b.token !== 'string' || b.token.length < 1 || b.token.length > 200) return send(res, 400, apiError('VALIDATION_FAILED', 'Dados inválidos.'));
+      const i = invites.find((x) => x.secret === b.token);
+      if (!i || stateOf(i) !== 'open') return send(res, 410, apiError('TOKEN_INVALID', 'Este link não vale mais. Peça um novo.'));
+      return send(res, 200, { teamName: team.name, roles: i.roles, emailMasked: maskEmail(i.email), documents: TERMS.map((t) => ({ docKind: t.docKind, version: t.version, bodyPt: t.bodyPt })) });
+    }
+    if (req.method === 'POST' && path === '/v1/auth/invites/accept') {
+      const b = await body(req);
+      const okBody = b && typeof b.token === 'string' && b.token.length >= 1 && b.token.length <= 200 && typeof b.name === 'string' && b.name.length >= 1 && b.name.length <= 120
+        && typeof b.password === 'string' && b.password.length <= 128 && Array.isArray(b.acceptedDocs) && ['web', 'mobile'].includes(b.client);
+      if (!okBody) return send(res, 400, apiError('VALIDATION_FAILED', 'Dados inválidos.'));
+      const i = invites.find((x) => x.secret === b.token);
+      if (!i || stateOf(i) !== 'open') return send(res, 410, apiError('TOKEN_INVALID', 'Este link não vale mais. Peça um novo.'));
+      const sent = new Set(b.acceptedDocs.map((d) => `${d.docKind}:${d.version}`));
+      if (!TERMS.every((t) => sent.has(`${t.docKind}:${t.version}`))) return send(res, 422, apiError('VALIDATION_FAILED', 'Alguns dados estão inválidos. Confira os campos.'));
+      if (i.roles.athlete) {
+        if (typeof b.birthDate !== 'string') return send(res, 422, apiError('VALIDATION_FAILED', 'Alguns dados estão inválidos. Confira os campos.'));
+        if (Date.parse(b.birthDate) > Date.now() - 18 * 365.25 * 86_400_000) return send(res, 422, apiError('AGE_UNDER_18', 'Esta versão atende só maiores de 18 anos.'));
+      }
+      if (b.password.length < 10) return send(res, 422, apiError('PASSWORD_WEAK', 'A senha precisa ter de 10 a 128 caracteres.'));
+      if (emailKnown(i.email)) return send(res, 409, apiError('EMAIL_IN_USE', 'Não foi possível usar este e-mail.'));
+      const user = { id: randomUUID(), name: b.name, roles: i.roles, pending: false, others: 0 };
+      dyn.set(i.email, user);
+      teamUsers.unshift({ id: user.id, name: b.name, email: i.email, roles: i.roles, status: 'active', lastLoginAt: new Date().toISOString() });
+      i.usedAt = new Date().toISOString();
+      const label = typeof b.deviceLabel === 'string' && b.deviceLabel.length <= 80 ? b.deviceLabel : 'Navegador de teste';
+      return send(res, 201, { token: addSession(i.email, b.client, label), user: { id: user.id, name: user.name, email: i.email, roles: user.roles }, team: { name: team.name, accentHex: team.accentHex } });
     }
     if (path === '/healthz' || !path.startsWith('/v1/')) return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
 
@@ -81,7 +184,7 @@ export function createMockApi() {
     if (!s) return send(res, 401, apiError('AUTH_REQUIRED', 'Entre na sua conta para continuar.'));
     if (s.revoked) return send(res, 401, apiError('AUTH_SESSION_REVOKED', 'Sua sessão foi encerrada.'));
     if (outage) return send(res, 500, apiError('INTERNAL', 'Erro interno.'));
-    const u = USERS[s.email];
+    const u = userOf(s.email);
     s.lastUsedAt = new Date().toISOString();
     const open = [...sessions.entries()].filter(([, v]) => v.email === s.email && !v.revoked);
 
@@ -89,7 +192,7 @@ export function createMockApi() {
     if (req.method === 'GET' && path === '/v1/me') {
       return send(res, 200, {
         user: { id: u.id, name: u.name, email: s.email, roles: u.roles }, roles: u.roles,
-        team: { name: 'Equipe Exemplo', accentHex: null },
+        team: { name: team.name, accentHex: team.accentHex },
         termsPending: pendingOf(s.email).map((t) => ({ docKind: t.docKind, version: t.version })),
       });
     }
@@ -126,6 +229,107 @@ export function createMockApi() {
       if (b?.currentPassword !== PASSWORD) return send(res, 422, apiError('PASSWORD_INVALID', 'A senha atual está incorreta.'));
       if (typeof b.newPassword !== 'string' || b.newPassword.length < 10) return send(res, 422, apiError('PASSWORD_WEAK', 'A senha precisa ter de 10 a 128 caracteres.'));
       for (const [t, v] of open) if (t !== token) v.revoked = true;
+      return send(res, 204);
+    }
+
+    // ---- Equipe (rotas 15 a 22) ----
+    const isAdmin = u.roles.admin === true;
+    const forbidden = () => send(res, 403, apiError('FORBIDDEN', 'Você não tem permissão para fazer isto.'));
+    const invalid = () => send(res, 400, apiError('VALIDATION_FAILED', 'Dados inválidos.'));
+    if (req.method === 'GET' && path === '/v1/team') return send(res, 200, { id: team.id, name: team.name, accentHex: team.accentHex, timezone: team.timezone });
+    if (path.startsWith('/v1/team/') || (path === '/v1/team' && req.method === 'PATCH')) {
+      if (!isAdmin) return forbidden();
+    }
+    if (req.method === 'PATCH' && path === '/v1/team') {
+      const b = await body(req);
+      if (!b || typeof b !== 'object' || Array.isArray(b)) return invalid();
+      if ('name' in b && (typeof b.name !== 'string' || b.name.length < 1 || b.name.length > 80)) return invalid();
+      if ('accentHex' in b && b.accentHex !== null && !(typeof b.accentHex === 'string' && /^#[0-9A-Fa-f]{6}$/.test(b.accentHex))) return invalid();
+      if (typeof b.accentHex === 'string' && !contrastOk(b.accentHex.toUpperCase())) return send(res, 422, apiError('THEME_LOW_CONTRAST', 'Esta cor tem pouco contraste. Escolha uma mais clara.'));
+      if (typeof b.name === 'string' && b.name.trim().toLowerCase() === 'equipe repetida') return send(res, 409, apiError('CONFLICT', 'Este valor já está em uso.'));
+      if (typeof b.name === 'string') team.name = b.name;
+      if ('accentHex' in b) team.accentHex = b.accentHex === null ? null : b.accentHex.toUpperCase();
+      return send(res, 200, { id: team.id, name: team.name, accentHex: team.accentHex, timezone: team.timezone });
+    }
+    if (req.method === 'GET' && path === '/v1/team/users') {
+      const role = url.searchParams.get('role');
+      const status = url.searchParams.get('status');
+      if ((role && !['admin', 'coach', 'athlete'].includes(role)) || (status && !['active', 'disabled'].includes(status))) return invalid();
+      const list = teamUsers.filter((t) => (!role || t.roles[role]) && (!status || t.status === status));
+      return send(res, 200, page(list, url, (t) => t));
+    }
+    const userRoute = /^\/v1\/team\/users\/([^/]+)$/.exec(path);
+    if (req.method === 'PATCH' && userRoute) {
+      if (!UUID_RE.test(userRoute[1])) return invalid();
+      const b = await body(req);
+      if (!b || typeof b !== 'object' || Array.isArray(b)) return invalid();
+      const target = teamUsers.find((t) => t.id === userRoute[1]);
+      if (!target) return send(res, 404, apiError('NOT_FOUND', 'Não encontramos o que você procura.'));
+      const next = { roles: { ...target.roles }, status: target.status };
+      if (b.roles) {
+        if (target.roles.athlete) return send(res, 422, apiError('ROLE_INVALID', 'Esta combinação de papéis não é permitida.'));
+        if (typeof b.roles.admin === 'boolean') next.roles.admin = b.roles.admin;
+        if (typeof b.roles.coach === 'boolean') next.roles.coach = b.roles.coach;
+        if (!next.roles.admin && !next.roles.coach) return send(res, 422, apiError('ROLE_INVALID', 'Esta combinação de papéis não é permitida.'));
+      }
+      if (b.status) { if (!['active', 'disabled'].includes(b.status)) return invalid(); next.status = b.status; }
+      const admins = teamUsers.filter((t) => (t === target ? next.roles.admin && next.status === 'active' : t.roles.admin && t.status === 'active'));
+      if (admins.length === 0) return send(res, 409, apiError('LAST_ADMIN', 'A equipe precisa de pelo menos um administrador ativo.'));
+      Object.assign(target, { roles: next.roles, status: next.status });
+      if (next.status === 'disabled') for (const v of sessions.values()) if (v.email === target.email) v.revoked = true;
+      return send(res, 200, target);
+    }
+    if (req.method === 'GET' && path === '/v1/team/invites') {
+      const state = url.searchParams.get('state');
+      if (state && !['open', 'used', 'revoked', 'expired'].includes(state)) return invalid();
+      return send(res, 200, page(invites.filter((i) => !state || stateOf(i) === state), url, publicInvite));
+    }
+    // Rotas com Idempotency-Key: a mesma chave com o mesmo pedido devolve a resposta guardada.
+    const resend = /^\/v1\/team\/invites\/([^/]+)\/resend$/.exec(path);
+    if (req.method === 'POST' && (path === '/v1/team/invites' || resend)) {
+      if (resend && !UUID_RE.test(resend[1])) return invalid();
+      const key = req.headers['idempotency-key'];
+      if (typeof key !== 'string' || !UUID_RE.test(key)) return send(res, 422, apiError('VALIDATION_FAILED', 'Alguns dados estão inválidos. Confira os campos.'));
+      const b = await body(req);
+      if (b === null || typeof b !== 'object' || Array.isArray(b)) return invalid();
+      idemLog.push({ method: req.method, path, key });
+      const hash = createHash('sha256').update(`${req.method} ${path} ${JSON.stringify(b)}`).digest('hex');
+      const prior = idem.get(key);
+      if (prior) {
+        if (prior.hash !== hash) return send(res, 422, apiError('IDEMPOTENCY_KEY_REUSED', 'Esta chave já foi usada com outro pedido.'));
+        return send(res, prior.status, prior.body);
+      }
+      const finish = (status, out, store) => {
+        if (store) idem.set(key, { hash, status, body: out });
+        if (dropNext && store) { dropNext = false; return req.socket.destroy(); } // a resposta se perde, o convite fica gravado
+        return send(res, status, out);
+      };
+      if (resend) {
+        const old = invites.find((i) => i.id === resend[1]);
+        if (!old) return send(res, 404, apiError('NOT_FOUND', 'Não encontramos o que você procura.'));
+        if (old.usedAt) return send(res, 409, apiError('CONFLICT', 'Este valor já está em uso.'));
+        if (!old.revokedAt) old.revokedAt = new Date().toISOString();
+        return finish(200, publicInvite(newInvite(old.email, old.roles, old.coachId)), true);
+      }
+      const r = b.roles;
+      const emailOk = typeof b.email === 'string' && b.email.length >= 1 && b.email.length <= 254;
+      const rolesOk = r && ['admin', 'coach', 'athlete'].every((k) => typeof r[k] === 'boolean');
+      if (!emailOk || !rolesOk || (b.coachId !== undefined && !UUID_RE.test(String(b.coachId)))) return invalid();
+      const roleInvalid = !(r.admin || r.coach || r.athlete) || (r.athlete && (r.admin || r.coach))
+        || (b.coachId !== undefined && !(r.athlete && teamUsers.some((t) => t.id === b.coachId && t.roles.coach && t.status === 'active')));
+      if (roleInvalid) return send(res, 422, apiError('ROLE_INVALID', 'Esta combinação de papéis não é permitida.'));
+      const email = b.email.trim().toLowerCase();
+      if (emailKnown(email)) return send(res, 409, apiError('EMAIL_IN_USE', 'Não foi possível usar este e-mail.'));
+      if (invites.some((i) => i.email === email && stateOf(i) === 'open')) return send(res, 409, apiError('CONFLICT', 'Já existe um convite aberto; use reenviar.'));
+      return finish(201, publicInvite(newInvite(email, { admin: r.admin, coach: r.coach, athlete: r.athlete }, b.coachId)), true);
+    }
+    const revoke = /^\/v1\/team\/invites\/([^/]+)$/.exec(path);
+    if (req.method === 'DELETE' && revoke) {
+      if (!UUID_RE.test(revoke[1])) return invalid();
+      const i = invites.find((x) => x.id === revoke[1]);
+      if (!i) return send(res, 404, apiError('NOT_FOUND', 'Não encontramos o que você procura.'));
+      if (i.usedAt) return send(res, 409, apiError('CONFLICT', 'Este valor já está em uso.'));
+      if (!i.revokedAt) i.revokedAt = new Date().toISOString();
       return send(res, 204);
     }
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));

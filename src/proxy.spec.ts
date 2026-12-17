@@ -35,6 +35,26 @@ describe('proxy (critérios 2 e 4b)', () => {
   it('/login/expired é público (sessão vencida não pode gerar laço)', () => {
     expect(call('/login/expired?motivo=revogada').headers.get('location')).toBeNull();
   });
+  it('/invite, /invite/<código> e /reset ficam públicos; /invitex e /resetx não', () => {
+    for (const p of ['/invite', '/reset']) {
+      const res = call(p);
+      expect(res.headers.get('location')).toBeNull();
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+    }
+    for (const p of ['/invite/abc.def', '/reset?token=abc']) expect(new URL(call(p).headers.get('location')!).pathname).toMatch(/^\/(invite|reset)$/); // público: nunca vai ao login
+    for (const p of ['/invitex', '/resetx']) expect(new URL(call(p).headers.get('location')!).pathname).toBe('/login');
+  });
+  it('/invite/<código> e /reset?token= viram /invite#<código> e /reset#<código> (o fragmento não vai ao servidor)', () => {
+    const invite = call('/invite/0190a000.segredo');
+    expect(invite.status).toBe(307);
+    const to = new URL(invite.headers.get('location')!);
+    expect([to.pathname, to.search, to.hash]).toEqual(['/invite', '', '#0190a000.segredo']);
+    expect(invite.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(invite.headers.get('cache-control')).toBe('no-store');
+    const reset = new URL(call('/reset?token=segredo.abc%2B').headers.get('location')!);
+    expect([reset.pathname, reset.search, reset.hash]).toEqual(['/reset', '', '#segredo.abc%2B']);
+    for (const p of ['/reset', '/reset?outro=1', '/invite', '/invite/']) expect(call(p).headers.get('location'), p).toBeNull();
+  });
   it('/bff/ não redireciona sem cookie (o BFF responde 401 sozinho)', () => {
     const res = call('/bff/athletes');
     expect(res.headers.get('location')).toBeNull();
