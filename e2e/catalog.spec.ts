@@ -119,7 +119,7 @@ test.describe('exercício da equipe', () => {
     await save.click();
     await expect(page.getByText('Já existe um exercício com este nome.')).toBeVisible();
     await page.getByLabel('Nome').fill('Remada Nova Exemplo');
-    await page.getByLabel('Consulta de vídeo').fill('ruim & ruim');
+    await page.getByLabel('Consulta de vídeo').fill('é'); // curto demais mesmo depois de corrigido
     await save.click();
     await expect(page.getByText(/A consulta de vídeo deve ter só letras sem acento/)).toBeVisible();
     await page.getByLabel('Consulta de vídeo').fill('');
