@@ -10,6 +10,7 @@ export const navItems: NavItem[] = [
   { href: '/team', label: messages.nav.team, roles: ['admin'] },
   { href: '/audit', label: messages.nav.audit, roles: ['admin'] },
   { href: '/catalog', label: messages.nav.catalog, roles: ['admin', 'coach'] }, // catalog
+  { href: '/pain-alerts', label: messages.painAlerts.navLabel, roles: ['admin', 'coach'] }, // sessions (HIST-ET-018)
 ];
 
 export const itemsFor = (roles: Record<Role, boolean>): NavItem[] => navItems.filter((i) => i.roles.some((r) => roles[r]));

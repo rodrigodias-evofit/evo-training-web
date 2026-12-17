@@ -4,6 +4,7 @@ import type { ComponentType } from 'react';
 import { StateEmpty, StateError, StateForbidden, StateLoading, StateOffline } from '@/components/states';
 import { SessionRevoked } from '@/features/auth';
 import { NewVersionButton, PublishedBanner } from '@/features/week-approval';
+import { PdfPanel } from '@/features/week-pdf';
 import { messages } from '@/lib/messages.pt-BR';
 import { formatDay } from './dates';
 import { GenerationFailed, GeneratingState } from './GeneratingState';
@@ -51,6 +52,7 @@ export function WeekVersionScreen({ versionId, isCoach, review: Review }: { vers
         <>
           {!editable && <PublishedBanner approvedByName={v.approvedByName} publishedAt={v.publishedAt} changeSummary={v.changeSummary} deliveredAt={v.deliveredAt} />}
           {v.state === 'published' && <NewVersionButton versionId={v.versionId} />}
+          {v.state === 'published' && <PdfPanel versionId={v.versionId} ownNewVersion={false} />}
           <Review versionId={v.versionId} />
         </>
       )}
