@@ -603,3 +603,150 @@ describe('servidor falso: catálogo de exercícios (rotas 40 a 46)', () => {
     expectContract('PUT', '/v1/catalog/exercises/{id}/substitutes', empty);
   });
 });
+
+// ---- s4: PDF da semana e sessões (HIST-ET-017 e HIST-ET-018) ----
+describe('servidor falso: PDF da semana, sessões e alertas de dor (rotas 57, 59, 60 e 65 a 68)', () => {
+  const V = '0190a000-0000-7000-8000-0000000a0001';
+  const V_DRAFT = '0190a000-0000-7000-8000-0000000a00ee';
+  const V_OPEN = '0190a000-0000-7000-8000-0000000a00dd';
+  const D1 = '0190a000-0000-7000-8000-0000000000d1';
+  const D2 = '0190a000-0000-7000-8000-0000000000d2';
+  const D4 = '0190a000-0000-7000-8000-0000000000d4';
+  const key = () => ({ 'idempotency-key': crypto.randomUUID() });
+  const pdf = (who: string | undefined, id = V) => call('GET', `/v1/week-versions/${id}/pdf?meta=1`, who);
+
+  it('rota 60 com meta=1: sempre 200, inclusive sem artefato; o arquivo só sai com o PDF pronto', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const none = await pdf(coach);
+    expect(none.status).toBe(200);
+    expect(none.body.status).toBe('none');
+    expect(none.body.artifactId).toBeNull();
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', none);
+    const file409 = await call('GET', `/v1/week-versions/${V}/pdf`, coach); // sem meta: o 409 vale só para quem pede o arquivo
+    expect(file409.status).toBe(409);
+    expect(file409.body.error.code).toBe('PDF_NOT_READY');
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', file409);
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', await call('GET', `/v1/week-versions/${V}/pdf?meta=2`, coach)); // 400
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', await call('GET', '/v1/week-versions/x/pdf?meta=1', coach)); // 400
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', await pdf(undefined)); // 401
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', await pdf(await login('aluno-app@exemplo.test'))); // 403
+  });
+  it('rota 59: exige Idempotency-Key, devolve pending, repete o mesmo artefato enquanto trabalha e termina em ready', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    await call('POST', '/__test/pdf', undefined, { final: 'ready', polls: 1 });
+    expectContract('POST', '/v1/week-versions/{versionId}/pdf', await call('POST', `/v1/week-versions/${V}/pdf`, coach, {})); // 422: sem chave
+    expectContract('POST', '/v1/week-versions/{versionId}/pdf', await call('POST', `/v1/week-versions/${V_DRAFT}/pdf`, coach, {}, key())); // 409
+    const first = await call('POST', `/v1/week-versions/${V}/pdf`, coach, {}, key());
+    expect(first.status).toBe(202);
+    expect(first.body.status).toBe('pending');
+    expectContract('POST', '/v1/week-versions/{versionId}/pdf', first);
+    const again = await call('POST', `/v1/week-versions/${V}/pdf`, coach, {}, key());
+    expect(again.body.artifactId).toBe(first.body.artifactId);
+    const polled = [(await pdf(coach)).body.status, (await pdf(coach)).body.status];
+    expect(polled).toEqual(['rendering', 'ready']);
+    const ready = await pdf(coach);
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', ready);
+    expect(ready.body.fileName).toMatch(/^[A-Za-z0-9_]{1,80}\.pdf$/);
+    const file = await fetch(`${base}/v1/week-versions/${V}/pdf`, { headers: { authorization: `Bearer ${coach}` } });
+    expect(file.status).toBe(200);
+    expect(file.headers.get('content-type')).toBe('application/pdf');
+    expect(file.headers.get('cache-control')).toBe('private, no-store');
+    expect(file.headers.get('content-disposition')).toContain('Aluno_Exemplo_Sem_3.pdf');
+    expect((await file.text()).startsWith('%PDF-')).toBe(true);
+    const next = await call('POST', `/v1/week-versions/${V}/pdf`, coach, {}, key()); // pronto: o pedido cria outro artefato
+    expect(next.body.artifactId).not.toBe(first.body.artifactId);
+    expect((await call('GET', '/__test/pdf-log')).body).toHaveLength(3);
+  });
+  it('qa_failed e failed: o estado traz problems com sugestão e failureCode; o arquivo dá 409 PDF_QA_FAILED', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    await call('POST', '/__test/pdf', undefined, { state: 'qa_failed' });
+    const qa = await pdf(coach);
+    expect(qa.body.status).toBe('qa_failed');
+    expect(qa.body.problems[0].suggestion).toContain('Parte 1 e Parte 2');
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', qa);
+    const file = await call('GET', `/v1/week-versions/${V}/pdf`, coach);
+    expect(file.body.error.code).toBe('PDF_QA_FAILED');
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', file);
+    await call('POST', '/__test/pdf', undefined, { state: 'failed' });
+    const failed = await pdf(coach);
+    expect(failed.body.failureCode).toBe('PDF_RENDER_FAILED');
+    expectContract('GET', '/v1/week-versions/{versionId}/pdf', failed);
+  });
+  it('rota 57: cria o rascunho (201) e recusa versão não publicada e versão com rascunho aberto', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const ok = await call('POST', `/v1/week-versions/${V}/new-version`, coach, {}, key());
+    expect(ok.status).toBe(201);
+    expectContract('POST', '/v1/week-versions/{versionId}/new-version', ok);
+    for (const [id, status] of [[V_DRAFT, 409], [V_OPEN, 409]] as const) {
+      const r = await call('POST', `/v1/week-versions/${id}/new-version`, coach, {}, key());
+      expect(r.status).toBe(status);
+      expectContract('POST', '/v1/week-versions/{versionId}/new-version', r);
+    }
+    expectContract('POST', '/v1/week-versions/{versionId}/new-version', await call('POST', `/v1/week-versions/${V}/new-version`, coach, {})); // 422
+  });
+  it('rotas 65 e 66: sessões do aluno do treinador, mais recente primeiro, com o selo e sem nota na lista', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const list = await call('GET', `/v1/athletes/${D2}/sessions`, coach);
+    expect(list.status).toBe(200);
+    expect(list.body.items).toHaveLength(3);
+    expect(list.body.items[0].madeOnSupersededVersion).toBe(true);
+    expect(list.body.items[0]).not.toHaveProperty('note');
+    expectContract('GET', '/v1/athletes/{athleteId}/sessions', list);
+    await call('POST', '/__test/seed-sessions', undefined, { athleteId: D2, count: 60 });
+    const p1 = await call('GET', `/v1/athletes/${D2}/sessions?limit=50`, coach);
+    expect(p1.body.items).toHaveLength(50);
+    expect(p1.body.nextCursor).not.toBeNull();
+    const p2 = await call('GET', `/v1/athletes/${D2}/sessions?limit=50&cursor=${p1.body.nextCursor}`, coach);
+    expect(p2.body.items).toHaveLength(13);
+    expectContract('GET', '/v1/athletes/{athleteId}/sessions', p2);
+    const one = await call('GET', `/v1/sessions/${list.body.items[0].id}`, coach);
+    expect(one.body.note).toBe('Cansada no fim do treino.');
+    expect(one.body.sets.length).toBeGreaterThan(0);
+    expectContract('GET', '/v1/sessions/{sessionId}', one);
+    expectContract('GET', '/v1/athletes/{athleteId}/sessions', await call('GET', `/v1/athletes/${D1}/sessions`, coach)); // 404: aluno de outro treinador
+    expectContract('GET', '/v1/athletes/{athleteId}/sessions', await call('GET', `/v1/athletes/${D2}/sessions?limit=0`, coach)); // 400
+    expectContract('GET', '/v1/athletes/{athleteId}/sessions', await call('GET', `/v1/athletes/${D2}/sessions`)); // 401
+    expectContract('GET', '/v1/athletes/{athleteId}/sessions', await call('GET', `/v1/athletes/${D2}/sessions`, await login('aluno-app@exemplo.test'))); // 403
+    expectContract('GET', '/v1/sessions/{sessionId}', await call('GET', `/v1/sessions/${crypto.randomUUID()}`, coach)); // 404
+    expectContract('GET', '/v1/sessions/{sessionId}', await call('GET', '/v1/sessions/x', coach)); // 400
+    const empty = await call('GET', `/v1/athletes/${D4}/sessions`, await login('admin@exemplo.test'));
+    expect(empty.body.items).toEqual([]);
+    expectContract('GET', '/v1/athletes/{athleteId}/sessions', empty);
+  });
+  it('rotas 67 e 68: a fila só traz alunos com autorização de saúde em vigor; 403 CONSENT_REQUIRED traz kinds; repetir devolve 204', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const admin = await login('admin@exemplo.test');
+    const q = await call('GET', '/v1/pain-alerts?unseen=true', coach);
+    expect(q.body.items.map((i: { athleteName: string }) => i.athleteName)).toEqual(['Bruna Exemplo', 'Bruna Exemplo']); // Carlos (revogada) fica fora
+    expectContract('GET', '/v1/pain-alerts', q);
+    const all = await call('GET', '/v1/pain-alerts?unseen=true', admin);
+    expect(all.body.items).toHaveLength(2); // Aluno Um tem texto antigo: fica fora
+    await call('POST', '/__test/consent', undefined, { athleteId: D1, kind: 'health', state: 'granted', stale: false });
+    expect((await call('GET', '/v1/pain-alerts?unseen=true', admin)).body.items).toHaveLength(3);
+    const id = q.body.items[0].id as string;
+    const seen = await call('POST', `/v1/pain-alerts/${id}/seen`, coach);
+    expect(seen.status).toBe(204);
+    expectContract('POST', '/v1/pain-alerts/{alertId}/seen', seen);
+    expect((await call('POST', `/v1/pain-alerts/${id}/seen`, coach)).status).toBe(204);
+    expect((await call('GET', '/v1/pain-alerts?unseen=true', coach)).body.items).toHaveLength(1);
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'health', state: 'revoked' });
+    const blocked = await call('POST', `/v1/pain-alerts/${q.body.items[1].id}/seen`, coach);
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('CONSENT_REQUIRED');
+    expect(blocked.body.error.details).toEqual([{ kinds: ['health'] }]);
+    expectContract('POST', '/v1/pain-alerts/{alertId}/seen', blocked);
+    expectContract('POST', '/v1/pain-alerts/{alertId}/seen', await call('POST', `/v1/pain-alerts/${crypto.randomUUID()}/seen`, coach)); // 404
+    expectContract('POST', '/v1/pain-alerts/{alertId}/seen', await call('POST', '/v1/pain-alerts/x/seen', coach)); // 400
+    expectContract('GET', '/v1/pain-alerts', await call('GET', '/v1/pain-alerts?unseen=false', coach)); // 400
+    expectContract('GET', '/v1/pain-alerts', await call('GET', '/v1/pain-alerts')); // 401
+    expectContract('GET', '/v1/pain-alerts', await call('GET', '/v1/pain-alerts', await login('aluno-app@exemplo.test'))); // 403
+    await call('POST', '/__test/pain-fail-next', undefined, { on: true });
+    expectContract('POST', '/v1/pain-alerts/{alertId}/seen', await call('POST', `/v1/pain-alerts/${q.body.items[1].id}/seen`, coach)); // 500
+  });
+});

@@ -279,4 +279,43 @@ export const messages = {
       SUBSTITUTE_INVALID: 'Este substituto não serve para o equipamento ausente.',
     } as Record<string, string>,
   },
+  // ---- week-pdf (HIST-ET-017) ----
+  weekPdf: {
+    title: 'PDF da semana', none: 'O PDF ainda não foi pedido.', request: 'Gerar PDF', requesting: 'Pedindo…',
+    working: 'Gerando o PDF...', slow: 'Está demorando. Você já pode seguir; o aluno vê a semana mesmo sem o PDF.',
+    ready: (fileName: string, pages: number | null) => (pages === null ? `PDF pronto: ${fileName}` : `PDF pronto: ${fileName} (${pages} páginas)`),
+    download: 'Baixar PDF', again: 'Gerar de novo',
+    qaFailed: 'O PDF não passou na checagem de qualidade.', problems: 'Problemas encontrados', page: (n: number) => `Página ${n}`,
+    keepsPublished: 'A semana continua publicada. Para corrigir, crie uma nova versão e aprove de novo.',
+    newVersion: 'Criar nova versão', creating: 'Criando…',
+    failed: 'Não foi possível gerar o PDF. A semana continua publicada.',
+    requestError: 'Não foi possível pedir o PDF. Tente de novo.', newVersionError: 'Não foi possível criar a nova versão. Tente de novo.',
+    errors: {
+      WEEK_NOT_PUBLISHED: 'Só a semana publicada tem PDF.',
+      WEEK_OPEN_VERSION_EXISTS: 'Esta semana já tem uma versão em edição ou em revisão. Abra essa versão para continuar.',
+    } as Record<string, string>,
+  },
+  // ---- sessions e pain-alerts (HIST-ET-018) ----
+  sessions: {
+    title: 'Sessões de treino', back: 'Voltar para o aluno', backToList: 'Voltar para as sessões', list: 'Lista de sessões',
+    empty: 'Este aluno ainda não enviou nenhuma sessão.', loadMore: 'Carregar mais', loadMoreError: 'Não foi possível carregar mais. Tente de novo.',
+    cols: { date: 'Data', day: 'Dia do plano', effort: 'Esforço (RPE)', sets: 'Séries feitas', mark: 'Versão' },
+    dayLabel: (n: number) => `Dia ${n}`, dash: '—', open: 'Abrir',
+    superseded: 'Feito na versão anterior', supersededHelp: 'O aluno treinou numa versão que foi republicada depois.',
+    detailTitle: 'Sessão de treino', started: 'Início', finished: 'Fim', notFinished: 'Não terminada', effort: 'Esforço (RPE)',
+    noteTitle: 'Anotação do aluno', setsTitle: 'Séries por exercício', noSets: 'Nenhuma série registrada nesta sessão.',
+    setCols: { set: 'Série', load: 'Carga (kg)', reps: 'Repetições', rpe: 'RPE', done: 'Feita' }, yes: 'Sim', no: 'Não',
+    exerciseSets: (name: string) => `Séries de ${name}`, notFound: 'Sessão não encontrada.',
+  },
+  painAlerts: {
+    navLabel: 'Alertas de dor', title: 'Alertas de dor',
+    intro: 'Cada alerta é um aviso do aluno sobre dor num exercício.',
+    list: 'Alertas de dor não vistos', empty: 'Nenhum alerta de dor.',
+    cols: { athlete: 'Aluno', exercise: 'Exercício', when: 'Data e hora', note: 'Anotação', action: 'Ação' },
+    noNote: 'Sem anotação.', markSeen: 'Marcar como visto', marking: 'Marcando…', openSession: 'Abrir a sessão',
+    loadMore: 'Carregar mais', loadMoreError: 'Não foi possível carregar mais. Tente de novo.',
+    markError: 'Não foi possível marcar como visto. O alerta voltou para a fila.',
+    notFound: 'Este alerta não está mais na sua lista. A fila foi atualizada.',
+    consentUnlocks: 'Com a autorização, você marca este alerta como visto.', consentUnchanged: 'O alerta continua na fila.',
+  },
 } as const;
