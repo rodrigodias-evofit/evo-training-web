@@ -4,7 +4,10 @@ const POST = vi.hoisted(() => vi.fn());
 const PATCH = vi.hoisted(() => vi.fn());
 vi.mock('@/api/browser', () => ({ apiBrowser: { POST, PATCH } }));
 import { createExercise, updateExercise, valuesOf } from './exercise-save';
-import { detail } from './test-fixtures';
+import { detail as fixture } from './test-fixtures';
+import type { ExerciseDetail } from './types';
+
+const detail = (n: number, over: Partial<ExerciseDetail> = {}) => fixture(n, over) as ExerciseDetail;
 
 beforeEach(() => {
   for (const f of [POST, PATCH]) f.mockReset().mockResolvedValue({ data: detail(1), response: new Response(null, { status: 200 }) });
