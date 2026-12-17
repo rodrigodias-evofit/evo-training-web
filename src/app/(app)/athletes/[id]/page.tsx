@@ -1,5 +1,7 @@
+import Link from 'next/link';
 import { apiServer } from '@/api/server';
 import { AthleteHeader } from '@/features/athletes';
+import { messages } from '@/lib/messages.pt-BR';
 import { ConsentsSection } from './consents';
 
 export default async function AthletePage({ params }: { params: Promise<{ id: string }> }) {
@@ -10,5 +12,10 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
   } catch {
     isAdmin = false;
   }
-  return <AthleteHeader key={id} athleteId={id} isAdmin={isAdmin} consentsSection={ConsentsSection} />;
+  return (
+    <div className="space-y-4">
+      <p><Link href={`/athletes/${id}/profile`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.profile.link}</Link></p>
+      <AthleteHeader key={id} athleteId={id} isAdmin={isAdmin} consentsSection={ConsentsSection} />
+    </div>
+  );
 }

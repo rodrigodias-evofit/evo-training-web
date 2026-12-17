@@ -19,7 +19,7 @@ function violations(schema: Schema, value: unknown, at = '$'): string[] {
   const kind = value === null ? 'null' : Array.isArray(value) ? 'array' : Number.isInteger(value) ? 'integer' : typeof value;
   if (types.length && !types.includes(kind) && !(kind === 'integer' && types.includes('number'))) return [`${at}: tipo ${kind}, esperado ${types.join('|')}`];
   const out: string[] = [];
-  if (schema.enum && !schema.enum.includes(value)) out.push(`${at}: fora do enum`);
+  if (schema.enum && !schema.enum.includes(value) && !(value === null && types.includes('null'))) out.push(`${at}: fora do enum`); // `null` vale quando o tipo o admite
   if (value !== null && schema.format === 'uuid' && !UUID.test(String(value))) out.push(`${at}: uuid inválido`);
   if (value !== null && schema.format === 'date-time' && Number.isNaN(Date.parse(String(value)))) out.push(`${at}: data inválida`);
   if (kind === 'object') {
@@ -325,5 +325,132 @@ describe('servidor falso: alunos, troca de treinador e auditoria (rotas 23, 25, 
     expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit?from=2025-01-01T00:00:00-03:00&to=2026-12-10T00:00:00-03:00', admin)); // 422
     expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit', await login('aluno@exemplo.test'))); // 403
     expectContract('GET', '/v1/team/audit', await call('GET', '/v1/team/audit'));
+  });
+});
+
+describe('servidor falso: autorizações, ficha, marcas, lesões, catálogo e chaves (HIST-ET-010 e 011)', () => {
+  const D1 = '0190a000-0000-7000-8000-0000000000d1';
+  const D2 = '0190a000-0000-7000-8000-0000000000d2';
+  const D3 = '0190a000-0000-7000-8000-0000000000d3';
+  const SQUAT = '0190a000-0000-7000-8000-0000000000f1';
+  const RUN = '0190a000-0000-7000-8000-0000000000f5';
+  const OLD = '0190a000-0000-7000-8000-0000000000f6';
+  const day = (back = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - back * 86_400_000));
+
+  it('resumo do aluno traz as seis autorizações em ordem fixa, só com kind, state e stale', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const r = await call('GET', `/v1/athletes/${D2}`, coach);
+    expect(r.body.consents.map((c: { kind: string }) => c.kind)).toEqual(['health', 'health_diary', 'meal_ai', 'album', 'album_coach', 'bodyfat']);
+    expectContract('GET', '/v1/athletes/{athleteId}', r);
+    const stale = await call('GET', `/v1/athletes/${D1}`, await login('admin@exemplo.test'));
+    expect(stale.body.consents[0]).toEqual({ kind: 'health', state: 'granted', stale: true });
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'health', state: 'revoked' });
+    expect((await call('GET', `/v1/athletes/${D2}`, coach)).body.consents[0].state).toBe('revoked');
+  });
+  it('chaves gerais e catálogo', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const f = await call('GET', '/v1/features', coach);
+    expect(f.body).toEqual({ realPhotoAi: false, bodyFatEstimate: false });
+    expectContract('GET', '/v1/features', f);
+    expectContract('GET', '/v1/features', await call('GET', '/v1/features'));
+    const meta = await call('GET', '/v1/catalog/meta', coach);
+    expect(meta.body.equipment).toHaveLength(17);
+    expectContract('GET', '/v1/catalog/meta', meta);
+    const found = await call('GET', '/v1/catalog/exercises?kind=strength&q=agachamento', coach);
+    expect(found.body.items.map((e: { id: string }) => e.id)).toEqual([SQUAT]);
+    expectContract('GET', '/v1/catalog/exercises', found);
+    expectContract('GET', '/v1/catalog/exercises', await call('GET', '/v1/catalog/exercises?kind=nada', coach)); // 400
+  });
+  it('ficha: leitura vazia, gravação, equipamento trocado, 400, 422, 403 e 404', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const admin = await login('admin@exemplo.test');
+    const empty = await call('GET', `/v1/athletes/${D2}/profile`, coach);
+    expect(empty.body).toMatchObject({ complete: false, bodyweightOnly: true, missing: ['goal', 'level', 'daysPerWeek', 'minutesPerSession'], showOnBoard: false });
+    expectContract('GET', '/v1/athletes/{athleteId}/profile', empty);
+    const put = (token: string | undefined, id: string, b: unknown) => call('PUT', `/v1/athletes/${id}/profile`, token, b);
+    const ok = await put(coach, D2, { goal: 'strength', level: null, daysPerWeek: 3, minutesPerSession: 60, equipment: ['barbell', 'dumbbell'] });
+    expect(ok.body).toMatchObject({ complete: false, missing: ['level'], equipment: ['barbell', 'dumbbell'], bodyweightOnly: false });
+    expectContract('PUT', '/v1/athletes/{athleteId}/profile', ok);
+    expect((await put(coach, D2, { goal: 'strength', level: 'beginner', daysPerWeek: 3, minutesPerSession: 60, equipment: ['band'] })).body.equipment).toEqual(['band']);
+    expectContract('PUT', '/v1/athletes/{athleteId}/profile', await put(coach, D2, { goal: 'x', level: null, daysPerWeek: 3, minutesPerSession: 60, equipment: [] })); // 400
+    expectContract('PUT', '/v1/athletes/{athleteId}/profile', await put(coach, D2, { goal: null, level: null, daysPerWeek: 8, minutesPerSession: 60, equipment: [] })); // 400
+    expectContract('PUT', '/v1/athletes/{athleteId}/profile', await put(coach, D2, { goal: null, level: null, daysPerWeek: null, minutesPerSession: null, equipment: ['nao_existe'] })); // 422
+    expectContract('PUT', '/v1/athletes/{athleteId}/profile', await put(admin, D2, { goal: null, level: null, daysPerWeek: null, minutesPerSession: null, equipment: [] })); // 403
+    expectContract('GET', '/v1/athletes/{athleteId}/profile', await call('GET', `/v1/athletes/${D2}/profile`, admin)); // administrador lê
+    expectContract('GET', '/v1/athletes/{athleteId}/profile', await call('GET', `/v1/athletes/${D1}/profile`, coach)); // 403 sem vínculo
+    expectContract('GET', '/v1/athletes/{athleteId}/profile', await call('GET', '/v1/athletes/abc/profile', coach)); // 404
+    expectContract('GET', '/v1/athletes/{athleteId}/profile', await call('GET', `/v1/athletes/${D2}/profile`));
+  });
+  it('marcas: grava, corrige no mesmo dia, confirma valor incomum, recusa exercício e data', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const url = (ex: string, id = D2) => `/v1/athletes/${id}/marks/${ex}`;
+    const mark = (kg: number, on: string, extra: object = {}) => ({ oneRmKg: kg, measuredOn: on, source: 'tested', ...extra });
+    const first = await call('PUT', url(SQUAT), coach, mark(100, day(1)));
+    expect(first.body).toMatchObject({ oneRmKg: 100, exerciseNamePt: 'Agachamento livre' });
+    expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', first);
+    expect((await call('PUT', url(SQUAT), coach, mark(130, day()))).status).toBe(200); // 130,00 passa
+    const unusual = await call('PUT', url(SQUAT), coach, mark(130.01, day(0)));
+    expect(unusual.status).toBe(409);
+    expect(unusual.body.error.details).toEqual([{ oneRmKg: 130.01, previousKg: 100 }]);
+    expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', unusual);
+    expect((await call('PUT', url(SQUAT), coach, mark(130.01, day(0), { confirmUnusual: true }))).status).toBe(200);
+    expect((await call('PUT', url(SQUAT), coach, mark(300, day(0), { confirmUnusual: true }))).status).toBe(200);
+    expect((await call('PUT', url(SQUAT), coach, mark(300.01, day(0)))).status).toBe(409);
+    const list = await call('GET', `/v1/athletes/${D2}/marks`, coach);
+    expect(list.body.marks).toHaveLength(1);
+    expectContract('GET', '/v1/athletes/{athleteId}/marks', list);
+    for (const [ex, reason] of [[RUN, 'not_strength'], [OLD, 'archived'], [crypto.randomUUID(), 'not_found']] as const) {
+      const r = await call('PUT', url(ex), coach, mark(50, day()));
+      expect(r.body.error.details).toEqual([{ reason }]);
+      expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', r);
+    }
+    expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', await call('PUT', url(SQUAT), coach, mark(80, '2999-01-01'))); // 422
+    expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', await call('PUT', url(SQUAT), coach, mark(80.555, day()))); // 400
+    expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', await call('PUT', url(SQUAT), coach, mark(1000, day()))); // 400
+    expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', await call('PUT', url('x'), coach, mark(80, day()))); // 400
+    expectContract('PUT', '/v1/athletes/{athleteId}/marks/{exerciseId}', await call('PUT', url(SQUAT), await login('admin@exemplo.test'), mark(80, day()))); // 403
+    expectContract('GET', '/v1/athletes/{athleteId}/marks', await call('GET', `/v1/athletes/${D2}/marks`, await login('admin@exemplo.test'))); // 403
+  });
+  it('lesões: autorização, administrador, criação, conflito, encerramento e revogação com a tela aberta', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const admin = await login('admin@exemplo.test');
+    const base = `/v1/athletes/${D2}/injuries`;
+    const empty = await call('GET', base, coach);
+    expect(empty.body).toEqual({ injuries: [], hiddenByConsent: false });
+    expectContract('GET', '/v1/athletes/{athleteId}/injuries', empty);
+    const created = await call('POST', base, coach, { region: 'knee', patternCode: 'squat', note: 'nota de teste', startedOn: day(1) });
+    expect(created.status).toBe(201);
+    expectContract('POST', '/v1/athletes/{athleteId}/injuries', created);
+    expectContract('POST', '/v1/athletes/{athleteId}/injuries', await call('POST', base, coach, { region: 'knee', patternCode: 'squat', startedOn: day() })); // 409
+    expectContract('POST', '/v1/athletes/{athleteId}/injuries', await call('POST', base, coach, { startedOn: day() })); // 400
+    expectContract('POST', '/v1/athletes/{athleteId}/injuries', await call('POST', base, coach, { region: 'hip', startedOn: '2999-01-01' })); // 422
+    expectContract('POST', '/v1/athletes/{athleteId}/injuries', await call('POST', base, coach, { region: 'hip', patternCode: 'nao_existe', startedOn: day() })); // 422
+    const asAdmin = await call('GET', base, admin);
+    expect(asAdmin.body.error.code).toBe('FORBIDDEN');
+    expectContract('GET', '/v1/athletes/{athleteId}/injuries', asAdmin);
+    expectContract('GET', '/v1/athletes/{athleteId}/injuries', await call('GET', `/v1/athletes/${D1}/injuries`, coach)); // 403 sem vínculo
+    const closed = await call('PATCH', `${base}/${created.body.id}`, coach, { status: 'closed' });
+    expect(closed.body.status).toBe('closed');
+    expect(typeof closed.body.closedOn).toBe('string');
+    expectContract('PATCH', '/v1/athletes/{athleteId}/injuries/{injuryId}', closed);
+    expectContract('PATCH', '/v1/athletes/{athleteId}/injuries/{injuryId}', await call('PATCH', `${base}/${created.body.id}`, coach, { status: 'closed' })); // 422
+    expectContract('PATCH', '/v1/athletes/{athleteId}/injuries/{injuryId}', await call('PATCH', `${base}/${crypto.randomUUID()}`, coach, { status: 'closed' })); // 404
+    expectContract('PATCH', '/v1/athletes/{athleteId}/injuries/{injuryId}', await call('PATCH', `${base}/x`, coach, { status: 'closed' })); // 400
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'health', state: 'revoked' });
+    const get = await call('GET', base, coach);
+    const post = await call('POST', base, coach, { region: 'hip', startedOn: day() });
+    for (const r of [get, post]) {
+      expect(r.status).toBe(403);
+      expect(r.body.error).toMatchObject({ code: 'CONSENT_REQUIRED', details: [{ kinds: ['health'] }] });
+    }
+    expectContract('GET', '/v1/athletes/{athleteId}/injuries', get);
+    expectContract('POST', '/v1/athletes/{athleteId}/injuries', post);
+    const never = await call('GET', `/v1/athletes/${D3}/injuries`, coach); // revogada desde o início: o corpo não diz se há lesão
+    expect(never.body.error.code).toBe('CONSENT_REQUIRED');
   });
 });

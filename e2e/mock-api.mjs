@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { createHealthMock } from './mock-health.mjs';
 
 const TENANT = '0190a000-0000-7000-8000-000000000001';
 const PASSWORD = 'senha-de-teste-10';
@@ -75,12 +76,14 @@ export function createMockApi() {
   let links; // alunoId -> vínculo ativo { id, athleteId, coachId, startedAt, endedAt }
   let audit; // linhas de auditoria
   let conflictNext;
+  let health; // autorizações, ficha, marcas, lesões, catálogo e chaves (e2e/mock-health.mjs)
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
     team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
     teamUsers = seedTeamUsers(); dyn = new Map(); invites = []; resetTokens = new Map(); idem = new Map(); idemLog = []; dropNext = false;
     athletes = seedAthletes(); audit = seedAudit(); conflictNext = false;
     links = new Map(athletes.filter((a) => a.coachId).map((a, i) => [a.id, { id: A(`b${i}`), athleteId: a.id, coachId: a.coachId, startedAt: '2026-12-01T12:00:00.000Z', endedAt: null }]));
+    health?.reset();
   };
   reset();
 
@@ -128,6 +131,7 @@ export function createMockApi() {
     req.on('data', (c) => { raw += c; });
     req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { resolve(null); } });
   });
+  health = createHealthMock({ send, apiError, body, page, athletes: () => athletes, links: () => links });
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
@@ -160,6 +164,7 @@ export function createMockApi() {
     }
     if (req.method === 'POST' && path === '/__test/conflict-next') { conflictNext = true; return send(res, 200, { ok: true }); }
     if (req.method === 'POST' && path === '/__test/disable-user') { const id = (await body(req))?.id; const t = teamUsers.find((x) => x.id === id); if (t) t.status = 'disabled'; return send(res, 200, { ok: true }); }
+    if (path.startsWith('/__test/') && (await health.control(req, res, path, url))) return; // controles de autorizações, ficha, marcas e lesões
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
 
     if (req.method === 'POST' && path === '/v1/auth/login') {
@@ -406,7 +411,7 @@ export function createMockApi() {
       const a = UUID_I.test(athleteOne[1]) ? athletes.find((x) => x.id === athleteOne[1]) : undefined;
       if (!a) return send(res, 404, apiError('NOT_FOUND', 'Não encontramos o que você procura.'));
       if (!(u.roles.admin || (u.roles.coach && links.get(a.id)?.coachId === u.id))) return forbidden();
-      return send(res, 200, { ...publicAthlete(a), consents: [] });
+      return send(res, 200, { ...publicAthlete(a), consents: health.consentList(a.id) });
     }
     const coachRoute = /^\/v1\/team\/athletes\/([^/]+)\/coach$/.exec(path);
     if (req.method === 'PUT' && coachRoute) {
@@ -448,6 +453,7 @@ export function createMockApi() {
         nextCursor: rows.length > limit ? b64({ a: last.occurredAt, id: last.id }) : null,
       });
     }
+    if (await health.handle(req, res, path, url, u)) return; // /v1/features, catálogo, ficha, marcas e lesões
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
   });
   return server;
