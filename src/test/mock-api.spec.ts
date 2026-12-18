@@ -1489,3 +1489,61 @@ describe('servidor falso: refeições e foto (rotas 85, 89 e 90)', () => {
     expect(log.filter((x) => x.route === 'content').every((x) => x.authorization === false)).toBe(true);
   });
 });
+
+// ---- measurements (HIST-ET-025): rota 92 ----
+describe('servidor falso: medidas do aluno (rota 92)', () => {
+  const D1 = '0190a000-0000-7000-8000-0000000000d1';
+  const D2 = '0190a000-0000-7000-8000-0000000000d2';
+  const D4 = '0190a000-0000-7000-8000-0000000000d4';
+  const ROUTE = '/v1/athletes/{athleteId}/measurements';
+  const list = (token: string | undefined, id = D2, q = '') => call('GET', `/v1/athletes/${id}/measurements${q}`, token);
+
+  it('ordem decrescente, páginas sem repetição nem falta, filtros e cada recusa no formato do contrato', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const first = await list(coach);
+    expect(first.status).toBe(200);
+    expectContract('GET', ROUTE, first);
+    expect(first.body.items.map((i: { measuredOn: string; weightKg: number }) => [i.measuredOn, i.weightKg])).toEqual([
+      ['2026-11-15', 78.1], ['2026-11-08', 78.9], ['2026-11-01', 79.6], ['2026-11-01', 80],
+    ]); // mesma data: a mais recente primeiro
+    expect(first.body.nextCursor).toBeNull();
+    await call('POST', '/__test/measurements-bulk', undefined, { count: 120 });
+    const p1 = await list(coach, D2, '?limit=100');
+    expect([p1.body.items.length, typeof p1.body.nextCursor]).toEqual([100, 'string']);
+    const p2 = await list(coach, D2, `?limit=100&cursor=${p1.body.nextCursor}`);
+    expectContract('GET', ROUTE, p2);
+    expect([p2.body.items.length, p2.body.nextCursor]).toEqual([24, null]);
+    const ids = [...p1.body.items, ...p2.body.items].map((i: { id: string }) => i.id);
+    expect(new Set(ids).size).toBe(124);
+    const ranged = await list(coach, D2, '?from=2026-11-08&to=2026-11-15');
+    expect(ranged.body.items.every((i: { measuredOn: string }) => i.measuredOn >= '2026-11-08' && i.measuredOn <= '2026-11-15')).toBe(true);
+    expectContract('GET', ROUTE, await list(coach, D2, '?limit=101')); // 400
+    expect((await list(coach, D2, '?limit=101')).status).toBe(400);
+    expectContract('GET', ROUTE, await list(coach, D2, '?from=2026-13-01')); // 400
+    expectContract('GET', ROUTE, await list(coach, D2, '?cursor=xyz')); // 400
+    const backwards = await list(coach, D2, '?from=2026-11-15&to=2026-11-01');
+    expect(backwards.status).toBe(422);
+    expectContract('GET', ROUTE, backwards);
+  });
+
+  it('acesso: só o treinador vinculado com (a) e (f) em vigor; texto antigo vale como não concedida', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    for (const [id, why] of [[D1, 'outro treinador'], [D4, 'sem vínculo'], ['x', 'id mal escrito']] as const) {
+      const r = await list(coach, id);
+      expect(r.status, why).toBe(404);
+      expectContract('GET', ROUTE, r);
+    }
+    const admin = await list(await login('admin@exemplo.test'));
+    expect([admin.status, admin.body.error.code]).toEqual([403, 'FORBIDDEN']);
+    expectContract('GET', ROUTE, admin);
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'health_diary', state: 'granted', stale: true });
+    const stale = await list(coach);
+    expect([stale.status, stale.body.error.code, stale.body.error.details]).toEqual([403, 'CONSENT_REQUIRED', [{ kinds: ['health_diary'] }]]);
+    expectContract('GET', ROUTE, stale);
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'health', state: 'revoked' });
+    expect((await list(coach)).body.error.details).toEqual([{ kinds: ['health', 'health_diary'] }]);
+    expectContract('GET', ROUTE, await list(undefined)); // 401
+  });
+});
