@@ -592,6 +592,17 @@ export const messages = {
       WEEK_OPEN_VERSION_EXISTS: 'Esta semana já tem uma versão em edição ou em revisão. Abra essa versão para continuar.',
     } as Record<string, string>,
   },
+  // ---- PDF do WOD (HIST-ET-022) ----
+  wodPdf: {
+    title: 'PDF do WOD', none: 'O PDF deste WOD ainda não foi pedido.', request: 'Gerar PDF', regenerate: 'Regerar', requesting: 'Pedindo…',
+    working: 'Gerando o PDF...', slow: 'Está demorando. Você já pode seguir; o aluno vê o WOD mesmo sem o PDF.',
+    ready: (fileName: string) => `PDF pronto: ${fileName} (1 página)`, download: 'Baixar',
+    qaFailed: 'O PDF não passou na checagem de qualidade.',
+    keepsPublished: 'O WOD continua publicado. Para corrigir, duplique o WOD como rascunho, ajuste e publique de novo.',
+    failed: 'Não foi possível gerar o PDF. O WOD continua publicado.',
+    requestError: 'Não foi possível pedir o PDF. Tente de novo.',
+    errors: { CONFLICT: 'Só o WOD publicado tem PDF.' } as Record<string, string>,
+  },
   // ---- sessions e pain-alerts (HIST-ET-018) ----
   sessions: {
     title: 'Sessões de treino', back: 'Voltar para o aluno', backToList: 'Voltar para as sessões', list: 'Lista de sessões',

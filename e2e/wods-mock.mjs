@@ -1,4 +1,4 @@
-// Parte do servidor falso que responde turmas, WOD e quadro (rotas 69 a 80). Só para teste.
+// Parte do servidor falso que responde turmas, WOD e quadro (rotas 69 a 80) e o PDF do WOD (rotas 81 e 82). Só para teste.
 // Responde no formato do contrato (contract/openapi.json); src/test/mock-api.spec.ts confere isso.
 // Usa o catálogo falso (exercícios e formatos) e a lista de alunos do servidor principal; não tem catálogo próprio.
 import { createHash, randomUUID } from 'node:crypto';
@@ -27,6 +27,7 @@ const FOOTER = {
   alternate: 'Dupla: revezam', free: 'Dupla: divisão livre',
 };
 const COPY_SUFFIX = ' (cópia)';
+const WOD_PDF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
 
 /** Estado e rotas de turmas e WOD. `ctx.catalog` é o catálogo falso; `ctx.athletes` e `ctx.links` leem o estado do servidor principal. */
 export function createWodsMock(ctx) {
@@ -37,12 +38,13 @@ export function createWodsMock(ctx) {
   let publishLog;
   let dropNext;
   let serial;
+  let pdfs; // PDF do WOD: wodId -> { artifactId, status, reads }
 
   const block = (title, movements) => ({ id: randomUUID(), title, description: null, movements: movements.map((m) => ({ id: randomUUID(), reps: null, durationSec: null, distanceM: null, calories: null, rxText: null, scaledExerciseId: null, scaledText: null, ...m })) });
   const reset = () => {
     const { backSquat, deadlift, airSquat } = ctx.catalog.ids;
     serial = 100;
-    idem = new Map(); publishLog = []; dropNext = false;
+    idem = new Map(); publishLog = []; dropNext = false; pdfs = new Map();
     cohorts = [
       { id: cohortId(1), name: 'Turma da manhã', members: [A('d2'), A('d3'), A('d1')], createdAt: '2026-12-10T12:00:00.000Z', archivedAt: null },
       { id: cohortId(2), name: 'Turma da noite', members: [A('d2')], createdAt: '2026-12-12T12:00:00.000Z', archivedAt: null },
@@ -299,6 +301,8 @@ export function createWodsMock(ctx) {
       }
       return null;
     }
+    const pdfRoute = /^\/v1\/wods\/([^/]+)\/pdf$/.exec(path);
+    if (pdfRoute) return wodPdf(req, url, u, pdfRoute[1]);
     const wodRoute = /^\/v1\/wods\/([^/]+)(?:\/(publish|duplicate|board))?$/.exec(path);
     if (!wodRoute) return null;
     const sub = wodRoute[2];
@@ -350,6 +354,41 @@ export function createWodsMock(ctx) {
     idem.set(key, { hash, ...out });
     if (dropNext) { dropNext = false; return { drop: true }; } // a resposta se perde, o WOD fica publicado
     return out;
+  }
+  /**
+   * Rotas 81 e 82. O pedido entra em `pending`; a leitura seguinte com meta=1 já o mostra pronto, como um trabalho rápido.
+   * O arquivo sai como `{ file }`, e o servidor principal escreve os bytes com `content-disposition`.
+   */
+  async function wodPdf(req, url, u, id) {
+    const coach = u.roles.coach;
+    if (!(req.method === 'GET' || (req.method === 'POST' && coach))) return req.method === 'POST' ? forbidden() : null;
+    if (!coach && !u.roles.athlete) return forbidden();
+    if (!UUID_I.test(id)) return invalid();
+    const w = wods.find((x) => x.id === id);
+    if (!w) return notFound();
+    if (req.method === 'POST') {
+      const key = req.headers['idempotency-key'];
+      if (typeof key !== 'string' || !UUID_I.test(key)) return err(422, 'VALIDATION_FAILED', 'Alguns dados estão inválidos. Confira os campos.');
+      if (w.state !== 'published') return err(409, 'CONFLICT', 'Só o WOD publicado tem PDF.');
+      const cur = pdfs.get(id);
+      if (cur && (cur.status === 'pending' || cur.status === 'rendering')) return { status: 202, body: { artifactId: cur.artifactId, status: cur.status } };
+      const next = { artifactId: randomUUID(), status: 'pending', reads: 0 };
+      pdfs.set(id, next);
+      return { status: 202, body: { artifactId: next.artifactId, status: 'pending' } };
+    }
+    if (w.state !== 'published') return notFound();
+    const p = pdfs.get(id);
+    if (p?.status === 'pending' && ++p.reads > 1) p.status = 'ready';
+    const ready = p?.status === 'ready';
+    const fileName = `WOD_${w.title.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60) || 'Treino'}.pdf`;
+    if (url.searchParams.get('meta') === '1') {
+      return { status: 200, body: {
+        artifactId: p?.artifactId ?? null, status: p?.status ?? 'none', fileName: ready ? fileName : null, pages: ready ? 1 : null,
+        bytes: ready ? WOD_PDF.length : null, generatedAt: ready ? '2026-12-17T12:00:00.000Z' : null, failureCode: null, problems: [],
+      } };
+    }
+    if (!ready) return err(409, 'PDF_NOT_READY', 'O PDF ainda não está pronto.');
+    return { status: 200, file: { bytes: WOD_PDF, fileName } };
   }
   return { reset, control, handle };
 }

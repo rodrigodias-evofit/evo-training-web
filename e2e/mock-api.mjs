@@ -497,8 +497,16 @@ export function createMockApi() {
       if (w) { if (w.status === 204) return send(res, 204); res.writeHead(w.status, { 'content-type': 'application/json' }); return res.end(JSON.stringify(w.body)); }
     }
     if (s4.handle(req, res, path, url, u)) return; // s4: rotas 59, 60 e 65 a 68
-    { // wods: rotas 69 a 80
+    { // wods: rotas 69 a 82
       const c = await wods.handle(req, url, path, u, () => body(req));
+      if (c?.status === 202) { // rota 82: o 202 do PDF do WOD tem corpo, ao contrário dos 202 sem corpo de `send`
+        res.writeHead(202, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify(c.body));
+      }
+      if (c?.file) { // rota 81: o arquivo do PDF do WOD
+        res.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${c.file.fileName}"`, 'cache-control': 'private, no-store' });
+        return res.end(c.file.bytes);
+      }
       if (c) return c.drop ? req.socket.destroy() : send(res, c.status, c.body);
     }
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
