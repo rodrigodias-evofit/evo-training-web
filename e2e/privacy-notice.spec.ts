@@ -34,7 +34,7 @@ test('aluno logado acha o aviso no menu', async ({ page }) => {
 test('API fora do ar: o aviso mostra o erro e "Tentar de novo" recupera', async ({ page, request }) => {
   await control(request, 'outage', { on: true });
   await page.goto('/privacy/notice');
-  await expect(page.getByRole('alert')).toContainText('Não foi possível carregar o aviso de privacidade.');
+  await expect(page.getByText('Não foi possível carregar o aviso de privacidade. Tente de novo em instantes.')).toBeVisible();
   await control(request, 'outage', { on: false });
   await page.getByRole('link', { name: 'Tentar de novo' }).click();
   await expect(page.getByRole('region', { name: 'Encarregado pelo tratamento de dados' })).toBeVisible();
