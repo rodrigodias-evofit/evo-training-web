@@ -22,6 +22,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
       <p><Link href={`/athletes/${id}/profile`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.profile.link}</Link></p>
       {isCoach && <p><Link href={`/athletes/${id}/meals`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.meals.link}</Link></p>} {/* meals (HIST-ET-023) */}
       {isCoach && <p><Link href={`/athletes/${id}/album`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.album.link}</Link></p>} {/* album (HIST-ET-026) */}
+      {isCoach && <p><Link href={`/athletes/${id}/measurements`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.measurements.link}</Link></p>} {/* measurements (HIST-ET-025) */}
       <AthleteHeader key={id} athleteId={id} isAdmin={isAdmin} consentsSection={ConsentsSection} />
       {isCoach && <WeekList key={`weeks-${id}`} athleteId={id} />}
     </div>
