@@ -13,7 +13,10 @@ const config: NextConfig = {
     return [{
       source: '/:path*',
       headers: [
+        // Sem `preload` de propósito: entrar na lista de pré-carga do navegador depende do domínio do dono e é difícil de desfazer.
         { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+        // Janela aberta por outro site não fica com referência a esta (window.opener) nem divide o processo com ela.
+        { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
