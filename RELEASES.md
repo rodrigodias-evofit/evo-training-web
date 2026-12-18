@@ -1,5 +1,20 @@
 # Versões
 
+## v0.7.1 | 18/12/2026 | Correções da auditoria de segurança
+
+**Entrou**
+- O BFF tem tempo limite: 30 s, ou 120 s para arquivos. Ao estourar, ele responde 504 com mensagem clara e não segue redirecionamento da API.
+- Em produção, o cookie de sessão se chama `__Host-evo_session`. A web não sobe em produção com `COOKIE_SECURE=false`.
+- Cabeçalhos `Cross-Origin-Opener-Policy: same-origin` e `object-src 'none'`.
+- As telas de turmas, alertas de dor e WOD conferem o papel no servidor. "Alertas de dor" aparece só para o treinador.
+- O aviso de privacidade agora é público, em `/privacy/notice`, com link no login e no menu.
+- Mensagens dos limites novos (convites e CSV da auditoria) e o rótulo da limpeza da auditoria.
+- Scripts de instalação desligados, imagem fixada por digest e Dependabot com react e react-dom juntos.
+
+**Testes:** 850 testes rápidos e a compilação passaram, e também os testes de navegador das telas tocadas.
+
+**Como voltar:** coloque a imagem da v0.7.0.
+
 ## v0.7.0 | 18/12/2026 | Sprint 6, evolução e fechamento
 
 **Entrou**

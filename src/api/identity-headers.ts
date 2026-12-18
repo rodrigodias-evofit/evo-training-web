@@ -1,6 +1,6 @@
 import { isIP } from 'node:net';
 
-export const CLIENT_VERSION = 'web/0.7.0';
+export const CLIENT_VERSION = 'web/0.7.1';
 const MIN_SECRET_BYTES = 32;
 
 /**
