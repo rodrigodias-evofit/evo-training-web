@@ -1,5 +1,19 @@
 # Versões
 
+## v0.5.0 | 17/12/2026 | Sprint 4, PDF da semana e treino sem internet
+
+**Entrou**
+- Painel do PDF na página da semana publicada, com o download do arquivo.
+- Sessões do aluno e fila de alertas de dor para o treinador.
+
+**Testes:** 579 testes e 137 no navegador, na verificação completa do GitHub. Também passou o ciclo completo de ponta a ponta (HIST-ET-020), com API, banco, serviço de PDF, web e aplicativo reais.
+
+**Sem teste ou com limite conhecido**
+- Leitor de tela.
+- A imagem Docker não foi construída.
+
+**Como voltar:** Coloque a imagem da v0.4.0. Não há banco neste repositório.
+
 ## v0.4.0 | 17/12/2026 | Sprint 3, semana do aluno, IA, revisão e aprovação
 
 **Entrou**
