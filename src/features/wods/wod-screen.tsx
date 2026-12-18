@@ -8,6 +8,7 @@ import { messages } from '@/lib/messages.pt-BR';
 import { isUuid, paths, useWodMeta, type WodDetail, type WodMeta } from './api';
 import { fromWod, newDraft, type Wod } from './wod-draft';
 import { WodEditor } from './wod-editor';
+import { WodPdfPanel } from './wod-pdf-panel';
 import { WodView } from './wod-view';
 
 const m = messages.wods;
@@ -56,6 +57,7 @@ function Loaded({ id }: { id: string }) {
               ? <WodEditor meta={md} initial={fromWod(wod)} wodId={wod.id} conversions={state.data.conversions} onCreated={() => {}} onPublished={setPublished} />
               : <WodView wod={wod} meta={md} note={published ? m.publish.published : null} />)}
           </LoadView>
+          {wod.state === 'published' && <WodPdfPanel wodId={wod.id} />}
         </div>
       );
     }

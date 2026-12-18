@@ -881,6 +881,34 @@ describe('servidor falso: turmas, WOD e quadro (rotas 69 a 80)', () => {
     expectContract('GET', '/v1/wods/{wodId}/board', await call('GET', `/v1/wods/${WOD_PUBLISHED}/board`, admin)); // 403
     expectContract('GET', '/v1/wods/{wodId}/board', await call('GET', `/v1/wods/${WOD_PUBLISHED}/board`)); // 401
   });
+
+  it('PDF do WOD (rotas 81 e 82, HIST-ET-022): meta=1 sempre 200; pedir exige chave e WOD publicado; o arquivo sai com o nome', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin } = await who();
+    const route = '/v1/wods/{wodId}/pdf';
+    const meta = () => call('GET', `/v1/wods/${WOD_PUBLISHED}/pdf?meta=1`, coach);
+    const none = await meta();
+    expectContract('GET', route, none);
+    expect(none.body).toMatchObject({ status: 'none', artifactId: null });
+    expectContract('GET', route, await call('GET', `/v1/wods/${WOD_PUBLISHED}/pdf`, coach)); // 409 PDF_NOT_READY
+    expectContract('POST', route, await call('POST', `/v1/wods/${WOD_PUBLISHED}/pdf`, coach, {})); // 422 sem chave
+    const draft = await call('POST', `/v1/wods/${WOD_DRAFT}/pdf`, coach, {}, { 'idempotency-key': key() });
+    expect(draft.body.error.code).toBe('CONFLICT');
+    expectContract('POST', route, draft);
+    const asked = await call('POST', `/v1/wods/${WOD_PUBLISHED}/pdf`, coach, {}, { 'idempotency-key': key() });
+    expect(asked.status).toBe(202);
+    expectContract('POST', route, asked);
+    expect((await meta()).body.status).toBe('pending');
+    const ready = await meta();
+    expectContract('GET', route, ready);
+    expect(ready.body).toMatchObject({ status: 'ready', fileName: 'WOD_Treino_de_sexta.pdf', pages: 1 });
+    const file = await fetch(`${base}/v1/wods/${WOD_PUBLISHED}/pdf`, { headers: { authorization: `Bearer ${coach}` } });
+    expect(file.headers.get('content-type')).toBe('application/pdf');
+    expect(file.headers.get('content-disposition')).toBe('attachment; filename="WOD_Treino_de_sexta.pdf"');
+    expectContract('GET', route, await call('GET', `/v1/wods/${WOD_DRAFT}/pdf?meta=1`, coach)); // 404
+    expectContract('GET', route, await call('GET', `/v1/wods/${WOD_PUBLISHED}/pdf?meta=1`, admin)); // 403
+    expectContract('GET', route, await call('GET', `/v1/wods/${WOD_PUBLISHED}/pdf?meta=1`)); // 401
+  });
 });
 
 // ---- semana: rotas 47 a 49 e 55 a 58, e a 50 mínima (HIST-ET-013 e 015) ----
