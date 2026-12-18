@@ -46,7 +46,7 @@ export async function startWeb(apiUrl: string): Promise<{ base: string; stop: ()
   }
   const child: ChildProcess = spawn(process.execPath, [join(webRoot, 'node_modules', 'next', 'dist', 'bin', 'next'), 'start', '-p', String(port), '-H', '127.0.0.1'], {
     cwd: webRoot,
-    env: { ...process.env, API_BASE_URL: apiUrl, COOKIE_SECURE: 'false', NODE_ENV: 'production' },
+    env: { ...process.env, API_BASE_URL: apiUrl, COOKIE_SECURE: 'true', NODE_ENV: 'production' }, // COOKIE_SECURE=false com produção não sobe
     stdio: 'ignore',
   });
   const stop = async () => {

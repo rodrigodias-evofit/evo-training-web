@@ -19,16 +19,16 @@ describe('sair', () => {
     server.use(http.post(`${API}/v1/auth/logout`, ({ request }) => { auth = request.headers.get('authorization'); return new HttpResponse(null, { status: 204 }); }));
     await expect(logoutAction()).rejects.toThrow('REDIRECT:/login');
     expect(auth).toBe('Bearer tok-secreto');
-    expect(jar.delete).toHaveBeenCalledWith('evo_session');
+    expect(jar.delete).toHaveBeenCalledWith(expect.objectContaining({ name: 'evo_session', path: '/' }));
   });
   it('apaga o cookie mesmo quando a API responde 500', async () => {
     server.use(http.post(`${API}/v1/auth/logout`, () => HttpResponse.json({}, { status: 500 })));
     await expect(logoutAction()).rejects.toThrow('REDIRECT:/login');
-    expect(jar.delete).toHaveBeenCalledWith('evo_session');
+    expect(jar.delete).toHaveBeenCalledWith(expect.objectContaining({ name: 'evo_session', path: '/' }));
   });
   it('apaga o cookie mesmo quando a API está fora do ar', async () => {
     server.use(http.post(`${API}/v1/auth/logout`, () => HttpResponse.error()));
     await expect(logoutAction()).rejects.toThrow('REDIRECT:/login');
-    expect(jar.delete).toHaveBeenCalledWith('evo_session');
+    expect(jar.delete).toHaveBeenCalledWith(expect.objectContaining({ name: 'evo_session', path: '/' }));
   });
 });
