@@ -1612,3 +1612,79 @@ describe('servidor falso: medidas do aluno (rota 92)', () => {
     expectContract('GET', ROUTE, await list(undefined)); // 401
   });
 });
+
+// ---- closing (HIST-ET-028): rotas 24 e 26 ----
+describe('servidor falso: uso de IA (rota 24) e CSV da auditoria (rota 26)', () => {
+  const raw = async (path: string, token?: string) => {
+    const res = await fetch(base + path, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+    return { status: res.status, headers: res.headers, bytes: new Uint8Array(await res.arrayBuffer()) };
+  };
+
+  it('rota 24: administrador lê; aviso de 80% pela mesma conta da API; recusas no formato do contrato', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const ok = await call('GET', '/v1/team/ai-usage', admin);
+    expect(ok.status).toBe(200);
+    expectContract('GET', '/v1/team/ai-usage', ok);
+    expect(ok.body.warn80).toBe(false);
+    await call('POST', '/__test/closing-usage', undefined, { limitMicro: 1_000_000, spentMicro: 799_999, reservedMicro: 0 });
+    expect((await call('GET', '/v1/team/ai-usage', admin)).body.warn80).toBe(false);
+    await call('POST', '/__test/closing-usage', undefined, { spentMicro: 800_000 });
+    expect((await call('GET', '/v1/team/ai-usage', admin)).body.warn80).toBe(true);
+    await call('POST', '/__test/closing-usage', undefined, { limitMicro: 0 });
+    expect((await call('GET', '/v1/team/ai-usage', admin)).body.warn80).toBe(false);
+    expect((await call('GET', '/v1/team/ai-usage?month=2026-11', admin)).body.month).toBe('2026-11');
+    const bad = await call('GET', '/v1/team/ai-usage?month=2026-13', admin);
+    expect(bad.status).toBe(400);
+    expectContract('GET', '/v1/team/ai-usage', bad);
+    const coach = await call('GET', '/v1/team/ai-usage', await login('aluno@exemplo.test'));
+    expect([coach.status, coach.body.error.code]).toEqual([403, 'FORBIDDEN']);
+    expectContract('GET', '/v1/team/ai-usage', coach);
+    expectContract('GET', '/v1/team/ai-usage', await call('GET', '/v1/team/ai-usage')); // 401
+    await call('POST', '/__test/closing-usage', undefined, { status: 500 });
+    expectContract('GET', '/v1/team/ai-usage', await call('GET', '/v1/team/ai-usage', admin)); // 500
+  });
+
+  it('rota 26: BOM, ";" e CRLF, dia final inclusive no fuso da equipe, filtros e cabeçalhos do arquivo', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const r = await raw('/v1/audit/export.csv?from=2026-12-10&to=2026-12-10', admin);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-type')).toBe('text/csv; charset=utf-8');
+    expect(r.headers.get('content-disposition')).toBe('attachment; filename="auditoria-2026-12-10-2026-12-10.csv"');
+    expect(r.headers.get('cache-control')).toBe('private, no-store');
+    expect([...r.bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const lines = new TextDecoder().decode(r.bytes.slice(3)).split('\r\n');
+    expect(lines[0]).toBe('data_hora;ator_id;ator_papel;acao;aluno_id;tipo_objeto;objeto_id;requisicao');
+    expect(lines.slice(1, -1).map((l) => l.split(';').slice(0, 1)[0])).toEqual(['2026-12-10 07:00:00', '2026-12-10 12:00:00']);
+    expect(lines.at(-1)).toBe('');
+    const D2 = '0190a000-0000-7000-8000-0000000000d2';
+    const bySubject = await raw(`/v1/audit/export.csv?from=2026-12-01&to=2026-12-31&subjectId=${D2}`, admin);
+    expect(new TextDecoder().decode(bySubject.bytes).split('\r\n').filter(Boolean)).toHaveLength(2);
+    const log = (await call('GET', '/__test/closing-csv-log')).body as { subjectId: string | null }[];
+    expect(log.at(-1)!.subjectId).toBe(D2);
+  });
+
+  it('rota 26: 400, 403, 422 e 401 no formato do contrato', async () => {
+    await call('POST', '/__test/reset');
+    const admin = await login('admin@exemplo.test');
+    const R = '/v1/audit/export.csv';
+    for (const q of ['', '?from=2026-12-01', '?from=2026-02-30&to=2026-03-01', '?from=2026-12-01&to=2026-12-02&actorId=x', '?from=2026-12-01&to=2026-12-02&action=nada']) {
+      const r = await call('GET', `${R}${q}`, admin);
+      expect(r.status, q).toBe(400);
+      expectContract('GET', R, r);
+    }
+    for (const q of ['?from=2026-12-02&to=2026-12-01', '?from=2025-12-01&to=2026-12-02']) { // 367 dias
+      const r = await call('GET', `${R}${q}`, admin);
+      expect(r.status, q).toBe(422);
+      expectContract('GET', R, r);
+    }
+    expect((await raw(`${R}?from=2025-12-02&to=2026-12-02`, admin)).status).toBe(200); // 366 dias
+    for (const email of ['aluno@exemplo.test', 'aluno-app@exemplo.test']) {
+      const r = await call('GET', `${R}?from=2026-12-01&to=2026-12-02`, await login(email));
+      expect([r.status, r.body.error.code], email).toEqual([403, 'FORBIDDEN']);
+      expectContract('GET', R, r);
+    }
+    expectContract('GET', R, await call('GET', `${R}?from=2026-12-01&to=2026-12-02`)); // 401
+  });
+});

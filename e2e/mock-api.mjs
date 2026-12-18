@@ -12,6 +12,7 @@ import { createWodsMock } from './wods-mock.mjs'; // wods
 import { createMealsMock } from './meals-mock.mjs'; // meals (HIST-ET-023)
 import { createAlbumMock } from './album-mock.mjs'; // album (HIST-ET-026)
 import { createMeasurementsMock } from './measurements-mock.mjs'; // measurements (HIST-ET-025)
+import { createClosingMock } from './closing-mock.mjs'; // closing (HIST-ET-028)
 
 const TENANT = '0190a000-0000-7000-8000-000000000001';
 const PASSWORD = 'senha-de-teste-10';
@@ -94,6 +95,7 @@ export function createMockApi() {
   let meals; // meals (HIST-ET-023): refeições, link e bytes da foto (e2e/meals-mock.mjs)
   let album; // album (HIST-ET-026): lista do álbum (rota 93); a foto abre pelas rotas 89 e 90 de meals
   let measurements; // measurements (HIST-ET-025): rota 92 (e2e/measurements-mock.mjs)
+  let closing; // closing (HIST-ET-028): rotas 24 e 26 (e2e/closing-mock.mjs)
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
     team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
@@ -109,6 +111,7 @@ export function createMockApi() {
     meals?.reset(); // meals (HIST-ET-023)
     album?.reset(); // album (HIST-ET-026)
     measurements?.reset(); // measurements (HIST-ET-025)
+    closing?.reset(); // closing (HIST-ET-028)
   };
   reset();
 
@@ -164,6 +167,8 @@ export function createMockApi() {
     otherPhoto: (id) => album.photo(id) }); // album (HIST-ET-026)
   album = createAlbumMock({ apiError, body, athletes: () => athletes, links: () => links, consentList: (id) => health.consentList(id) }); // album (HIST-ET-026)
   measurements = createMeasurementsMock({ apiError, body, athletes: () => athletes, links: () => links, consentList: (id) => health.consentList(id) }); // measurements (HIST-ET-025)
+  closing = createClosingMock({ apiError, body, actions: ACTIONS, audit: () => audit, // closing (HIST-ET-028)
+    rolesOf: (id) => { const r = (teamUsers.find((t) => t.id === id) ?? Object.values(USERS).find((x) => x?.id === id))?.roles; return r ? Object.keys(r).filter((k) => r[k]).join(',') : ''; } });
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
@@ -214,6 +219,7 @@ export function createMockApi() {
     if (path.startsWith('/__test/meals-') && (await meals.control(req, res, path))) return; // meals (HIST-ET-023)
     if (path.startsWith('/__test/album-') && (await album.control(req, res, path))) return; // album (HIST-ET-026)
     if (path.startsWith('/__test/measurements-') && (await measurements.control(req, res, path))) return; // measurements (HIST-ET-025)
+    if (path.startsWith('/__test/closing-') && (await closing.control(req, res, path))) return; // closing (HIST-ET-028)
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
 
     if (req.method === 'POST' && path === '/v1/auth/login') {
@@ -530,6 +536,7 @@ export function createMockApi() {
     if (meals.handle(req, res, path, url, u)) return; // meals (HIST-ET-023): rotas 85 e 89
     if (album.handle(req, res, path, url, u)) return; // album (HIST-ET-026): rota 93
     if (measurements.handle(req, res, path, url, u)) return; // measurements (HIST-ET-025): rota 92
+    if (closing.handle(req, res, path, url, u)) return; // closing (HIST-ET-028): rotas 24 e 26
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
   });
   return server;

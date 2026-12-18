@@ -96,7 +96,7 @@ export const messages = {
     invalid: 'Este link não vale mais. Peça um novo.', askNew: 'Pedir novo link', forgot: 'Esqueci a senha',
   },
   team: {
-    title: 'Equipe', tabs: { settings: 'Dados da equipe', users: 'Usuários', invites: 'Convites' },
+    title: 'Equipe', tabs: { settings: 'Dados da equipe', users: 'Usuários', invites: 'Convites', ai: 'Uso de IA' },
     forbidden: 'Somente administradores acessam a gestão da equipe.',
     name: 'Nome da equipe', color: 'Cor da equipe', colorText: 'Cor em #RRGGBB', colorPicker: 'Escolher a cor',
     colorFormat: 'Use o formato #RRGGBB, por exemplo #1F6FEB.', sample: 'Amostra da cor', sampleButton: 'Botão de exemplo',
@@ -132,6 +132,10 @@ export const messages = {
     system: 'Sistema', dash: '-', removedUser: 'Usuário removido', unknownUser: 'Usuário não identificado', noCoach: 'Sem treinador',
     periodOrder: 'A data inicial não pode ser depois da data final.',
     periodRejected: 'O período pode ter no máximo 366 dias.',
+    csv: { // HIST-ET-028
+      button: 'Baixar CSV', needDates: 'Escolha as datas (até 366 dias)', downloading: 'Baixando…', done: 'Arquivo baixado.',
+      forbidden: 'Só o administrador baixa este arquivo.', failed: 'Não foi possível baixar o arquivo. Tente de novo.',
+    },
     action: {
       'auth.login': 'Entrou', 'auth.login_failed': 'Falhou ao entrar', 'auth.logout': 'Saiu',
       'auth.password_reset': 'Senha (pedido, redefinição ou troca)', 'invite.create': 'Criou convite', 'invite.accept': 'Aceitou convite',
@@ -694,5 +698,22 @@ export const messages = {
     consentTitle: (what: string) => `Falta a autorização do aluno: ${what}.`,
     consentHelp: 'Só o aluno ativa a autorização, pelo aplicativo. O treino do aluno não muda.',
     consentLink: 'Ver as autorizações do aluno',
+  },
+  aiUsage: { // HIST-ET-028
+    title: 'Uso de IA', intro: 'Gasto da equipe com IA no mês. Os valores estão em dólar.',
+    month: (label: string) => `Mês: ${label}`,
+    spent: 'Gasto', reserved: 'Reservado (pedidos em andamento)', limit: 'Limite do mês',
+    percent: (x: number) => `${x}% do limite do mês`,
+    warn80: 'Você usou 80% ou mais do limite de IA deste mês.',
+    over: 'O limite de IA do mês foi atingido. Os pedidos novos ficam bloqueados até o próximo mês.',
+    unset: 'O limite de IA não está definido.',
+    empty: 'Ainda não houve pedidos de IA este mês.',
+    forbidden: 'Só o administrador vê esta tela.',
+    countsTitle: 'Pedidos do mês',
+    counts: { week: 'Pedidos de semana', meal: 'Pedidos de refeição', bodyfat: 'Pedidos de gordura corporal', failed: 'Pedidos que falharam' },
+    tableTitle: 'Pedidos por tipo', tableRegion: 'Tabela de pedidos por tipo, com rolagem lateral',
+    cols: { kind: 'Tipo', calls: 'Pedidos', succeeded: 'Concluídos', failed: 'Falharam', cost: 'Custo' },
+    kind: { week: 'Semana', meal: 'Refeição', bodyfat_demo: 'Gordura corporal' } as Record<string, string>,
+    total: 'Total',
   },
 } as const;

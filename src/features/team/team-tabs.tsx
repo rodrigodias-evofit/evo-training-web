@@ -4,6 +4,7 @@ const TABS = [
   { href: '/team', label: messages.team.tabs.settings },
   { href: '/team/users', label: messages.team.tabs.users },
   { href: '/team/invites', label: messages.team.tabs.invites },
+  { href: '/team/ai', label: messages.team.tabs.ai }, // HIST-ET-028
 ] as const;
 
 /** Navegação interna da gestão da equipe. `current` vem do caminho da página. */

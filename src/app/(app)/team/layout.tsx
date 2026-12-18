@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { apiServer } from '@/api/server';
 import { StateForbidden } from '@/components/states';
+import { AiUsageForbidden } from '@/features/ai-usage';
 import { TeamTabs } from '@/features/team';
 import { messages } from '@/lib/messages.pt-BR';
 
@@ -13,8 +14,8 @@ export default async function TeamLayout({ children }: { children: ReactNode }) 
   } catch {
     admin = false;
   }
-  if (!admin) return <StateForbidden />;
   const path = (await headers()).get('x-evo-path') ?? '';
+  if (!admin) return path.replace(/\/$/, '') === '/team/ai' ? <AiUsageForbidden /> : <StateForbidden />; // HIST-ET-028: texto próprio da tela de IA
   return (
     <>
       <h1 className="mb-3 text-2xl font-semibold">{messages.team.title}</h1>

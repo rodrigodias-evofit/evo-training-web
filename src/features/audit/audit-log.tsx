@@ -7,6 +7,7 @@ import { LoadView } from '@/features/auth';
 import { ResponsiveTable, btnClass, fieldClass, selectClass, useCursorList, useTeamUsers, type Column } from '@/features/shared';
 import { formatDate, formatTime } from '@/lib/format';
 import { messages } from '@/lib/messages.pt-BR';
+import { AuditCsvButton } from './audit-csv-button'; // HIST-ET-028
 import { AUDIT_ACTIONS, filtersToSearch, periodProblem, periodRange, type Filters } from './filters';
 import { metaText, type MetaContext } from './meta-text';
 
@@ -93,6 +94,7 @@ export function AuditLog({ initial }: { initial: Filters }) {
           <input id="audit-to" type="date" className={fieldClass} value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} />
         </div>
       </form>
+      <AuditCsvButton key={filtersToSearch(filters)} filters={filters} />
       {problem
         ? <p role="alert" className="text-sm font-medium text-red-800">{problem === 'order' ? m.periodOrder : m.periodRejected}</p>
         : <List key={`${filters.action}|${filters.actor}|${filters.from}|${filters.to}`} filters={filters} ctx={ctx} />}
