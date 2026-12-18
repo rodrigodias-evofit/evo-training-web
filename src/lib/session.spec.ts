@@ -88,4 +88,19 @@ describe('checagem de ambiente da web', () => {
     const { register } = await import('@/instrumentation');
     expect(() => register()).toThrow(/COOKIE_SECURE=false/);
   });
+  it('no servidor Node a subida termina com código 1 (o servidor não fica de pé respondendo 500)', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('COOKIE_SECURE', 'false');
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs');
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { register } = await import('@/instrumentation');
+    register();
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(err.mock.calls[0]?.[0]).toMatch(/COOKIE_SECURE=false/);
+    vi.stubEnv('COOKIE_SECURE', 'true');
+    exit.mockClear();
+    register();
+    expect(exit).not.toHaveBeenCalled();
+  });
 });
