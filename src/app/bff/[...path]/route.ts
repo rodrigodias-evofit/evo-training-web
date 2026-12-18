@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { identityHeaders } from '@/api/identity-headers';
 import { getSessionToken } from '@/lib/session';
+import { upstreamTimeoutMs } from '../upstream';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const FORWARD_REQUEST = ['idempotency-key', 'if-match', 'x-request-id'] as const;
@@ -47,8 +48,13 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
       headers,
       body: MUTATING.has(req.method) ? await req.text() : undefined,
       cache: 'no-store',
+      // Sem tempo limite, uma API parada prende o pedido para sempre. Redirecionamento da API não é seguido (o token iria junto).
+      signal: AbortSignal.timeout(upstreamTimeoutMs(safePath)),
+      redirect: 'error',
     });
-  } catch {
+  } catch (e) {
+    if ((e as { name?: unknown } | null)?.name === 'TimeoutError')
+      return NextResponse.json({ error: { code: 'UPSTREAM_TIMEOUT', message: 'O sistema demorou para responder. Tente de novo em instantes.', requestId: '' } }, { status: 504 });
     return NextResponse.json({ error: { code: 'UPSTREAM_UNAVAILABLE', message: 'O sistema está fora do ar. Tente de novo em instantes.', requestId: '' } }, { status: 502 });
   }
   const out = new Headers({ 'content-type': upstream.headers.get('content-type') ?? 'application/json', 'cache-control': 'no-store' });

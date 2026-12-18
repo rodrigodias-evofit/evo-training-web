@@ -180,3 +180,36 @@ describe('BFF e a foto pelo link assinado (rota 90)', () => {
     expect(seen!.get('authorization')).toBe('Bearer tok-secreto');
   });
 });
+
+// ---- auditoria final: tempo limite e redirecionamento da API ----
+describe('BFF com API que não responde ou redireciona', () => {
+  const same = { 'sec-fetch-site': 'same-origin' };
+  const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+  it('API parada: corta no tempo limite e responde 504 no formato de erro do BFF', async () => {
+    const asked: number[] = [];
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => { asked.push(ms); return realTimeout(50); }); // 30 s viram 50 ms no teste
+    server.use(http.all(`${API}/v1/*`, () => new Promise<never>(() => {}))); // nunca responde
+    const res = await GET(req('GET', same), ctx(['athletes']));
+    expect(asked).toEqual([30_000]);
+    expect(res.status).toBe(504);
+    expect(await res.json()).toEqual({ error: { code: 'UPSTREAM_TIMEOUT', message: 'O sistema demorou para responder. Tente de novo em instantes.', requestId: '' } });
+  });
+  it('exportação e PDF ganham tempo limite maior; o resto fica em 30 s', async () => {
+    const asked: number[] = [];
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => { asked.push(ms); return realTimeout(ms); });
+    const W = '0190a000-0000-7000-8000-b0d000000001';
+    for (const path of [['audit', 'export.csv'], ['wods', W, 'pdf'], ['week-versions', W, 'pdf'], ['me', 'exports', W, 'download'], ['athletes'], ['wods', W], ['audit']])
+      await GET(req('GET', same), ctx(path));
+    expect(asked).toEqual([120_000, 120_000, 120_000, 120_000, 30_000, 30_000, 30_000]);
+  });
+  it('redirecionamento da API não é seguido: responde 502 e o token não vai ao outro endereço', async () => {
+    let followed = false;
+    server.use(
+      http.all(`${API}/v1/*`, () => new HttpResponse(null, { status: 302, headers: { location: 'http://outro.test/roubo' } })),
+      http.all('http://outro.test/*', () => { followed = true; return HttpResponse.json({ ok: true }); }),
+    );
+    const res = await GET(req('GET', same), ctx(['athletes']));
+    expect(res.status).toBe(502);
+    expect(followed).toBe(false);
+  });
+});
