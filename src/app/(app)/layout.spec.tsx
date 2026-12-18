@@ -67,7 +67,7 @@ describe('layout (app)', () => {
   it('administrador vê o item Equipe; treinador não', async () => {
     server.use(http.get(`${API}/v1/me`, () => me(roles({ admin: true }))));
     const a = await show();
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alunos', 'Segurança', 'Equipe', 'Auditoria', 'Catálogo', 'Alertas de dor', 'Turmas']);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alunos', 'Segurança', 'Equipe', 'Auditoria', 'Catálogo', 'Turmas']);
     a.unmount();
     server.use(http.get(`${API}/v1/me`, () => me(roles({ coach: true }))));
     await show();
