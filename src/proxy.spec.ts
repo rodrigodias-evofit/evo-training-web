@@ -62,6 +62,14 @@ describe('proxy (critérios 2 e 4b)', () => {
     expect([reset.pathname, reset.search, reset.hash]).toEqual(['/reset', '', '#segredo.abc%2B']);
     for (const p of ['/reset', '/reset?outro=1', '/invite', '/invite/']) expect(call(p).headers.get('location'), p).toBeNull();
   });
+  it('/privacy/notice é público (aviso de privacidade, LGPD); /privacy/terms, /privacy/security e /privacy/notice-x pedem login', () => {
+    for (const p of ['/privacy/notice', '/privacy/notice/']) {
+      const res = call(p);
+      expect(res.headers.get('location'), p).toBeNull();
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+    }
+    for (const p of ['/privacy/terms', '/privacy/security', '/privacy/notice-x', '/privacy/notice/x']) expect(new URL(call(p).headers.get('location')!).pathname, p).toBe('/login');
+  });
   it('/bff/ não redireciona sem cookie (o BFF responde 401 sozinho)', () => {
     const res = call('/bff/athletes');
     expect(res.headers.get('location')).toBeNull();

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { sessionCookieName } from '@/lib/session-cookie';
 
-const PUBLIC = [/^\/login(\/|$)/, /^\/invite(\/|$)/, /^\/reset(\/|$)/, /^\/_next\//, /^\/favicon/, /^\/bff\//]; // `/login-x` NÃO é público; /bff/ responde 401 por conta própria
+const PUBLIC = [/^\/privacy\/notice\/?$/, /^\/login(\/|$)/, /^\/invite(\/|$)/, /^\/reset(\/|$)/, /^\/_next\//, /^\/favicon/, /^\/bff\//]; // `/login-x` NÃO é público; /bff/ responde 401 por conta própria
 
 export function buildCsp(nonce: string, dev = process.env.NODE_ENV !== 'production') {
   return [
