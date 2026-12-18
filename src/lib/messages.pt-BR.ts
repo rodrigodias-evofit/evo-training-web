@@ -150,7 +150,7 @@ export const messages = {
       'user.disable': 'Mudou o estado do usuário', 'user.role_change': 'Mudou os papéis', 'team.update': 'Alterou a equipe',
       'link.change': 'Trocou o treinador', 'authz.denied': 'Acesso negado', 'consent.grant': 'Ativou uma autorização',
       'consent.decline': 'Recusou uma autorização', 'consent.revoke': 'Revogou uma autorização', 'access.health_read': 'Leitura de dado de saúde',
-      'access.photo_view': 'Abriu uma foto', 'audit.export': 'Baixou o CSV da auditoria', 'audit.purge': 'Apagou auditoria antiga (operador)', 'flag.change': 'Mudou uma chave geral', 'week.approve': 'Aprovou a semana',
+      'access.photo_view': 'Abriu uma foto', 'audit.export': 'Baixou o CSV da auditoria', 'audit.purge': 'Apagou auditoria antiga (operador)', 'audit.retention': 'Apagou auditoria e registro de acesso antigos (prazo)', 'flag.change': 'Mudou uma chave geral', 'week.approve': 'Aprovou a semana',
       'week.change_decision': 'Decidiu mudanças da semana', 'ai.call': 'Chamada de IA', 'export.request': 'Pediu exportação',
       'export.download': 'Baixou exportação', 'account.erase': 'Apagou a conta',
     } as Record<string, string>,

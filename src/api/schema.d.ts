@@ -1895,7 +1895,7 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            action: "auth.login" | "auth.login_failed" | "auth.logout" | "auth.password_reset" | "user.role_change" | "user.disable" | "link.change" | "invite.create" | "invite.accept" | "week.approve" | "week.change_decision" | "consent.grant" | "consent.decline" | "consent.revoke" | "access.health_read" | "access.photo_view" | "export.request" | "export.download" | "account.erase" | "flag.change" | "authz.denied" | "ai.call" | "team.update" | "audit.export" | "audit.purge";
+            action: "auth.login" | "auth.login_failed" | "auth.logout" | "auth.password_reset" | "user.role_change" | "user.disable" | "link.change" | "invite.create" | "invite.accept" | "week.approve" | "week.change_decision" | "consent.grant" | "consent.decline" | "consent.revoke" | "access.health_read" | "access.photo_view" | "export.request" | "export.download" | "account.erase" | "flag.change" | "authz.denied" | "ai.call" | "team.update" | "audit.export" | "audit.purge" | "audit.retention";
             /** Format: uuid */
             actorUserId: string | null;
             actorName: string | null;
@@ -5907,7 +5907,7 @@ export interface operations {
     listTeamAudit: {
         parameters: {
             query?: {
-                action?: "auth.login" | "auth.login_failed" | "auth.logout" | "auth.password_reset" | "user.role_change" | "user.disable" | "link.change" | "invite.create" | "invite.accept" | "week.approve" | "week.change_decision" | "consent.grant" | "consent.decline" | "consent.revoke" | "access.health_read" | "access.photo_view" | "export.request" | "export.download" | "account.erase" | "flag.change" | "authz.denied" | "ai.call" | "team.update" | "audit.export" | "audit.purge";
+                action?: "auth.login" | "auth.login_failed" | "auth.logout" | "auth.password_reset" | "user.role_change" | "user.disable" | "link.change" | "invite.create" | "invite.accept" | "week.approve" | "week.change_decision" | "consent.grant" | "consent.decline" | "consent.revoke" | "access.health_read" | "access.photo_view" | "export.request" | "export.download" | "account.erase" | "flag.change" | "authz.denied" | "ai.call" | "team.update" | "audit.export" | "audit.purge" | "audit.retention";
                 actorId?: string;
                 subjectId?: string;
                 /** @description Início do período (inclusive), ISO 8601 com fuso. */
@@ -6000,7 +6000,7 @@ export interface operations {
                 to: string;
                 actorId?: string;
                 subjectId?: string;
-                action?: "auth.login" | "auth.login_failed" | "auth.logout" | "auth.password_reset" | "user.role_change" | "user.disable" | "link.change" | "invite.create" | "invite.accept" | "week.approve" | "week.change_decision" | "consent.grant" | "consent.decline" | "consent.revoke" | "access.health_read" | "access.photo_view" | "export.request" | "export.download" | "account.erase" | "flag.change" | "authz.denied" | "ai.call" | "team.update" | "audit.export" | "audit.purge";
+                action?: "auth.login" | "auth.login_failed" | "auth.logout" | "auth.password_reset" | "user.role_change" | "user.disable" | "link.change" | "invite.create" | "invite.accept" | "week.approve" | "week.change_decision" | "consent.grant" | "consent.decline" | "consent.revoke" | "access.health_read" | "access.photo_view" | "export.request" | "export.download" | "account.erase" | "flag.change" | "authz.denied" | "ai.call" | "team.update" | "audit.export" | "audit.purge" | "audit.retention";
             };
             header?: never;
             path?: never;
