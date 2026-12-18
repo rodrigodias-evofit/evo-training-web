@@ -167,6 +167,9 @@ test('API fora do ar: o layout mostra o erro com "Tentar de novo" e o conteúdo 
 test('sessão revogada: vai ao login com a mensagem, apaga o cookie e não entra em laço', async ({ page, context, request }) => {
   await login(page);
   await expect(page).toHaveURL(/\/athletes$/);
+  // Sai da tela antes de revogar: com /athletes aberta, a própria tela também vai ao login e cancela o goto (corrida).
+  // O caso da tela aberta é o teste seguinte.
+  await page.goto('about:blank');
   await control(request, 'revoke');
   await page.goto('/athletes');
   await expect(page).toHaveURL(/\/login\?motivo=revogada$/);
