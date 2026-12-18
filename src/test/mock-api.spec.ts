@@ -1382,3 +1382,82 @@ describe('servidor falso: PDF da semana, sessões e alertas de dor (rotas 59, 60
     expectContract('POST', '/v1/pain-alerts/{alertId}/seen', await call('POST', `/v1/pain-alerts/${q.body.items[1].id}/seen`, coach)); // 500
   });
 });
+
+// ---- meals (HIST-ET-023): rotas 85, 89 e 90 ----
+describe('servidor falso: refeições e foto (rotas 85, 89 e 90)', () => {
+  const D1 = '0190a000-0000-7000-8000-0000000000d1';
+  const D2 = '0190a000-0000-7000-8000-0000000000d2';
+  const D4 = '0190a000-0000-7000-8000-0000000000d4';
+  const PHOTO = '0190a000-0000-7000-8000-000002310001';
+  const SUMMARY = '/v1/athletes/{athleteId}/meals/summary';
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const yesterday = () => { const d = new Date(`${today()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+  const raw = (path: string, headers: Record<string, string> = {}) => fetch(base + path, { headers });
+
+  it('rota 85: resumo só das confirmadas, "sem valor", dia no fuso da equipe e cada recusa no formato do contrato', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const day = await call('GET', `/v1/athletes/${D2}/meals/summary?date=${today()}`, coach);
+    expect(day.status).toBe(200);
+    expectContract('GET', SUMMARY, day);
+    expect(day.body.totals).toEqual({ kcal: 1070, proteinG: 64, carbsG: 125.5, fatG: 29.5 });
+    expect([day.body.confirmedCount, day.body.withoutValueCount, day.body.items.length]).toEqual([3, 1, 4]);
+    expect(day.body.items.every((i: { analysis: unknown }) => i.analysis === null)).toBe(true);
+    const prev = await call('GET', `/v1/athletes/${D2}/meals/summary?date=${yesterday()}`, coach);
+    expect(prev.body.items.map((i: { description: string }) => i.description)).toEqual(['Ceia da véspera']); // 23h30 de ontem, já amanhã em UTC
+    const empty = await call('GET', `/v1/athletes/${D2}/meals/summary?date=2020-01-01`, coach);
+    expect(empty.body).toMatchObject({ totals: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 }, items: [], confirmedCount: 0, withoutValueCount: 0 });
+    expect((await call('GET', `/v1/athletes/${D1}/meals/summary?date=${today()}`, coach)).status).toBe(404); // D1 tem outro treinador
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'health_diary', state: 'granted', stale: true });
+    const stale = await call('GET', `/v1/athletes/${D2}/meals/summary?date=${today()}`, coach);
+    expect([stale.status, stale.body.error.code, stale.body.error.details]).toEqual([403, 'CONSENT_REQUIRED', [{ kinds: ['health_diary'] }]]);
+    expectContract('GET', SUMMARY, stale);
+    expectContract('GET', SUMMARY, await call('GET', `/v1/athletes/${D2}/meals/summary`, coach)); // 400
+    expectContract('GET', SUMMARY, await call('GET', `/v1/athletes/x/meals/summary?date=${today()}`, coach)); // 404
+    expectContract('GET', SUMMARY, await call('GET', `/v1/athletes/${D4}/meals/summary?date=${today()}`, coach)); // 404: sem vínculo
+    const admin = await call('GET', `/v1/athletes/${D2}/meals/summary?date=${today()}`, await login('admin@exemplo.test'));
+    expect([admin.status, admin.body.error.code]).toEqual([403, 'FORBIDDEN']);
+    expectContract('GET', SUMMARY, admin);
+    expectContract('GET', SUMMARY, await call('GET', `/v1/athletes/${D2}/meals/summary?date=${today()}`)); // 401
+  });
+
+  it('rotas 89 e 90: link no formato do contrato; a foto abre sem Authorization; assinatura errada 404; vencido 410; revogada 403', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const l = await call('GET', `/v1/photos/${PHOTO}/link`, coach);
+    expectContract('GET', '/v1/photos/{photoId}/link', l);
+    expect(l.body.url).toMatch(/^\/v1\/photos\/[0-9a-f-]{36}\/content\?exp=[0-9]{1,12}&u=[0-9a-f-]{36}\.[0-9a-f-]{36}&sig=[0-9a-f]{64}$/);
+    expect(Date.parse(l.body.expiresAt) - Date.now()).toBeGreaterThan(290_000);
+    const ok = await raw(l.body.url);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('image/jpeg');
+    expect(ok.headers.get('cache-control')).toBe('private, no-store');
+    expect(ok.headers.get('x-content-type-options')).toBe('nosniff');
+    const bytes = new Uint8Array(await ok.arrayBuffer());
+    expect([...bytes.slice(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+    expect(Buffer.from(bytes).includes(Buffer.from('Exif'))).toBe(false);
+    const tampered = l.body.url.replace(/sig=(.)/, (_: string, c: string) => `sig=${c === 'a' ? 'b' : 'a'}`);
+    const bad = await call('GET', tampered);
+    expect(bad.status).toBe(404);
+    expectContract('GET', '/v1/photos/{photoId}/content', bad);
+    expect((await call('GET', l.body.url.replace(PHOTO, '0190a000-0000-7000-8000-000002310999'))).status).toBe(404); // outro photoId no caminho
+    await call('POST', '/__test/meals-expire-next', undefined, { on: true });
+    const expired = await call('GET', l.body.url);
+    expect([expired.status, expired.body.error.code]).toEqual([410, 'LINK_EXPIRED']);
+    expectContract('GET', '/v1/photos/{photoId}/content', expired);
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'health', state: 'revoked' });
+    const revoked = await call('GET', l.body.url); // a mesma url, ainda nos 300 s
+    expect([revoked.status, revoked.body.error.details]).toEqual([403, [{ kinds: ['health'] }]]);
+    expectContract('GET', '/v1/photos/{photoId}/content', revoked);
+    expectContract('GET', '/v1/photos/{photoId}/link', await call('GET', `/v1/photos/${PHOTO}/link`, coach)); // 403
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'health', state: 'granted' });
+    await call('POST', '/__test/meals-delete-photo', undefined, { photoId: PHOTO });
+    expectContract('GET', '/v1/photos/{photoId}/content', await call('GET', l.body.url)); // 404: foto apagada
+    expectContract('GET', '/v1/photos/{photoId}/link', await call('GET', `/v1/photos/${PHOTO}/link`, coach)); // 404
+    expectContract('GET', '/v1/photos/{photoId}/link', await call('GET', '/v1/photos/x/link', coach)); // 400
+    const day = await call('GET', `/v1/athletes/${D2}/meals/summary?date=${today()}`, coach);
+    expect(day.body.items.every((i: { photoId: string | null }) => i.photoId === null)).toBe(true); // a refeição fica sem foto
+    const log = (await call('GET', '/__test/meals-log')).body as Array<{ route: string; authorization?: boolean }>;
+    expect(log.filter((x) => x.route === 'content').every((x) => x.authorization === false)).toBe(true);
+  });
+});

@@ -4,7 +4,9 @@ import { getSessionToken } from '@/lib/session';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const FORWARD_REQUEST = ['idempotency-key', 'if-match', 'x-request-id'] as const;
-const FORWARD_RESPONSE = ['content-disposition', 'etag', 'retry-after', 'x-request-id'] as const;
+const FORWARD_RESPONSE = ['content-disposition', 'etag', 'retry-after', 'x-request-id', 'x-content-type-options'] as const;
+/** Rota 90 (HIST-ET-023): o link assinado é a credencial. O contrato manda chamá-la sem Authorization, então o token da sessão não segue. */
+const SIGNED_LINK = /^photos\/[^/]+\/content$/;
 
 /** Monta o caminho da API sem deixar um segmento sair de /v1 nem virar consulta. Devolve null se for suspeito. */
 function apiPath(segments: string[]): string | null {
@@ -34,7 +36,8 @@ async function handle(req: NextRequest, ctx: { params: Promise<{ path: string[] 
   const safePath = apiPath(path);
   if (safePath === null) return NextResponse.json({ error: { code: 'NOT_FOUND', message: 'Página não encontrada.', requestId: '' } }, { status: 404 });
   const url = `${API}/v1/${safePath}${req.nextUrl.search}`;
-  const headers: Record<string, string> = { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...identityHeaders(req.headers) };
+  const headers: Record<string, string> = { 'content-type': 'application/json', ...identityHeaders(req.headers) };
+  if (!(req.method === 'GET' && SIGNED_LINK.test(safePath))) headers.authorization = `Bearer ${token}`;
   // Ida: cabeçalhos que a API exige em rotas com idempotência, controle de revisão e rastreio.
   for (const h of FORWARD_REQUEST) { const v = req.headers.get(h); if (v) headers[h] = v; }
   let upstream: Response;

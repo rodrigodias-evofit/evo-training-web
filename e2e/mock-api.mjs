@@ -9,6 +9,7 @@ import { createWeeksMock } from './weeks-mock.mjs'; // weeks (HIST-ET-013 e 015)
 import { createWeekReviewMock } from './week-review-mock.mjs'; // week-review
 import { createS4Mock } from './s4-mock.mjs'; // s4: PDF da semana e sessões (HIST-ET-017 e 018)
 import { createWodsMock } from './wods-mock.mjs'; // wods
+import { createMealsMock } from './meals-mock.mjs'; // meals (HIST-ET-023)
 
 const TENANT = '0190a000-0000-7000-8000-000000000001';
 const PASSWORD = 'senha-de-teste-10';
@@ -88,6 +89,7 @@ export function createMockApi() {
   let weekReview; // week-review (criado depois de `body`)
   let s4; // s4: PDF da semana, sessões e alertas de dor (e2e/s4-mock.mjs)
   const wods = createWodsMock({ catalog, athletes: () => athletes, links: () => links }); // wods
+  let meals; // meals (HIST-ET-023): refeições, link e bytes da foto (e2e/meals-mock.mjs)
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
     team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
@@ -100,6 +102,7 @@ export function createMockApi() {
     health?.reset();
     s4?.reset(); // s4
     wods.reset(); // wods
+    meals?.reset(); // meals (HIST-ET-023)
   };
   reset();
 
@@ -150,6 +153,8 @@ export function createMockApi() {
   weekReview = createWeekReviewMock({ send, body, exercise: (id) => catalog.find(id) }); // week-review
   health = createHealthMock({ send, apiError, body, page, exercise: (id) => catalog.find(id), athletes: () => athletes, links: () => links });
   s4 = createS4Mock({ apiError, body, page, athletes: () => athletes, links: () => links, consentList: (id) => health.consentList(id) }); // s4
+  meals = createMealsMock({ apiError, body, athletes: () => athletes, links: () => links, consentList: (id) => health.consentList(id), tenant: TENANT, // meals (HIST-ET-023)
+    userById: (id) => Object.values(USERS).find((x) => x?.id === id) ?? [...dyn.values()].find((x) => x.id === id) ?? null });
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
@@ -197,6 +202,7 @@ export function createMockApi() {
       const c = await wods.control(req, path, () => body(req));
       if (c) return send(res, c.status, c.body);
     }
+    if (path.startsWith('/__test/meals-') && (await meals.control(req, res, path))) return; // meals (HIST-ET-023)
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
 
     if (req.method === 'POST' && path === '/v1/auth/login') {
@@ -263,6 +269,7 @@ export function createMockApi() {
     }
     if (path === '/healthz' || !path.startsWith('/v1/')) return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
 
+    if (meals.handlePublic(req, res, path, url)) return; // meals (HIST-ET-023): rota 90 abre só pelo link assinado, sem sessão
     // Daqui em diante a rota exige sessão aberta.
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
     const s = token ? sessions.get(token) : undefined;
@@ -501,6 +508,7 @@ export function createMockApi() {
       const c = await wods.handle(req, url, path, u, () => body(req));
       if (c) return c.drop ? req.socket.destroy() : send(res, c.status, c.body);
     }
+    if (meals.handle(req, res, path, url, u)) return; // meals (HIST-ET-023): rotas 85 e 89
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
   });
   return server;

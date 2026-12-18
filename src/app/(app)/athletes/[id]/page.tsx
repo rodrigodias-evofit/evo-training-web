@@ -20,6 +20,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
     <div className="space-y-4">
       <p><Link href={`/athletes/${id}/sessions`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.sessions.title}</Link></p> {/* sessions (HIST-ET-018) */}
       <p><Link href={`/athletes/${id}/profile`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.profile.link}</Link></p>
+      {isCoach && <p><Link href={`/athletes/${id}/meals`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.meals.link}</Link></p>} {/* meals (HIST-ET-023) */}
       <AthleteHeader key={id} athleteId={id} isAdmin={isAdmin} consentsSection={ConsentsSection} />
       {isCoach && <WeekList key={`weeks-${id}`} athleteId={id} />}
     </div>
