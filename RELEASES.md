@@ -1,5 +1,20 @@
 # Versões
 
+## v0.6.0 | 18/12/2026 | Sprint 5, turmas, WOD e refeições
+
+**Entrou**
+- Turmas e montagem do WOD, com publicação para a turma e o painel do PDF do WOD.
+- Resultados do WOD por turma, com Rx separado de escalado.
+- Refeições do aluno para o treinador com as autorizações (a) e (f). A foto abre pelo `/bff`; sem (f), a tela mostra o aviso.
+
+**Testes:** 733 testes e 172 no navegador. Também passou o teste real do sprint 5, com API, banco, serviço de PDF, web e aplicativo reais: turma e WOD com PDF, resultado e quadro, refeição com foto cifrada e sem EXIF, acesso do treinador com e sem autorização e revogação.
+
+**Sem teste ou com limite conhecido**
+- Leitor de tela.
+- A imagem Docker não foi construída.
+
+**Como voltar:** Coloque a imagem da v0.5.0. Não há banco neste repositório.
+
 ## v0.5.0 | 17/12/2026 | Sprint 4, PDF da semana e treino sem internet
 
 **Entrou**
