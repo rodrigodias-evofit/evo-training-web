@@ -20,6 +20,23 @@ const TERMS = [
   { docKind: 'terms', version: 1, bodyPt: 'Termos de uso de exemplo, versão 1.', publishedAt: '2026-12-01T12:00:00.000Z' },
   { docKind: 'privacy', version: 1, bodyPt: 'Aviso de privacidade de exemplo, versão 1.', publishedAt: '2026-12-01T12:00:00.000Z' },
 ];
+/** Rota 103: aviso de privacidade público (NoticeDto). Contato fictício do encarregado. */
+const PRIVACY_NOTICE = {
+  version: '2026-12-01', updatedAt: '2026-12-01',
+  contact: { name: 'Encarregada Exemplo', email: 'privacidade@exemplo.test' },
+  sections: [
+    { title: 'Quem trata os seus dados', body: 'A equipe que convidou você trata os dados de treino.' },
+    { title: 'Seus direitos', body: 'Você pode pedir uma cópia dos dados e a exclusão da conta.' },
+  ],
+  consents: [
+    { kind: 'health', label: 'Saúde', description: 'Dor e lesão no treino.' },
+    { kind: 'health_diary', label: 'Diário de saúde', description: 'Sono e cansaço.' },
+    { kind: 'meal_ai', label: 'Análise de refeição', description: 'Foto da refeição analisada por IA.' },
+    { kind: 'album', label: 'Álbum', description: 'Fotos de evolução.' },
+    { kind: 'album_coach', label: 'Álbum com o treinador', description: 'O treinador vê o álbum.' },
+    { kind: 'bodyfat', label: 'Gordura corporal', description: 'Estimativa de gordura.' },
+  ],
+};
 const USERS = {
   'aluno@exemplo.test': { id: '0190a000-0000-7000-8000-0000000000a1', name: 'Aluno Exemplo', roles: { admin: false, coach: true, athlete: false }, pending: false, others: 2 },
   'termos@exemplo.test': { id: '0190a000-0000-7000-8000-0000000000a2', name: 'Pessoa Exemplo', roles: { admin: false, coach: true, athlete: false }, pending: true, others: 0 },
@@ -287,6 +304,10 @@ export function createMockApi() {
     if (path === '/healthz' || !path.startsWith('/v1/')) return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
 
     if (meals.handlePublic(req, res, path, url)) return; // meals (HIST-ET-023): rota 90 abre só pelo link assinado, sem sessão
+    if (req.method === 'GET' && path === '/v1/privacy/notice') { // rota 103: pública, sem Authorization
+      if (outage) return send(res, 500, apiError('INTERNAL', 'Erro interno.'));
+      return send(res, 200, PRIVACY_NOTICE, { 'cache-control': 'public, max-age=300' });
+    }
     // Daqui em diante a rota exige sessão aberta.
     const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
     const s = token ? sessions.get(token) : undefined;

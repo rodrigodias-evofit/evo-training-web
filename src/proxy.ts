@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { sessionCookieName } from '@/lib/session-cookie';
 
-const PUBLIC = [/^\/login(\/|$)/, /^\/invite(\/|$)/, /^\/reset(\/|$)/, /^\/_next\//, /^\/favicon/, /^\/bff\//]; // `/login-x` NÃO é público; /bff/ responde 401 por conta própria
+const PUBLIC = [/^\/privacy\/notice\/?$/, /^\/login(\/|$)/, /^\/invite(\/|$)/, /^\/reset(\/|$)/, /^\/_next\//, /^\/favicon/, /^\/bff\//]; // `/login-x` NÃO é público; /bff/ responde 401 por conta própria
 
 export function buildCsp(nonce: string, dev = process.env.NODE_ENV !== 'production') {
   return [
@@ -8,6 +9,7 @@ export function buildCsp(nonce: string, dev = process.env.NODE_ENV !== 'producti
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
     `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' data: blob:",
+    "object-src 'none'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -40,7 +42,7 @@ export function proxy(req: NextRequest) {
     res = NextResponse.redirect(url, 307);
     res.headers.set('Referrer-Policy', 'no-referrer');
     res.headers.set('Cache-Control', 'no-store');
-  } else if (!PUBLIC.some((p) => p.test(pathname)) && !req.cookies.get('evo_session')) {
+  } else if (!PUBLIC.some((p) => p.test(pathname)) && !req.cookies.get(sessionCookieName())) {
     const url = req.nextUrl.clone();
     url.pathname = '/login';
     res = NextResponse.redirect(url);

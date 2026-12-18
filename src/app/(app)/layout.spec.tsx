@@ -26,13 +26,13 @@ describe('layout (app)', () => {
   it('treinador vê Alunos, Segurança, Catálogo, Turmas e WOD; aluno só Segurança; tem botão Sair', async () => {
     server.use(http.get(`${API}/v1/me`, () => me(roles({ coach: true }))));
     const a = await show();
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alunos', 'Segurança', 'Catálogo', 'Alertas de dor', 'Turmas', 'WOD']);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alunos', 'Segurança', 'Catálogo', 'Alertas de dor', 'Turmas', 'WOD', 'Aviso de privacidade']);
     expect(screen.getByRole('link', { name: 'Alunos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
     a.unmount();
     server.use(http.get(`${API}/v1/me`, () => me(roles({ athlete: true }))));
     await show();
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Segurança']);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Segurança', 'Aviso de privacidade']); // o aviso fica no menu de todos os papéis
   });
   it('termo pendente fora de /privacy/terms redireciona para os termos', async () => {
     server.use(http.get(`${API}/v1/me`, () => me(roles({ coach: true }), [{ docKind: 'terms', version: 1 }])));
@@ -67,7 +67,7 @@ describe('layout (app)', () => {
   it('administrador vê o item Equipe; treinador não', async () => {
     server.use(http.get(`${API}/v1/me`, () => me(roles({ admin: true }))));
     const a = await show();
-    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alunos', 'Segurança', 'Equipe', 'Auditoria', 'Catálogo', 'Alertas de dor', 'Turmas']);
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['Alunos', 'Segurança', 'Equipe', 'Auditoria', 'Catálogo', 'Turmas', 'Aviso de privacidade']);
     a.unmount();
     server.use(http.get(`${API}/v1/me`, () => me(roles({ coach: true }))));
     await show();

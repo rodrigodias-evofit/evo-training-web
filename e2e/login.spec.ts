@@ -3,6 +3,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 const EMAIL = 'aluno@exemplo.test';
 const MOCK = 'http://127.0.0.1:4317';
 const PASSWORD = 'senha-de-teste-10';
+const SESSION = '__Host-evo_session'; // nome do cookie em produção (`next start`)
 
 const control = (request: APIRequestContext, path: string, data: object = {}) => request.post(`${MOCK}/__test/${path}`, { data });
 test.beforeEach(async ({ request }) => { await control(request, 'reset'); });
@@ -43,10 +44,12 @@ test('login correto entra no layout, cookie HttpOnly e token fora do JavaScript'
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/athletes$/);
   await expect(page.getByRole('heading', { name: 'Alunos' })).toBeVisible();
-  const cookie = (await context.cookies()).find((c) => c.name === 'evo_session');
-  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax', path: '/', secure: false });
+  // `next start` roda em produção: o cookie é __Host-evo_session, com Secure (o Chromium aceita Secure em 127.0.0.1).
+  const cookie = (await context.cookies()).find((c) => c.name === SESSION);
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Lax', path: '/', secure: true, domain: '127.0.0.1' });
   expect(cookie!.expires - Date.now() / 1000).toBeGreaterThan(2_591_000);
   expect(await page.evaluate(() => document.cookie)).not.toContain('evo_session');
+  expect((await context.cookies()).find((c) => c.name === 'evo_session')).toBeUndefined(); // o nome antigo não é gravado em produção
   expect(await page.content()).not.toContain('token-falso-de-teste');
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }))).not.toContain('token-falso');
   expect(errors).toEqual([]);
@@ -140,7 +143,7 @@ test('sair apaga o cookie e volta ao login', async ({ page, context }) => {
   await login(page);
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/login$/);
-  expect((await context.cookies()).find((c) => c.name === 'evo_session')).toBeUndefined();
+  expect((await context.cookies()).find((c) => c.name === SESSION)).toBeUndefined();
   await page.goto('/athletes');
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -150,7 +153,7 @@ test('sair apaga o cookie mesmo com a API fora do ar', async ({ page, context, r
   await control(request, 'outage', { on: true });
   await page.getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/login$/);
-  expect((await context.cookies()).find((c) => c.name === 'evo_session')).toBeUndefined();
+  expect((await context.cookies()).find((c) => c.name === SESSION)).toBeUndefined();
 });
 
 test('API fora do ar: o layout mostra o erro com "Tentar de novo" e o conteúdo não aparece', async ({ page, request }) => {
@@ -174,7 +177,7 @@ test('sessão revogada: vai ao login com a mensagem, apaga o cookie e não entra
   await page.goto('/athletes');
   await expect(page).toHaveURL(/\/login\?motivo=revogada$/);
   await expect(page.getByRole('status')).toHaveText('Sua sessão foi encerrada. Entre de novo.');
-  expect((await context.cookies()).find((c) => c.name === 'evo_session')).toBeUndefined();
+  expect((await context.cookies()).find((c) => c.name === SESSION)).toBeUndefined();
   await page.goto('/privacy/security');
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -189,7 +192,7 @@ test('sessão revogada com a tela de aparelhos aberta leva ao login', async ({ p
 });
 
 test('cookie antigo não impede de abrir o login (sem laço)', async ({ page, context }) => {
-  await context.addCookies([{ name: 'evo_session', value: 'velho', url: 'http://127.0.0.1:4311' }]);
+  await context.addCookies([{ name: SESSION, value: 'velho', domain: '127.0.0.1', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
   const res = await page.goto('/login');
   expect(res!.status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible();

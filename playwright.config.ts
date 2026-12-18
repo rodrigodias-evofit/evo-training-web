@@ -16,7 +16,7 @@ export default defineConfig({
       command: 'yarn start',
       url: `${WEB}/login`,
       reuseExistingServer: false,
-      env: { API_BASE_URL: 'http://127.0.0.1:4317', COOKIE_SECURE: 'false' },
+      env: { API_BASE_URL: 'http://127.0.0.1:4317' }, // produção: cookie __Host-evo_session com Secure (o Chromium aceita em 127.0.0.1)
     },
   ],
 });

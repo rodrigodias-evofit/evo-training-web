@@ -11,6 +11,7 @@ export const messages = {
     locked: (s: number) => `Tente de novo em ${minutes(s)}.`,
     revoked: 'Sua sessão foi encerrada. Entre de novo.',
     expired: 'Sua sessão expirou. Entre de novo.',
+    privacyNotice: 'Aviso de privacidade',
   },
   athletes: {
     title: 'Alunos', search: 'Buscar por nome', filterStatus: 'Estado', filters: 'Filtros', list: 'Lista de alunos',
@@ -30,6 +31,7 @@ export const messages = {
   nav: {
     main: 'Navegação principal', skip: 'Pular para o conteúdo', athletes: 'Alunos', audit: 'Auditoria', security: 'Segurança', team: 'Equipe',
     catalog: 'Catálogo', // catalog
+    privacyNotice: 'Aviso de privacidade', // aviso público (rota 103)
     logout: 'Sair', signedInAs: 'Conta',
   },
   terms: {
@@ -715,5 +717,15 @@ export const messages = {
     cols: { kind: 'Tipo', calls: 'Pedidos', succeeded: 'Concluídos', failed: 'Falharam', cost: 'Custo' },
     kind: { week: 'Semana', meal: 'Refeição', bodyfat_demo: 'Gordura corporal' } as Record<string, string>,
     total: 'Total',
+  },
+  privacyNotice: { // aviso público (rota 103), sem login
+    title: 'Aviso de privacidade',
+    version: (v: string, date: string) => `Versão ${v}, de ${date}.`,
+    contactTitle: 'Encarregado pelo tratamento de dados',
+    contactIntro: 'Fale com o encarregado para tirar dúvidas ou pedir os seus direitos sobre os dados pessoais.',
+    consentsTitle: 'Autorizações que o aluno pode dar ou retirar',
+    unavailable: 'Não foi possível carregar o aviso de privacidade. Tente de novo em instantes.',
+    retry: 'Tentar de novo',
+    home: 'Ir para o início',
   },
 } as const;

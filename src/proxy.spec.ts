@@ -1,9 +1,11 @@
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCsp, proxy } from './proxy';
 
 const call = (path: string, cookie?: string) =>
   proxy(new NextRequest(`http://localhost:4311${path}`, { headers: cookie ? { cookie } : {} }));
+
+afterEach(() => { vi.unstubAllEnvs(); });
 
 describe('proxy (critérios 2 e 4b)', () => {
   it('/athletes sem cookie redireciona para /login', () => {
@@ -27,6 +29,11 @@ describe('proxy (critérios 2 e 4b)', () => {
     const res = call('/athletes', 'evo_session=x');
     expect(res.headers.get('location')).toBeNull();
     expect(res.headers.get('x-middleware-next')).toBe('1');
+  });
+  it('em produção vale só o __Host-evo_session; o nome antigo leva ao login', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(call('/athletes', '__Host-evo_session=x').headers.get('location')).toBeNull();
+    expect(new URL(call('/athletes', 'evo_session=x').headers.get('location')!).pathname).toBe('/login');
   });
   it('x-evo-path leva o caminho real, mesmo que o cliente mande outro', () => {
     const res = proxy(new NextRequest('http://localhost:4311/athletes', { headers: { cookie: 'evo_session=x', 'x-evo-path': '/privacy/terms' } }));
@@ -54,6 +61,14 @@ describe('proxy (critérios 2 e 4b)', () => {
     const reset = new URL(call('/reset?token=segredo.abc%2B').headers.get('location')!);
     expect([reset.pathname, reset.search, reset.hash]).toEqual(['/reset', '', '#segredo.abc%2B']);
     for (const p of ['/reset', '/reset?outro=1', '/invite', '/invite/']) expect(call(p).headers.get('location'), p).toBeNull();
+  });
+  it('/privacy/notice é público (aviso de privacidade, LGPD); /privacy/terms, /privacy/security e /privacy/notice-x pedem login', () => {
+    for (const p of ['/privacy/notice', '/privacy/notice/']) {
+      const res = call(p);
+      expect(res.headers.get('location'), p).toBeNull();
+      expect(res.headers.get('x-middleware-next')).toBe('1');
+    }
+    for (const p of ['/privacy/terms', '/privacy/security', '/privacy/notice-x', '/privacy/notice/x']) expect(new URL(call(p).headers.get('location')!).pathname, p).toBe('/login');
   });
   it('/bff/ não redireciona sem cookie (o BFF responde 401 sozinho)', () => {
     const res = call('/bff/athletes');

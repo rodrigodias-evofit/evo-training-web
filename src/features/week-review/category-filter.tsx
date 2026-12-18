@@ -1,3 +1,4 @@
+'use client';
 import { messages } from '@/lib/messages.pt-BR';
 import { SYMBOL, CATEGORIES, type Category, type DiffResponse } from './types';
 

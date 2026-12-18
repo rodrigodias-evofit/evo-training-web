@@ -13,7 +13,7 @@ beforeEach(() => jar.delete.mockReset());
 describe('/login/expired', () => {
   it('apaga o cookie e leva ao /login com o motivo (revogada)', async () => {
     const res = await call('?motivo=revogada', 'same-origin');
-    expect(jar.delete).toHaveBeenCalledWith('evo_session');
+    expect(jar.delete).toHaveBeenCalledWith(expect.objectContaining({ name: 'evo_session', path: '/' }));
     expect(new URL(res.headers.get('location')!).pathname + new URL(res.headers.get('location')!).search).toBe('/login?motivo=revogada');
   });
   it('motivo desconhecido vira "expirada"; o destino é sempre /login (sem laço)', async () => {
@@ -35,7 +35,7 @@ describe('/login/expired', () => {
     for (const site of ['same-origin', 'none']) {
       jar.delete.mockReset();
       await call('?motivo=expirada', site);
-      expect(jar.delete).toHaveBeenCalledWith('evo_session');
+      expect(jar.delete).toHaveBeenCalledWith(expect.objectContaining({ name: 'evo_session', path: '/' }));
     }
   });
 });

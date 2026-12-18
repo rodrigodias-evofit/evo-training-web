@@ -45,7 +45,7 @@ test.describe('convite: o código sai do endereço', () => {
     await expect(page.getByText('n***@exemplo.test')).toBeVisible();
     await acceptForm(page);
     await expect(page).toHaveURL(/\/athletes$/);
-    expect((await context.cookies()).find((c) => c.name === 'evo_session')).toMatchObject({ httpOnly: true });
+    expect((await context.cookies()).find((c) => c.name === '__Host-evo_session')).toMatchObject({ httpOnly: true, secure: true });
     for (const r of await Promise.all(referers)) expect(r ?? '').not.toContain('convite-falso');
   });
   test('administrador convidado entra e vê o item Equipe; o aparelho tem rótulo do navegador (L-85)', async ({ page, request }) => {
