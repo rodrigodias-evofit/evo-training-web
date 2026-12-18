@@ -11,6 +11,9 @@ updates:
     open-pull-requests-limit: 3
     cooldown:
       default-days: 3
+    groups: # react e react-dom só funcionam na mesma versão: sobem juntos num pedido só
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
