@@ -24,6 +24,7 @@ jobs:
       - run: yarn tsc --noEmit
       - run: node scripts/check-boundaries.mjs --self-test && node scripts/check-boundaries.mjs
       - run: yarn contract:check
+      - run: node scripts/scan-secrets.mjs --self-test && node scripts/scan-secrets.mjs
       - run: yarn vitest run --maxWorkers=2
       - run: yarn build
       - run: yarn playwright install --with-deps chromium

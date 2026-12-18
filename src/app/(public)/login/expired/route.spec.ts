@@ -24,4 +24,18 @@ describe('/login/expired', () => {
     await call('?motivo=revogada', 'cross-site');
     expect(jar.delete).not.toHaveBeenCalled();
   });
+  it('pedido sem sec-fetch-site ou de site irmão não apaga o cookie, mas leva ao /login', async () => {
+    for (const site of [undefined, 'same-site', 'qualquer']) {
+      const res = await call('?motivo=revogada', site);
+      expect(res.headers.get('location')).toBe('http://localhost:4311/login?motivo=revogada');
+    }
+    expect(jar.delete).not.toHaveBeenCalled();
+  });
+  it('navegação do próprio site (same-origin) e da barra de endereço (none) apagam o cookie', async () => {
+    for (const site of ['same-origin', 'none']) {
+      jar.delete.mockReset();
+      await call('?motivo=expirada', site);
+      expect(jar.delete).toHaveBeenCalledWith('evo_session');
+    }
+  });
 });

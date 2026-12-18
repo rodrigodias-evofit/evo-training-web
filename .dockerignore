@@ -1,0 +1,20 @@
+# Fica fora do contexto do docker build: segredo, histórico, dependência e arquivo gerado.
+.env*
+*.pem
+*.key
+.dev
+.git
+.github
+node_modules
+.next
+out
+dist
+coverage
+test-results
+playwright-report
+e2e/out
+graphify-out
+*.tsbuildinfo
+.DS_Store
+npm-debug.log*
+yarn-error.log

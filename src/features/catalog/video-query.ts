@@ -14,9 +14,30 @@ export function normalizeVideoQuery(raw: string): string {
   return s;
 }
 
-/** A base vem da variável pública e só vale com https; sem valor ou com valor suspeito, vale o padrão (L-23). */
+/** Hosts aceitos na base da busca de vídeo. Hoje só o host do padrão (L-23). Outro host exige decisão e entra aqui. */
+export const VIDEO_SEARCH_HOSTS: ReadonlySet<string> = new Set(['www.youtube.com']);
+
+/**
+ * A base vem da variável pública. Ela só vale com https, host da lista, sem usuário, senha ou porta,
+ * e sem caractere que o navegador reescreveria (aspas, espaço, sinais de tag). Fora disso, vale o padrão (L-23).
+ */
 export function videoBaseUrl(value: string | undefined | null): string {
-  return value && /^https:\/\/[^\s]+$/.test(value) ? value : DEFAULT_VIDEO_SEARCH_BASE_URL;
+  if (!value) return DEFAULT_VIDEO_SEARCH_BASE_URL;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return DEFAULT_VIDEO_SEARCH_BASE_URL;
+  }
+  const safe =
+    url.protocol === 'https:' &&
+    VIDEO_SEARCH_HOSTS.has(url.hostname) &&
+    !url.username &&
+    !url.password &&
+    !url.port &&
+    !url.hash &&
+    url.href === value;
+  return safe ? url.href : DEFAULT_VIDEO_SEARCH_BASE_URL;
 }
 
 /** Único caminho que monta o endereço do vídeo: base fixa mais a consulta codificada. Texto digitado nunca vira endereço. */
