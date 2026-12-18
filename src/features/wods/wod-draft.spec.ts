@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { draft, META, move, ID, wod } from './test-fixtures';
-import { fromWod, newBlock, nextTrioReps, toRequest, trioFooterPreview, validateWodDraft } from './wod-draft';
+import { fromWod, moveBlock, moveMovement, newBlock, nextTrioReps, toRequest, trioFooterPreview, validateWodDraft, withFreshKeys } from './wod-draft';
 
 const formats = META.formats;
 const rules = (d: ReturnType<typeof draft>) => validateWodDraft(d, formats).map((v) => `${v.rule} ${v.path}`);
@@ -97,5 +97,33 @@ describe('toRequest e fromWod', () => {
     expect(d).toMatchObject({ format: 'amrap', params: { minutes: '12' }, timeCapMin: '20', modality: 'pair', pairSplit: 'free', cohortId: ID(9) });
     expect(toRequest(d, formats)).toMatchObject({ formatParams: { minutes: 12 }, timeCapSec: 1200, pairSplit: 'free', cohortId: ID(9) });
     expect(validateWodDraft(d, formats)).toEqual([]);
+  });
+});
+
+describe('moveMovement e moveBlock', () => {
+  const ids = (d: ReturnType<typeof draft>) => d.blocks.map((b) => b.movements.map((x) => x.exerciseId));
+  it('subir e descer trocam o movimento de lugar só dentro do bloco', () => {
+    const d = draft({}, [move(1), move(2), move(3)]);
+    expect(ids(moveMovement(d, 0, 2, -1))).toEqual([[ID(1), ID(3), ID(2)]]);
+    expect(ids(moveMovement(d, 0, 0, 1))).toEqual([[ID(2), ID(1), ID(3)]]);
+    expect(moveMovement(d, 0, 0, -1)).toBe(d); // o primeiro não sobe
+    expect(moveMovement(d, 0, 2, 1)).toBe(d); // o último não desce
+    expect(moveMovement(d, 3, 0, 1)).toBe(d); // bloco que não existe
+  });
+  it('o bloco sobe e desce com os movimentos dele; o pedido sai na ordem nova', () => {
+    const d = { ...draft(), blocks: [{ ...newBlock(), title: 'A', movements: [move(1)] }, { ...newBlock(), title: 'B', movements: [move(2), move(3)] }] };
+    const down = moveBlock(d, 0, 1);
+    expect(down.blocks.map((b) => b.title)).toEqual(['B', 'A']);
+    expect(ids(down)).toEqual([[ID(2), ID(3)], [ID(1)]]);
+    expect(toRequest(down, formats).blocks.map((b) => b.title)).toEqual(['B', 'A']);
+    expect(moveBlock(d, 0, -1)).toBe(d);
+    expect(moveBlock(d, 1, 1)).toBe(d);
+  });
+  it('withFreshKeys troca as chaves e mantém o conteúdo', () => {
+    const d = draft({}, [move(1), move(2)]);
+    const f = withFreshKeys(d);
+    expect(toRequest(f, formats)).toEqual(toRequest(d, formats));
+    expect(f.blocks[0]!.key).not.toBe(d.blocks[0]!.key);
+    expect(f.blocks[0]!.movements.map((x) => x.key)).not.toEqual(d.blocks[0]!.movements.map((x) => x.key));
   });
 });

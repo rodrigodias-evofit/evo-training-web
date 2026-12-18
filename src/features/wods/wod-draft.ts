@@ -159,3 +159,30 @@ export function violationText(rule: string, path: string, d: WodDraft, formats: 
     default: return r.GENERIC;
   }
 }
+
+/** Troca dois itens de lugar. Fora da lista, devolve a mesma lista. */
+function swap<T>(list: T[], from: number, to: number): T[] {
+  if (from < 0 || to < 0 || from >= list.length || to >= list.length || from === to) return list;
+  const out = [...list];
+  [out[from], out[to]] = [out[to]!, out[from]!];
+  return out;
+}
+
+/** Sobe (`-1`) ou desce (`+1`) um movimento dentro do bloco. No topo ou no fim do bloco, nada muda. */
+export function moveMovement(d: WodDraft, bi: number, mi: number, delta: -1 | 1): WodDraft {
+  const b = d.blocks[bi];
+  if (!b) return d;
+  const movements = swap(b.movements, mi, mi + delta);
+  return movements === b.movements ? d : { ...d, blocks: d.blocks.map((x, i) => (i === bi ? { ...x, movements } : x)) };
+}
+
+/** Sobe (`-1`) ou desce (`+1`) um bloco inteiro, com os movimentos dele. No topo ou no fim, nada muda. */
+export function moveBlock(d: WodDraft, bi: number, delta: -1 | 1): WodDraft {
+  const blocks = swap(d.blocks, bi, bi + delta);
+  return blocks === d.blocks ? d : { ...d, blocks };
+}
+
+/** Rascunho com chaves novas: um rascunho guardado no aparelho pode repetir chaves que esta página ainda vai criar. */
+export const withFreshKeys = (d: WodDraft): WodDraft => ({
+  ...d, blocks: d.blocks.map((b) => ({ ...b, key: nextKey(), movements: b.movements.map((x) => ({ ...x, key: nextKey() })) })),
+});

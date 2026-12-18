@@ -3,11 +3,19 @@ import { useEffect, useState } from 'react';
 import { apiBrowser } from '@/api/browser';
 import type { components } from '@/api/schema';
 import { useLoad } from '@/features/auth';
-import { attempt, errorText } from '@/features/shared';
+import { attempt as plainAttempt, errorText, type CallResult } from '@/features/shared';
+import { sessionFlag } from '@/features/week-review';
 import { messages } from '@/lib/messages.pt-BR';
 import type { FormatInfo, Wod, WodRequest } from './wod-draft';
 
 type Schemas = components['schemas'];
+type Raw<T> = { data?: T; error?: unknown; response: Response };
+/** Como `attempt`, mas avisa a trava de saída antes de a sessão encerrada levar ao login: o texto já está guardado no aparelho, então o navegador não precisa perguntar (L-108). */
+const attempt = <T>(call: () => Promise<Raw<T>>): Promise<CallResult<T>> => plainAttempt(async () => {
+  const r = await call();
+  if (r.response.status === 401) sessionFlag.ending = true;
+  return r;
+});
 export type Cohort = Schemas['Cohort'];
 export type WodDetail = Schemas['WodDetail'];
 export type Conversion = Schemas['ConversionSuggestion'];

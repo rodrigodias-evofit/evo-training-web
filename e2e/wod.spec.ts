@@ -155,6 +155,39 @@ test.describe('WOD: editor', () => {
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(page.getByText('WOD publicado.')).toHaveCount(0);
   });
+  test('sair com o WOD não salvo pede confirmação; "Sair" da conta apaga o texto guardado nesta aba', async ({ page }) => {
+    const KEY = `evo.wod.draft.${WOD_DRAFT}`;
+    const stored = () => page.evaluate((k) => sessionStorage.getItem(k), KEY);
+    await login(page, 'aluno@exemplo.test');
+    await page.goto(`/wods/${WOD_DRAFT}`);
+    await page.getByLabel('Título', { exact: true }).fill('Treino de segunda mudado');
+    await expect.poll(stored).toContain('Treino de segunda mudado');
+    await nav(page).getByRole('link', { name: 'Alunos' }).click();
+    await expect(page.getByRole('heading', { name: 'Sair sem salvar?' })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/wods/${WOD_DRAFT}$`));
+    await page.getByRole('button', { name: 'Continuar editando' }).click();
+    await expect(page.getByRole('heading', { name: 'Sair sem salvar?' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Sair', exact: true }).click();
+    await expect(page.getByText('Se sair da conta agora, elas são apagadas deste aparelho.')).toBeVisible();
+    await page.getByRole('button', { name: 'Sair sem salvar' }).click();
+    await page.waitForURL(/\/login/);
+    expect(await stored()).toBeNull();
+    await login(page, 'aluno@exemplo.test');
+    await page.goto(`/wods/${WOD_DRAFT}`);
+    await expect(page.getByLabel('Título', { exact: true })).toHaveValue('Treino de segunda');
+    await expect(page.getByText('Há alterações não salvas deste aparelho.')).toHaveCount(0);
+  });
+  test('erro na aba escondida: a aba Rx diz "com erro" e salvar abre a aba com o foco no campo', async ({ page }) => {
+    await login(page, 'aluno@exemplo.test');
+    await page.goto(`/wods/${WOD_DRAFT}`);
+    await card(page).getByRole('tab', { name: 'Escalada' }).click();
+    await page.getByLabel('Modalidade').selectOption('trio'); // 10 repetições no trio: erro no campo da aba Rx, que está escondida
+    await expect(card(page).getByRole('tab', { name: 'Rx (com erro)' })).toHaveAttribute('aria-selected', 'false');
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await expect(card(page).getByLabel('Repetições')).toBeFocused();
+    await expect(card(page).getByRole('tab', { name: 'Rx (com erro)' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('No trio, as repetições precisam ser divisíveis por 3. Use 12 em vez de 10.')).toBeVisible();
+  });
 });
 
 test.describe('WOD: quadro e leitura', () => {
