@@ -51,7 +51,7 @@ export function AlbumPhotoPanel({ photoId, what }: { photoId: string; what: stri
 
   if (view.s === 'shown') {
     return (
-      <figure role="group" aria-label={m.photo.panel} className="space-y-2 rounded border border-gray-500 p-2">
+      <figure role="group" aria-label={m.photo.panel} className="space-y-2 gg-card p-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- endereço blob: local; next/image não serve aqui */}
         <img src={view.url} alt={m.photo.alt(what)} className="block h-auto max-h-[70vh] w-auto max-w-full rounded" />
         <button type="button" className={btnClass} onClick={() => setView({ s: 'idle' })}>{m.photo.close}</button>

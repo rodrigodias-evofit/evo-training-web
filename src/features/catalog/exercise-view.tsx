@@ -58,7 +58,7 @@ export function ExerciseView({ exercise, filters, onConfirmed }: { exercise: Exe
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="break-words text-2xl font-semibold">{exercise.namePt}</h1>
+        <h1 className="break-words">{exercise.namePt}</h1>
         <ScopeTags exercise={exercise} />
       </header>
       {message && <p role="status" className="text-sm font-medium">{message}</p>}
@@ -80,7 +80,7 @@ export function ExerciseView({ exercise, filters, onConfirmed }: { exercise: Exe
             </a>
           </p>
           <section aria-labelledby="substitutes-title" className="space-y-2">
-            <h2 id="substitutes-title" className="text-lg font-semibold">{m.substitutesTitle}</h2>
+            <h2 id="substitutes-title">{m.substitutesTitle}</h2>
             {mode === 'substitutes' ? (
               <SubstitutesEditor exercise={exercise} meta={data} onCancel={back}
                 onSaved={(substitutes) => { onConfirmed({ ...exercise, substitutes }); setMessage(m.substitutesSaved); setMode('view'); }} />
@@ -89,7 +89,7 @@ export function ExerciseView({ exercise, filters, onConfirmed }: { exercise: Exe
                 {exercise.substitutes.map((s) => (
                   <li key={s.missingEquipmentCode}>
                     {m.substituteLine(nameOf(data?.equipment, s.missingEquipmentCode))}:{' '}
-                    <a href={`/catalog/${s.substitute.id}${toQuery(filters)}`} className="underline focus-visible:outline-2 focus-visible:outline-offset-2">{s.substitute.namePt}</a>
+                    <a href={`/catalog/${s.substitute.id}${toQuery(filters)}`} className="inline-flex min-h-11 items-center">{s.substitute.namePt}</a>
                   </li>
                 ))}
               </ul>
@@ -102,7 +102,7 @@ export function ExerciseView({ exercise, filters, onConfirmed }: { exercise: Exe
               <a href={`/catalog/new${toQuery(filters, { copy: exercise.id })}`} className={linkBtn}>{m.copy}</a>
             </div>
           ) : mode === 'archive' ? (
-            <div role="alertdialog" aria-label={m.archive} className="space-y-3 rounded border border-gray-500 p-3">
+            <div role="alertdialog" aria-label={m.archive} className="space-y-3 gg-card p-4">
               <p>{m.archiveAsk(exercise.namePt)}</p>
               <div className="flex flex-wrap gap-3">
                 <button type="button" className={btnClass} disabled={busy} onClick={() => { void archive(); }}>{m.archiveYes}</button>

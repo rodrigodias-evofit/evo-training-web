@@ -46,11 +46,11 @@ function NewInjury({ athleteId, patterns, onSaved, onLost }: { athleteId: string
   }
 
   return (
-    <form onSubmit={(e) => { void submit(e); }} className="space-y-3" aria-label={m.newTitle} noValidate>
-      <h3 className="font-semibold">{m.newTitle}</h3>
+    <form onSubmit={(e) => { void submit(e); }} className="gg-card p-4 space-y-3" aria-label={m.newTitle} noValidate>
+      <h3>{m.newTitle}</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="injury-region" className="block text-sm font-medium">{m.regionField}</label>
+          <label htmlFor="injury-region" className="block">{m.regionField}</label>
           <select id="injury-region" required className={selectClass} value={region} disabled={busy} aria-invalid={regionError ? true : undefined} aria-describedby={regionError ? 'injury-region-err' : undefined}
             onChange={(e) => { setRegion(e.target.value); setRegionError(null); }}>
             <option value="">{m.regionChoose}</option>
@@ -59,18 +59,18 @@ function NewInjury({ athleteId, patterns, onSaved, onLost }: { athleteId: string
           {regionError && <p id="injury-region-err" role="alert" className={errorClass}>{regionError}</p>}
         </div>
         <div>
-          <label htmlFor="injury-pattern" className="block text-sm font-medium">{m.patternField} {messages.form.optional}</label>
+          <label htmlFor="injury-pattern" className="block">{m.patternField} {messages.form.optional}</label>
           <select id="injury-pattern" className={selectClass} value={pattern} disabled={busy} onChange={(e) => setPattern(e.target.value)}>
             <option value="">{m.patternNone}</option>
             {patterns.map((p) => <option key={p.code} value={p.code}>{p.namePt}</option>)}
           </select>
         </div>
       </div>
-      {region === 'other' && <p role="status" className="rounded border border-gray-500 p-3 text-sm font-medium">{m.other}</p>}
+      {region === 'other' && <p role="status" className="gg-card p-4 text-sm font-medium">{m.other}</p>}
       <div>
-        <label htmlFor="injury-note" className="block text-sm font-medium">{m.note} {messages.form.optional}</label>
+        <label htmlFor="injury-note" className="block">{m.note} {messages.form.optional}</label>
         <textarea id="injury-note" rows={3} maxLength={MAX_NOTE} value={text} disabled={busy} aria-describedby="injury-note-count" autoComplete="off" spellCheck={false}
-          className="mt-1 block w-full rounded border border-gray-500 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2" onChange={(e) => setText(e.target.value)} />
+          className="mt-1 gg-field" onChange={(e) => setText(e.target.value)} />
         <p id="injury-note-count" className="mt-1 text-sm">{m.noteCount(text.length)}</p>
       </div>
       <Field label={m.started} type="date" max={todayIso()} value={started} disabled={busy} onChange={(e) => setStarted(e.target.value)} />
@@ -158,8 +158,8 @@ function Loaded({ athleteId, patterns }: { athleteId: string; patterns: Pattern[
 export function InjuriesSection({ athleteId, allowed, patterns }: { athleteId: string; allowed: boolean; patterns: Pattern[] }) {
   return (
     <section aria-labelledby="profile-injuries" className="space-y-3">
-      <h2 id="profile-injuries" className="text-lg font-semibold">{m.title}</h2>
-      <p className="rounded border border-gray-500 p-3 text-sm font-medium">{m.warning}</p>
+      <h2 id="profile-injuries">{m.title}</h2>
+      <p className="gg-card p-4 text-sm font-medium">{m.warning}</p>
       {allowed ? <Loaded athleteId={athleteId} patterns={patterns} /> : <NoPermission />}
     </section>
   );

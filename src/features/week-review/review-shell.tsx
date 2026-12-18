@@ -98,7 +98,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
   return (
     <div className="space-y-4">
       <header className="space-y-1">
-        <h2 className="text-xl font-semibold">{m.title}</h2>
+        <h2>{m.title}</h2>
         <p className="text-sm">
           {m.weekOf(formatDate(`${version.startDate}T12:00:00Z`))} · {m.versionNo(version.versionNo)} · {m.state[version.state]} · {m.revisionNo(version.revision)}
         </p>
@@ -128,7 +128,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
         <CategoryFilter counts={diff.data?.counts ?? null} selected={filter} onChange={setFilter} />
         <Legend />
         {diff.data && (
-          <details className="rounded border border-gray-400 p-3">
+          <details className="gg-card p-4">
             <summary className="min-h-11 cursor-pointer py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2">{m.summary}</summary>
             <p className="whitespace-pre-line text-sm">{diff.data.summaryText}</p>
           </details>
@@ -146,7 +146,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
       {r.editable && missing.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {missing.map((n) => (
-            <button key={n} type="button" className="min-h-11 min-w-11 rounded border border-gray-500 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+            <button key={n} type="button" className="gg-secondary"
               onClick={() => { r.dispatch({ type: 'addDay', dayIndex: n }); setActive(n); }}>{m.addDay(n)}</button>
           ))}
         </div>

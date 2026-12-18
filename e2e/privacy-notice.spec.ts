@@ -22,7 +22,7 @@ test('sem login: o rodapé do login leva ao aviso com o nome e o e-mail do encar
 test('aluno logado acha o aviso no menu', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill('aluno-app@exemplo.test'); // usuário falso só aluno
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
   await page.goto('/privacy/security');

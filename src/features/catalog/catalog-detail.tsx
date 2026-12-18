@@ -10,7 +10,7 @@ import { toQuery, type CatalogFilters } from './filters';
 import type { ExerciseDetail } from './types';
 
 const m = messages.catalog;
-const linkClass = 'inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 
 /** Detalhe de um exercício, com os seis estados de tela. `filters` só serve para o caminho de volta à lista. */
 export function CatalogDetail({ id, filters }: { id: string; filters: CatalogFilters }) {

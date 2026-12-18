@@ -28,7 +28,7 @@ export function ExerciseSearch({ onPick, onBack, inputId }: { onPick: (e: { id: 
   const shown = q.length === 0 ? null : found;
   return (
     <div className="space-y-2">
-      <label htmlFor={id} className="block text-sm font-medium">{m.searchLabel}</label>
+      <label htmlFor={id} className="block">{m.searchLabel}</label>
       <input id={id} type="search" className={fieldClass} value={text} autoComplete="off" aria-describedby={`${id}-hint`} onChange={(e) => setText(e.target.value)} />
       <p id={`${id}-hint`} className="text-sm">{m.searchHint}</p>
       {shown?.status === 'loading' && <p role="status" className="text-sm">{messages.state.loading}</p>}
@@ -38,12 +38,12 @@ export function ExerciseSearch({ onPick, onBack, inputId }: { onPick: (e: { id: 
           {shown.items.map((x) => (
             <li key={x.id}>
               <button type="button" aria-label={m.pick(x.namePt)} onClick={() => onPick({ id: x.id, name: x.namePt })}
-                className="min-h-11 w-full rounded border border-gray-500 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2">{x.namePt}</button>
+                className="gg-secondary w-full justify-start text-left">{x.namePt}</button>
             </li>
           ))}
         </ul>
       ))}
-      {onBack && <button type="button" onClick={onBack} className="min-h-11 rounded border border-gray-500 px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2">{m.searchCancel}</button>}
+      {onBack && <button type="button" onClick={onBack} className="gg-secondary">{m.searchCancel}</button>}
     </div>
   );
 }

@@ -47,22 +47,22 @@ export function CoachSelect({ athleteId, current, onChanged }: { athleteId: stri
   if (coaches.state.status === 'error') {
     return (
       <div className="space-y-2">
-        <p role="alert" className="text-sm font-medium text-red-800">{m.coachesError}</p>
+        <p role="alert" className="text-sm gg-error">{m.coachesError}</p>
         <button type="button" className={btnClass} onClick={coaches.reload}>{messages.state.retry}</button>
       </div>
     );
   }
   return (
-    <form onSubmit={(e) => { void save(e); }} className="max-w-md space-y-3">
+    <form onSubmit={(e) => { void save(e); }} className="gg-card p-4 max-w-md space-y-3">
       <div>
-        <label htmlFor="coach-select" className="block text-sm font-medium">{m.coachField}</label>
+        <label htmlFor="coach-select" className="block">{m.coachField}</label>
         <select id="coach-select" className={selectClass} value={value} disabled={busy} onChange={(e) => setPicked(e.target.value)}>
           <option value="" disabled>{list.length === 0 ? m.coachesEmpty : m.coachChoose}</option>
           {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
       <button type="submit" className={primaryClass} disabled={busy || !value || value === current?.id}>{busy ? m.saving : m.coachSave}</button>
-      {note && <p role={note.kind === 'ok' ? 'status' : 'alert'} className={note.kind === 'ok' ? 'text-sm' : 'text-sm font-medium text-red-800'}>{note.text}</p>}
+      {note && <p role={note.kind === 'ok' ? 'status' : 'alert'} className={note.kind === 'ok' ? 'text-sm' : 'text-sm gg-error'}>{note.text}</p>}
     </form>
   );
 }

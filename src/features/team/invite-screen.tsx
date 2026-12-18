@@ -26,11 +26,11 @@ function AthleteCode({ info, token }: { info: InviteInfo; token: string }) {
   return (
     <section aria-labelledby="athlete-title" className="space-y-4">
       <p className="text-sm">{m.invite.joining(info.teamName)}</p>
-      <h2 id="athlete-title" className="text-lg font-semibold">{m.invite.athleteTitle}</h2>
+      <h2 id="athlete-title">{m.invite.athleteTitle}</h2>
       <p className="text-sm">{m.invite.athleteHelp}</p>
       <div>
         <p id="invite-code-label" className="text-sm font-medium">{m.invite.code}</p>
-        <p aria-labelledby="invite-code-label" tabIndex={0} className="mt-1 select-all break-all rounded border border-gray-500 p-3 font-mono text-sm focus-visible:outline-2">{token}</p>
+        <p aria-labelledby="invite-code-label" tabIndex={0} className="mt-1 select-all break-all gg-card p-4 font-mono text-sm focus-visible:outline-2">{token}</p>
       </div>
       <button type="button" className={btnClass} onClick={() => { void copy(); }}>{m.form.copy}</button>
       {note && <p role="status" className="text-sm">{note}</p>}
@@ -93,12 +93,12 @@ function AcceptForm({ info, token, accept }: { info: InviteInfo; token: string; 
       <Field id="invite-password" label={m.form.password} name="password" type="password" autoComplete="new-password" required maxLength={128} value={password} error={errors.password} onChange={(e) => setPassword(e.target.value)} hint={m.form.passwordShort} />
       <Field id="invite-confirm" label={m.form.confirmPassword} name="confirm" type="password" autoComplete="new-password" required maxLength={128} value={confirm} error={errors.confirm} onChange={(e) => setConfirm(e.target.value)} />
       <fieldset id="invite-docs" tabIndex={-1} aria-describedby={errors.docs ? 'invite-docs-err' : undefined} className="space-y-4">
-        <legend className="text-sm font-medium">{m.invite.docsTitle}</legend>
+        <legend>{m.invite.docsTitle}</legend>
         {info.documents.map((d) => (
           <div key={docKey(d)} className="space-y-2">
-            <h2 className="text-base font-semibold">{m.terms.kind[d.docKind]} <span className="text-sm font-normal">({m.terms.version(d.version)})</span></h2>
-            <div tabIndex={0} role="region" aria-label={m.terms.kind[d.docKind]} className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded border border-gray-300 p-3 text-sm focus-visible:outline-2">{d.bodyPt}</div>
-            <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+            <h2 className="text-base">{m.terms.kind[d.docKind]} <span className="text-sm font-normal">({m.terms.version(d.version)})</span></h2>
+            <div tabIndex={0} role="region" aria-label={m.terms.kind[d.docKind]} className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words gg-card p-4 text-sm focus-visible:outline-2">{d.bodyPt}</div>
+            <label className="flex min-h-11 items-center gap-3">
               <input type="checkbox" className="size-6" checked={checked[docKey(d)] ?? false} onChange={(e) => setChecked((c) => ({ ...c, [docKey(d)]: e.target.checked }))} />
               {m.terms.accept}<span className="sr-only"> {m.terms.kind[d.docKind]}</span>
             </label>
@@ -143,10 +143,10 @@ export function InviteScreen({ inspect, accept }: InviteActions) {
   const retry = token ? () => { void load(token); } : undefined;
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold">{m.invite.title}</h1>
+      <h1 className="mb-6">{m.invite.title}</h1>
       {view.s === 'loading' && <StateLoading />}
       {view.s === 'none' && <p role="status" className="text-sm">{m.invite.none}</p>}
-      {view.s === 'invalid' && <p role="alert" className="text-sm font-medium text-red-800">{m.invite.invalid}</p>}
+      {view.s === 'invalid' && <p role="alert" className="text-sm gg-error">{m.invite.invalid}</p>}
       {view.s === 'error' && <StateError onRetry={retry} />}
       {view.s === 'limited' && <StateError description={m.errors.limited} onRetry={retry} />}
       {view.s === 'offline' && <StateOffline />}

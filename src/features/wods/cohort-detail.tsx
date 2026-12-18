@@ -9,7 +9,7 @@ import { cohortErrorText, isUuid, loadCohortRaw, paths, type Cohort } from './ap
 import { AthletePicker } from './athlete-picker';
 
 const m = messages.cohorts;
-const linkClass = 'inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 function Rename({ cohort, onSaved }: { cohort: Cohort; onSaved: (c: Cohort) => void }) {
   const [name, setName] = useState(cohort.name);
   const [busy, setBusy] = useState(false);
@@ -26,7 +26,7 @@ function Rename({ cohort, onSaved }: { cohort: Cohort; onSaved: (c: Cohort) => v
     if (r.ok) { onSaved(r.data); setName(r.data.name); setNote(m.nameSaved); } else setError(cohortErrorText(r));
   }
   return (
-    <form onSubmit={(e) => { void submit(e); }} noValidate className="max-w-md space-y-3">
+    <form onSubmit={(e) => { void submit(e); }} noValidate className="gg-card p-4 max-w-md space-y-3">
       <Field label={m.rename} value={name} maxLength={80} autoComplete="off" error={error} onChange={(e) => { setName(e.target.value); setError(null); setNote(null); }} />
       <button type="submit" className={btnClass} disabled={busy}>{busy ? messages.form.saving : m.saveName}</button>
       {note && <p role="status" className="text-sm font-medium">{note}</p>}
@@ -69,7 +69,7 @@ function Archive({ cohort }: { cohort: Cohort }) {
   }
   if (!ask) return <button type="button" className={btnClass} onClick={() => setAsk(true)}>{m.archive}</button>;
   return (
-    <div role="alertdialog" aria-label={m.archive} className="space-y-3 rounded border border-gray-500 p-3">
+    <div role="alertdialog" aria-label={m.archive} className="space-y-3 gg-card p-4">
       <p>{m.archiveAsk(cohort.name)}</p>
       {error && <p role="alert" className={errorClass}>{error}</p>}
       <div className="flex flex-wrap gap-3">
@@ -86,10 +86,10 @@ function Body({ cohort, canEdit, onChange }: { cohort: Cohort; canEdit: boolean;
   return (
     <div className="space-y-6">
       <p><a href={paths.cohorts} className={linkClass}>{m.back}</a></p>
-      <h1 className="break-words text-2xl font-semibold">{cohort.name}{cohort.archivedAt && <span className="ml-2 text-base font-normal">({m.archivedTag})</span>}</h1>
+      <h1 className="break-words">{cohort.name}{cohort.archivedAt && <span className="ml-2 text-base font-normal">({m.archivedTag})</span>}</h1>
       <p>{m.countLine(cohort.memberCount)}</p>
       <section aria-labelledby="cohort-members" className="space-y-2">
-        <h2 id="cohort-members" className="text-lg font-semibold">{m.visibleMembers}</h2>
+        <h2 id="cohort-members">{m.visibleMembers}</h2>
         {cohort.members.length === 0 ? <p>{m.noVisibleMembers}</p> : <ul className="space-y-1">{cohort.members.map((x) => <li key={x.athleteId} className="break-words">{x.name}</li>)}</ul>}
         {others > 0 && <p role="note" className="font-medium">{m.othersLine(others)}</p>}
       </section>
@@ -97,7 +97,7 @@ function Body({ cohort, canEdit, onChange }: { cohort: Cohort; canEdit: boolean;
         <>
           <Rename cohort={cohort} onSaved={onChange} />
           <section aria-labelledby="cohort-edit-members" className="space-y-2">
-            <h2 id="cohort-edit-members" className="text-lg font-semibold">{m.editMembers}</h2>
+            <h2 id="cohort-edit-members">{m.editMembers}</h2>
             <Members cohort={cohort} onSaved={onChange} />
           </section>
           <Archive cohort={cohort} />

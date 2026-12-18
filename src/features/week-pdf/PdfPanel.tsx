@@ -67,8 +67,8 @@ export function PdfPanel({ versionId, ownNewVersion = true }: { versionId: strin
   const { state, slow, reload, slowWait } = usePdfMeta(versionId);
   const view: Loaded<PdfMeta> = state.status === 'ready' ? state : state.status === 'notFound' ? { status: 'error' } : state.status === 'loading' ? { status: 'loading' } : { status: state.status };
   return (
-    <section aria-labelledby="week-pdf-title" className="space-y-3 rounded border border-gray-300 p-4">
-      <h2 id="week-pdf-title" className="text-lg font-semibold">{m.title}</h2>
+    <section aria-labelledby="week-pdf-title" className="space-y-3 gg-card p-4">
+      <h2 id="week-pdf-title">{m.title}</h2>
       <LoadView state={view} slow={slow} reload={() => { void reload(); }}>
         {(meta) => <Body versionId={versionId} meta={meta} slowWait={slowWait} reload={reload} ownNewVersion={ownNewVersion} />}
       </LoadView>

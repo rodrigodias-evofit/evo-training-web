@@ -11,11 +11,11 @@ const TABS = [
 export function TeamTabs({ current }: { current: string }) {
   return (
     <nav aria-label={messages.team.title} className="mb-6">
-      <ul className="flex flex-col gap-1 sm:flex-row sm:gap-3">
+      <ul className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <li key={t.href}>
             <a href={t.href} aria-current={current === t.href ? 'page' : undefined}
-              className="inline-flex min-h-11 min-w-11 items-center rounded px-3 py-2 aria-[current=page]:font-semibold aria-[current=page]:underline focus-visible:outline-2 focus-visible:outline-offset-2">
+              className="gg-filter">
               {t.label}
             </a>
           </li>

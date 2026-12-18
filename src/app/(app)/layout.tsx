@@ -1,3 +1,5 @@
+import { Activity, BookOpen, ClipboardList, History, LockKeyhole, ShieldCheck, UserRoundCog, UsersRound, Users, type LucideIcon } from 'lucide-react';
+import { Brand } from '@/components/brand';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -7,6 +9,11 @@ import { AccentSync } from '@/features/team';
 import { itemsFor } from '@/lib/nav';
 import { messages } from '@/lib/messages.pt-BR';
 import { accentCss } from '@/lib/theme';
+
+const navIcons: Record<string, LucideIcon> = {
+  '/athletes': UsersRound, '/privacy/security': LockKeyhole, '/team': UserRoundCog, '/audit': History,
+  '/catalog': BookOpen, '/pain-alerts': Activity, '/cohorts': Users, '/wods': ClipboardList, '/privacy/notice': ShieldCheck,
+};
 
 const TERMS_PATH = '/privacy/terms';
 
@@ -34,27 +41,36 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const items = pending ? [] : itemsFor(me.roles);
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-4">
+    <div className="gg-shell">
       {/* L-75: a CSP bloqueia o atributo style. A cor entra por <style nonce>, só se for #RRGGBB (senão vale o padrão). */}
       {!internal && <style nonce={nonce}>{accentCss(me.team.accentHex)}</style>}
       <AccentSync hex={me.team.accentHex} />
-      <header className="flex flex-col gap-3 border-b border-gray-300 pb-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <span className="text-lg font-semibold">{me.team.name}</span>
-        <nav aria-label={messages.nav.main} className="sm:flex-1">
-          <ul className="flex flex-col gap-1 sm:flex-row sm:gap-3">
-            {items.map((i) => (
-              <li key={i.href}>
-                <a href={i.href} aria-current={path === i.href || path.startsWith(`${i.href}/`) ? 'page' : undefined}
-                  className="inline-flex min-h-11 min-w-11 items-center rounded px-3 py-2 aria-[current=page]:font-semibold aria-[current=page]:underline focus-visible:outline-2 focus-visible:outline-offset-2">
-                  {i.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <header className="gg-sidebar">
+        <div className="min-w-0">
+          <Brand />
+          <div className="gg-team">{me.team.name}</div>
+        </div>
+        {items.length > 0 && (
+          <nav aria-label={messages.nav.main}>
+            <ul>
+              {items.map((item) => {
+                const Icon = navIcons[item.href];
+                const active = path === item.href || path.startsWith(`${item.href}/`);
+                return (
+                  <li key={item.href}>
+                    <a href={item.href} aria-current={active ? 'page' : undefined}>
+                      {Icon && <Icon size={20} aria-hidden />}
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
         <LogoutButton />
       </header>
-      <main id="conteudo" className="py-6">{children}</main>
+      <main id="conteudo" className="min-w-0">{children}</main>
     </div>
   );
 }

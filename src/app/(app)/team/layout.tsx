@@ -18,7 +18,7 @@ export default async function TeamLayout({ children }: { children: ReactNode }) 
   if (!admin) return path.replace(/\/$/, '') === '/team/ai' ? <AiUsageForbidden /> : <StateForbidden />; // HIST-ET-028: texto próprio da tela de IA
   return (
     <>
-      <h1 className="mb-3 text-2xl font-semibold">{messages.team.title}</h1>
+      <h1 className="mb-3">{messages.team.title}</h1>
       <TeamTabs current={path.replace(/\/$/, '')} />
       {children}
     </>

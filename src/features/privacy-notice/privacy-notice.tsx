@@ -4,7 +4,7 @@ import { messages } from '@/lib/messages.pt-BR';
 
 export type Notice = components['schemas']['NoticeDto'];
 const m = messages.privacyNotice;
-const link = 'inline-flex min-h-11 min-w-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const link = 'inline-flex min-h-11 min-w-11 items-center';
 
 /** `AAAA-MM-DD` vira `DD/MM/AAAA` sem passar por fuso (a data do contrato não tem hora). */
 export const formatNoticeDate = (day: string): string => {
@@ -30,23 +30,23 @@ export function PrivacyNotice({ notice }: { notice: Notice }) {
   return (
     <article className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
+        <h1>{m.title}</h1>
         <p className="mt-1 text-sm">{m.version(notice.version, formatNoticeDate(notice.updatedAt))}</p>
       </header>
-      <section aria-labelledby="aviso-encarregado" className="rounded border border-gray-300 p-4">
-        <h2 id="aviso-encarregado" className="text-lg font-semibold">{m.contactTitle}</h2>
+      <section aria-labelledby="aviso-encarregado" className="gg-card p-4">
+        <h2 id="aviso-encarregado">{m.contactTitle}</h2>
         <p className="mt-1 text-sm">{m.contactIntro}</p>
         <p className="mt-2 font-medium">{notice.contact.name}</p>
         <p><a href={`mailto:${notice.contact.email}`} className={link}>{notice.contact.email}</a></p>
       </section>
       {notice.sections.map((s, i) => (
         <section key={i} aria-labelledby={`aviso-secao-${i}`}>
-          <h2 id={`aviso-secao-${i}`} className="text-lg font-semibold">{s.title}</h2>
+          <h2 id={`aviso-secao-${i}`}>{s.title}</h2>
           <p className="mt-1 whitespace-pre-line">{s.body}</p>
         </section>
       ))}
       <section aria-labelledby="aviso-autorizacoes">
-        <h2 id="aviso-autorizacoes" className="text-lg font-semibold">{m.consentsTitle}</h2>
+        <h2 id="aviso-autorizacoes">{m.consentsTitle}</h2>
         <dl className="mt-2 space-y-2">
           {notice.consents.map((c) => (
             <div key={c.kind}>
@@ -63,8 +63,8 @@ export function PrivacyNotice({ notice }: { notice: Notice }) {
 /** API fora do ar: avisa e oferece recarregar a página (link simples, sem JavaScript). */
 export function NoticeUnavailable() {
   return (
-    <div role="alert" className="mx-auto max-w-md p-6 text-center">
-      <h1 className="text-2xl font-semibold">{m.title}</h1>
+    <div role="alert" className="gg-card mx-auto max-w-md p-6 text-center">
+      <h1>{m.title}</h1>
       <p className="mt-2 text-sm">{m.unavailable}</p>
       <p className="mt-4"><a href="/privacy/notice" className={link}>{m.retry}</a></p>
     </div>

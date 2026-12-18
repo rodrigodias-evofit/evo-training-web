@@ -1,4 +1,5 @@
 'use client';
+import { LogOut } from 'lucide-react';
 import { clearLocalDrafts } from '@/lib/local-drafts';
 import { messages } from '@/lib/messages.pt-BR';
 import { logoutAction } from './logout-action';
@@ -7,8 +8,8 @@ import { logoutAction } from './logout-action';
 export function LogoutButton() {
   return (
     <form action={logoutAction} data-leaves="logout" onSubmit={clearLocalDrafts}>
-      <button type="submit" className="min-h-11 min-w-11 rounded border border-gray-500 px-4 py-2 focus-visible:outline-2 focus-visible:outline-offset-2">
-        {messages.nav.logout}
+      <button type="submit" className="gg-secondary w-full">
+        <LogOut size={18} aria-hidden />{messages.nav.logout}
       </button>
     </form>
   );

@@ -77,7 +77,7 @@ export function AuditCsvButton({ filters }: { filters: Filters }) {
       </button>
       {!query && <p id="audit-csv-help" className="text-sm">{m.needDates}</p>}
       {status.s === 'done' && <p role="status" className="text-sm">{m.done}</p>}
-      {status.s === 'error' && <p role="alert" className="text-sm font-medium text-red-800">{status.text}</p>}
+      {status.s === 'error' && <p role="alert" className="text-sm gg-error">{status.text}</p>}
     </div>
   );
 }

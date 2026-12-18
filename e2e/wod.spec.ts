@@ -12,7 +12,7 @@ test.beforeEach(async ({ request }) => { await control(request, 'reset'); });
 async function login(page: Page, email: string) {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/\/athletes$/);
 }
@@ -272,7 +272,7 @@ test.describe('estados de tela', () => {
   test('sem permissão: aluno que abre as telas recebe "Você não tem acesso a esta tela."', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('E-mail').fill('aluno-app@exemplo.test');
-    await page.getByLabel('Senha').fill(PASSWORD);
+    await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await page.waitForURL((u) => !u.pathname.startsWith('/login'));
     for (const path of ['/wods', '/cohorts', `/wods/${WOD_PUBLISHED}`]) {

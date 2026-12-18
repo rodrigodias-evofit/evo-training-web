@@ -2,7 +2,7 @@ import { messages } from '@/lib/messages.pt-BR';
 import type { Exercise } from './types';
 
 const m = messages.catalog;
-const tag = 'inline-block rounded border border-gray-500 px-2 py-0.5 text-xs font-medium';
+const tag = 'gg-chip';
 
 /** Etiquetas "Plataforma" ou "Equipe" e, se for o caso, "Arquivado". */
 export function ScopeTags({ exercise }: { exercise: Pick<Exercise, 'scope' | 'archived'> }) {

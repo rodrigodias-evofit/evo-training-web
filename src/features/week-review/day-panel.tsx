@@ -24,7 +24,7 @@ export function DayPanel({ day, meta, categories, filter, removed, readOnly, can
   const shownRemoved = filter.size === 0 || filter.has('removed') ? removed : [];
   return (
     <div role="tabpanel" id={panelId(day.dayIndex)} aria-labelledby={tabId(day.dayIndex)} className="space-y-3">
-      <h2 id={`day-heading-${day.dayIndex}`} tabIndex={-1} className="text-lg font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">
+      <h2 id={`day-heading-${day.dayIndex}`} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-offset-2">
         {m.dayHeading(day.dayIndex, day.date ? formatDate(`${day.date}T12:00:00Z`) : null)}{day.title ? ` · ${day.title}` : ''}
       </h2>
       {!readOnly && (
@@ -45,24 +45,24 @@ export function DayPanel({ day, meta, categories, filter, removed, readOnly, can
           onEdit={onEdit} onAddItem={onAddItem} onDecide={onDecide} dispatch={dispatch} />
       ))}
       {shownRemoved.length > 0 && (
-        <section aria-label={m.removedTitle} className="space-y-1 rounded border border-red-800 p-3">
-          <h3 className="font-semibold">{m.removedTitle}</h3>
+        <section aria-label={m.removedTitle} className="space-y-1 gg-danger p-3">
+          <h3>{m.removedTitle}</h3>
           <ul className="space-y-1">
             {shownRemoved.map((r, i) => <li key={`${r.exerciseName}-${i}`} className="flex flex-wrap items-center gap-2 text-sm"><CategoryBadge category="removed" /><span>{m.removedLine(r.exerciseName)}</span></li>)}
           </ul>
         </section>
       )}
       {!readOnly && (
-        <div className="flex flex-wrap items-end gap-2 border-t border-gray-300 pt-3">
+        <div className="flex flex-wrap items-end gap-2 border-t border-gg-line pt-3">
           <div>
-            <label htmlFor={`nk-${day.dayIndex}`} className="block text-sm font-medium">{m.blockKindField}</label>
+            <label htmlFor={`nk-${day.dayIndex}`} className="block">{m.blockKindField}</label>
             <select id={`nk-${day.dayIndex}`} className={selectClass} value={kind} onChange={(e) => setKind(e.target.value as BlockKind)}>
               {BLOCK_KINDS.map((k) => <option key={k} value={k}>{m.blockKind[k]}</option>)}
             </select>
           </div>
           {day.parts === 2 && (
             <div>
-              <label htmlFor={`np-${day.dayIndex}`} className="block text-sm font-medium">{m.blockPart}</label>
+              <label htmlFor={`np-${day.dayIndex}`} className="block">{m.blockPart}</label>
               <select id={`np-${day.dayIndex}`} className={selectClass} value={part} onChange={(e) => setPart(Number(e.target.value))}>
                 <option value={1}>{m.part(1)}</option><option value={2}>{m.part(2)}</option>
               </select>

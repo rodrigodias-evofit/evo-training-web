@@ -18,7 +18,7 @@ type Note = { kind: 'ok' | 'error'; text: string };
 
 const columns: Column<Row>[] = [
   { key: 'exercise', label: m.cols.exercise, cell: (r) => r.exerciseNamePt },
-  { key: 'kg', label: m.cols.kg, cell: (r) => m.kgUnit(kgText(r.oneRmKg)) },
+  { key: 'kg', label: m.cols.kg, cell: (r) => <span className="gg-load">{m.kgUnit(kgText(r.oneRmKg))}</span> },
   { key: 'date', label: m.cols.date, cell: (r) => formatDay(r.measuredOn) },
   { key: 'source', label: m.cols.source, cell: (r) => m.source[r.source] ?? r.source },
 ];
@@ -69,22 +69,22 @@ function NewMark({ athleteId, onSaved }: { athleteId: string; onSaved: () => voi
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3" aria-label={m.newTitle} noValidate>
-      <h3 className="font-semibold">{m.newTitle}</h3>
+    <form onSubmit={submit} className="gg-card p-4 space-y-3" aria-label={m.newTitle} noValidate>
+      <h3>{m.newTitle}</h3>
       <ExercisePicker picked={picked} onPick={(p) => { setPicked(p); setErrors((x) => ({ ...x, exercise: undefined })); setPending(null); }} error={errors.exercise} disabled={busy} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={m.kg} inputMode="decimal" autoComplete="off" value={kg} disabled={busy} error={errors.kg} hint={m.kgHint}
           onChange={(e) => { setKg(e.target.value); setPending(null); }} />
         <Field label={m.date} type="date" max={todayIso()} value={date} disabled={busy} error={errors.date} onChange={(e) => { setDate(e.target.value); setPending(null); }} />
         <div>
-          <label htmlFor="mark-source" className="block text-sm font-medium">{m.origin}</label>
+          <label htmlFor="mark-source" className="block">{m.origin}</label>
           <select id="mark-source" className={selectClass} value={source} disabled={busy} onChange={(e) => setSource(e.target.value as Mark['source'])}>
             {Object.entries(m.source).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
           </select>
         </div>
       </div>
       {pending && (
-        <div role="alert" className="space-y-2 rounded border border-gray-500 p-3">
+        <div role="alert" className="space-y-2 gg-card p-4">
           <p className="font-medium">{m.unusual}</p>
           <p className="text-sm">{m.unusualValues(kgText(pending.body.oneRmKg), pending.previousKg === null ? null : kgText(pending.previousKg))}</p>
           <div className="flex flex-wrap gap-2">
@@ -117,7 +117,7 @@ function Loaded({ athleteId }: { athleteId: string }) {
 export function MarksSection({ athleteId, allowed }: { athleteId: string; allowed: boolean }) {
   return (
     <section aria-labelledby="profile-marks" className="space-y-3">
-      <h2 id="profile-marks" className="text-lg font-semibold">{m.title}</h2>
+      <h2 id="profile-marks">{m.title}</h2>
       {allowed ? <Loaded athleteId={athleteId} /> : <NoPermission />}
     </section>
   );

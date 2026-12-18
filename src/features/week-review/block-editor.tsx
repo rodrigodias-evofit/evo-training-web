@@ -36,13 +36,13 @@ export function BlockEditor({ block, parts, meta, onApply, onCancel }: { block: 
     <EditorDialog title={m.blockEdit} changed={now !== initial} applyLabel={m.blockApply} onApply={apply} onClose={onCancel}>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor={`bk-${block.key}`} className="block text-sm font-medium">{m.blockKindField}</label>
+          <label htmlFor={`bk-${block.key}`} className="block">{m.blockKindField}</label>
           <select id={`bk-${block.key}`} className={selectClass} value={kind} onChange={(e) => setKind(e.target.value as BlockKind)}>
             {BLOCK_KINDS.map((k) => <option key={k} value={k}>{m.blockKind[k]}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor={`bp-${block.key}`} className="block text-sm font-medium">{m.blockPart}</label>
+          <label htmlFor={`bp-${block.key}`} className="block">{m.blockPart}</label>
           <select id={`bp-${block.key}`} className={selectClass} value={part} onChange={(e) => setPart(Number(e.target.value))}>
             {Array.from({ length: parts }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{m.part(n)}</option>)}
           </select>
@@ -50,7 +50,7 @@ export function BlockEditor({ block, parts, meta, onApply, onCancel }: { block: 
       </div>
       <Field label={m.blockTitle} value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} />
       <div>
-        <label htmlFor={`bf-${block.key}`} className="block text-sm font-medium">{m.blockFormat}</label>
+        <label htmlFor={`bf-${block.key}`} className="block">{m.blockFormat}</label>
         <select id={`bf-${block.key}`} className={selectClass} value={format} disabled={!meta} onChange={(e) => { setFormat(e.target.value as FormatCode | ''); setParams({}); }}>
           <option value="">{m.blockNoFormat}</option>
           {meta?.formats.map((f) => <option key={f.code} value={f.code}>{f.labelPt}</option>)}
@@ -62,7 +62,7 @@ export function BlockEditor({ block, parts, meta, onApply, onCancel }: { block: 
           onChange={(e) => setParams((s) => ({ ...s, [p.name]: e.target.value }))} />
       ))}
       <div>
-        <label htmlFor={`bd-${block.key}`} className="block text-sm font-medium">{m.blockDescription}</label>
+        <label htmlFor={`bd-${block.key}`} className="block">{m.blockDescription}</label>
         <textarea id={`bd-${block.key}`} rows={2} maxLength={200} className={fieldClass} value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
     </EditorDialog>

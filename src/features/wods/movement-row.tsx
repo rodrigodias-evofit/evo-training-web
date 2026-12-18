@@ -50,14 +50,14 @@ export function MovementRow({ blockNo, movementNo, value, onChange, onRemove, ca
   }
 
   return (
-    <fieldset className="min-w-0 space-y-3 rounded border border-gray-400 p-3">
-      <legend className="px-1 text-sm font-semibold">{label}</legend>
-      {errors('') && <p role="alert" className="text-sm font-medium text-red-800">{errors('')}</p>}
+    <fieldset className="min-w-0 space-y-3 gg-card p-4">
+      <legend className="px-1">{label}</legend>
+      {errors('') && <p role="alert" className="text-sm gg-error">{errors('')}</p>}
       <div role="tablist" aria-label={`${m.tabs}: ${label}`} className="flex">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" id={`${id}-tab-${t}`} aria-selected={tab === t} aria-controls={`${id}-panel-${t}`} tabIndex={tab === t ? 0 : -1}
             className={tabClass} onClick={() => setTab(t)} onKeyDown={onKey}>
-            <span className={hasError[t] ? 'font-semibold text-red-800' : undefined}>{`${t === 'rx' ? m.tabRx : m.tabScaled}${hasError[t] ? ` (${m.tabHasError})` : ''}`}</span>
+            <span className={hasError[t] ? 'font-semibold gg-error' : undefined}>{`${t === 'rx' ? m.tabRx : m.tabScaled}${hasError[t] ? ` (${m.tabHasError})` : ''}`}</span>
           </button>
         ))}
       </div>

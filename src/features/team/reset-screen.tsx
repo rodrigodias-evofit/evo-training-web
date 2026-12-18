@@ -97,14 +97,14 @@ export function ResetScreen({ request, confirm }: ResetActions) {
 
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold">{mode === 'confirm' || mode === 'done' ? m.reset.newTitle : m.reset.title}</h1>
+      <h1 className="mb-6">{mode === 'confirm' || mode === 'done' ? m.reset.newTitle : m.reset.title}</h1>
       {mode === 'init' && <p role="status" className="text-sm">{m.state.loading}</p>}
       {mode === 'request' && <RequestForm request={request} onSent={() => setMode('sent')} />}
       {mode === 'sent' && <p role="status" className="text-sm font-medium">{m.reset.sent}</p>}
       {mode === 'confirm' && token && <ConfirmForm token={token} confirm={confirm} onDone={() => { setToken(null); setMode('done'); }} onInvalid={() => { setToken(null); setMode('invalid'); }} />}
       {mode === 'invalid' && (
         <div className="space-y-4">
-          <p role="alert" className="text-sm font-medium text-red-800">{m.reset.invalid}</p>
+          <p role="alert" className="text-sm gg-error">{m.reset.invalid}</p>
           <button type="button" className={btnClass} onClick={() => setMode('request')}>{m.reset.askNew}</button>
         </div>
       )}

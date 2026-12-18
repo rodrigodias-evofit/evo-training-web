@@ -61,7 +61,7 @@ export async function loginStates(browser: Browser): Promise<Record<Who, Awaited
     const page = await ctx.newPage();
     await page.goto('/login');
     await page.getByLabel('E-mail').fill(EMAIL[who]);
-    await page.getByLabel('Senha').fill(PASSWORD);
+    await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await page.waitForURL(/\/athletes$/);
     out[who] = await ctx.storageState();

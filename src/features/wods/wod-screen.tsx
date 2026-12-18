@@ -12,7 +12,7 @@ import { WodPdfPanel } from './wod-pdf-panel';
 import { WodView } from './wod-view';
 
 const m = messages.wods;
-const linkClass = 'inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 const back = <p><a href={paths.wods} className={linkClass}>{m.back}</a></p>;
 
 /** Novo WOD: o formulário só abre depois que os formatos chegam da API. */
@@ -21,7 +21,7 @@ export function NewWod() {
   return (
     <div className="space-y-4">
       {back}
-      <h1 className="text-2xl font-semibold">{m.newTitle}</h1>
+      <h1>{m.newTitle}</h1>
       <LoadView state={meta.state} slow={meta.slow} reload={() => { void meta.reload(); }}>
         {(md: WodMeta) => (
           <WodEditor meta={md} initial={newDraft(md.formats)} wodId={null} conversions={[]} onCreated={(w) => nav.goTo(`/wods/${w.id}`)} onPublished={(w) => nav.goTo(`/wods/${w.id}`)} />
@@ -51,7 +51,7 @@ function Loaded({ id }: { id: string }) {
       return (
         <div className="space-y-4">
           {back}
-          <h1 className="break-words text-2xl font-semibold">{wod.title}</h1>
+          <h1 className="break-words">{wod.title}</h1>
           <LoadView state={meta.state} slow={meta.slow} reload={() => { void meta.reload(); }}>
             {(md: WodMeta) => (wod.state === 'draft'
               ? <WodEditor meta={md} initial={fromWod(wod)} wodId={wod.id} conversions={state.data.conversions} onCreated={() => {}} onPublished={setPublished} />

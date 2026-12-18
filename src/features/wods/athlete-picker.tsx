@@ -24,16 +24,16 @@ export function AthletePicker({ selected, onChange, extra = [], hint }: {
         const rows = [...extra.filter((e) => !ids.has(e.athleteId)).map((e) => ({ id: e.athleteId, name: e.name })), ...list.items.map((a) => ({ id: a.id, name: a.name }))];
         return (
           <fieldset aria-describedby="athlete-picker-hint" className="min-w-0 space-y-1">
-            <legend className="text-sm font-medium">{m.membersLegend}</legend>
+            <legend>{m.membersLegend}</legend>
             <p id="athlete-picker-hint" className="text-sm">{hint}</p>
             {rows.length === 0 && <p>{m.membersNone}</p>}
             {rows.map((a) => (
-              <label key={a.id} className="flex min-h-11 items-center gap-3 text-sm">
+              <label key={a.id} className="flex min-h-11 items-center gap-3">
                 <input type="checkbox" className="size-6 shrink-0" checked={selected.includes(a.id)} onChange={(e) => toggle(a.id, e.target.checked)} />
                 <span className="min-w-0 break-words">{a.name}</span>
               </label>
             ))}
-            {list.moreFailed && <p role="alert" className="text-sm font-medium text-red-800">{m.loadMoreError}</p>}
+            {list.moreFailed && <p role="alert" className="text-sm gg-error">{m.loadMoreError}</p>}
             {list.hasMore && <button type="button" className={btnClass} disabled={list.loadingMore} onClick={() => { void list.loadMore(); }}>{m.loadMore}</button>}
           </fieldset>
         );

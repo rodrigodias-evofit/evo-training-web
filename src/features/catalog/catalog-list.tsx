@@ -12,7 +12,7 @@ import { useCatalogMeta } from './use-catalog-meta';
 
 const m = messages.catalog;
 export const SEARCH_DELAY_MS = 300;
-const linkClass = 'inline-flex min-h-11 items-center font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 
 /** Uma lista por combinação de filtros: ao trocar a chave ela nasce de novo, e uma resposta antiga não alcança a nova. */
 function List({ filters, meta }: { filters: CatalogFilters; meta: CatalogMeta | undefined }) {
@@ -37,7 +37,7 @@ function List({ filters, meta }: { filters: CatalogFilters; meta: CatalogMeta | 
       {() => (
         <div className="space-y-4">
           {list.items.length === 0 ? <StateEmpty title={m.empty} /> : <ResponsiveTable label={m.list} rows={list.items} columns={columns} />}
-          {list.moreFailed && <p role="alert" className="text-sm font-medium text-red-800">{m.loadMoreError}</p>}
+          {list.moreFailed && <p role="alert" className="text-sm gg-error">{m.loadMoreError}</p>}
           {list.hasMore && <button type="button" className={btnClass} disabled={list.loadingMore} onClick={() => { void list.loadMore(); }}>{m.loadMore}</button>}
         </div>
       )}
@@ -67,33 +67,33 @@ export function CatalogList({ initial }: { initial: CatalogFilters }) {
       <div className="flex justify-end">
         <a href={`/catalog/new${query}`} className={`${btnClass} inline-flex items-center`}>{m.newButton}</a>
       </div>
-      <form role="search" aria-label={m.filters} onSubmit={(e) => e.preventDefault()} className="grid gap-3 sm:grid-cols-2">
+      <form role="search" aria-label={m.filters} onSubmit={(e) => e.preventDefault()} className="gg-card p-4 grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label htmlFor="catalog-q" className="block text-sm font-medium">{m.search}</label>
+          <label htmlFor="catalog-q" className="block">{m.search}</label>
           <input id="catalog-q" type="search" maxLength={80} autoComplete="off" className={fieldClass} value={text} onChange={(e) => setText(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="catalog-pattern" className="block text-sm font-medium">{m.pattern}</label>
+          <label htmlFor="catalog-pattern" className="block">{m.pattern}</label>
           <select id="catalog-pattern" className={selectClass} value={pattern} onChange={(e) => setPattern(e.target.value)}>
             <option value="">{m.all}</option>
             {data?.patterns.map((p) => <option key={p.code} value={p.code}>{p.namePt}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor="catalog-kind" className="block text-sm font-medium">{m.kind}</label>
+          <label htmlFor="catalog-kind" className="block">{m.kind}</label>
           <select id="catalog-kind" className={selectClass} value={kind} onChange={(e) => setKind(e.target.value as CatalogFilters['kind'])}>
             <option value="">{m.all}</option>
             {KINDS.map((k) => <option key={k} value={k}>{m.kindName[k]}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor="catalog-equipment" className="block text-sm font-medium">{m.equipment}</label>
+          <label htmlFor="catalog-equipment" className="block">{m.equipment}</label>
           <select id="catalog-equipment" className={selectClass} value={equipment} onChange={(e) => setEquipment(e.target.value)}>
             <option value="">{m.all}</option>
             {data?.equipment.map((c) => <option key={c.code} value={c.code}>{c.namePt}</option>)}
           </select>
         </div>
-        <label className="flex min-h-11 items-center gap-2 self-end text-sm font-medium">
+        <label className="flex min-h-11 items-center gap-2 self-end">
           <input type="checkbox" className="size-5" checked={archived} onChange={(e) => setArchived(e.target.checked)} />
           {m.showArchived}
         </label>

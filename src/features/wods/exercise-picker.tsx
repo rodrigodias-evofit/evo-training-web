@@ -37,13 +37,13 @@ export function ExercisePicker({ label, value, onChange, error, optional }: {
   return (
     <div className="space-y-2">
       <div>
-        <label htmlFor={`${id}-q`} className="block text-sm font-medium">{m.searchExercise(label)}</label>
+        <label htmlFor={`${id}-q`} className="block">{m.searchExercise(label)}</label>
         <input id={`${id}-q`} type="search" maxLength={80} autoComplete="off" className={fieldClass} value={text} onChange={(e) => setText(e.target.value)} aria-describedby={`${id}-hint`} />
         <p id={`${id}-hint`} className="mt-1 text-sm">{m.searchHint}</p>
         {failed && <p role="alert" className={errorClass}>{m.searchFailed}</p>}
       </div>
       <div>
-        <label htmlFor={`${id}-s`} className="block text-sm font-medium">{m.pickExercise(label)}</label>
+        <label htmlFor={`${id}-s`} className="block">{m.pickExercise(label)}</label>
         <select id={`${id}-s`} className={selectClass} value={value?.id ?? ''} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined}
           onChange={(e) => onChange(options.find((o) => o.id === e.target.value) ?? null)}>
           <option value="">{optional ? m.noExercise : m.choose}</option>

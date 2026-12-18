@@ -68,10 +68,10 @@ function useAlbum(athleteId: string) {
 
 function ConsentMissing({ kinds, athleteId }: { kinds: string[]; athleteId: string }) {
   return (
-    <div role="alert" className="mx-auto max-w-md space-y-2 p-6 text-center">
-      <h2 className="text-lg font-semibold">{m.consentTitle(kindNames(kinds))}</h2>
+    <div role="alert" className="gg-card mx-auto max-w-md space-y-2 p-6 text-center">
+      <h2>{m.consentTitle(kindNames(kinds))}</h2>
       <p className="text-sm">{m.consentHelp}</p>
-      <p><Link href={`/athletes/${athleteId}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{m.consentLink}</Link></p>
+      <p><Link href={`/athletes/${athleteId}`} className="inline-flex min-h-11 items-center">{m.consentLink}</Link></p>
     </div>
   );
 }
@@ -79,7 +79,7 @@ function ConsentMissing({ kinds, athleteId }: { kinds: string[]; athleteId: stri
 function PhotoItem({ photo }: { photo: AlbumPhoto }) {
   const what = m.photo.what(m.angleOf[photo.angle] ?? photo.angle, dayText(photo.takenOn));
   return (
-    <li className="space-y-2 rounded border border-gray-500 p-3">
+    <li className="space-y-2 gg-card p-4">
       <p className="font-semibold">{m.angle[photo.angle] ?? photo.angle}</p>
       <AlbumPhotoPanel photoId={photo.photoId} what={what} />
     </li>
@@ -112,7 +112,7 @@ export function AlbumView({ athleteId }: { athleteId: string }) {
           <div aria-label={m.list} role="region" className="space-y-4">
             {groupByDay(state.items).map((g) => (
               <section key={g.day} className="space-y-2">
-                <h2 className="text-lg font-semibold">{dayText(g.day)}</h2>
+                <h2>{dayText(g.day)}</h2>
                 <ul aria-label={m.dayList(dayText(g.day))} className="space-y-3">
                   {g.photos.map((p) => <PhotoItem key={p.photoId} photo={p} />)}
                 </ul>

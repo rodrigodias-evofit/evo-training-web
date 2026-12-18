@@ -14,7 +14,7 @@ export const weekdayOf = (iso: string) => new Intl.DateTimeFormat('pt-BR', { tim
 
 /** Selo "feito na versão anterior". O treino vale; o selo só diz que a semana foi republicada depois. */
 export function SupersededBadge() {
-  return <span className="inline-block rounded border border-gray-500 px-2 py-1 text-sm" title={m.supersededHelp}>{m.superseded}</span>;
+  return <span className="gg-chip" title={m.supersededHelp}>{m.superseded}</span>;
 }
 
 /** Sessões do aluno, da mais recente para a mais antiga, com "Carregar mais". */
@@ -24,7 +24,7 @@ export function SessionList({ athleteId }: { athleteId: string }) {
     {
       key: 'date', label: m.cols.date,
       cell: (s) => (
-        <Link href={`/athletes/${athleteId}/sessions/${s.id}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Link href={`/athletes/${athleteId}/sessions/${s.id}`} className="inline-flex min-h-11 items-center">
           {`${formatDate(s.startedAt)} ${formatTime(s.startedAt)}, ${weekdayOf(s.startedAt)}`}
         </Link>
       ),

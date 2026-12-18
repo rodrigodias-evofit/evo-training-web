@@ -11,7 +11,7 @@ export type SectionFailure = 'error' | 'offline' | 'forbidden' | 'notFound' | 'r
 
 export function NoPermission() {
   return (
-    <div role="status" className="rounded border border-gray-300 p-4 text-center">
+    <div role="status" className="gg-card p-4 text-center">
       <p className="font-semibold">{m.noPermission}</p>
       <p className="mt-1 text-sm">{m.noPermissionHelp}</p>
     </div>
@@ -21,7 +21,7 @@ export function NoPermission() {
 /** "Autorização recusada ou revogada": não diz se existe lesão. O treinador não decide pelo aluno, então não há botão de ativar. */
 export function ConsentMissing({ onRecheck }: { onRecheck?: () => void }) {
   return (
-    <div role="alert" className="rounded border border-gray-300 p-4 text-center">
+    <div role="alert" className="gg-card p-4 text-center">
       <p className="font-semibold">{m.consentTitle}</p>
       <p className="mt-1 text-sm">{m.consentHelp}</p>
       {onRecheck && <button type="button" onClick={onRecheck} className={`${btnClass} mt-3`}>{m.consentRecheck}</button>}

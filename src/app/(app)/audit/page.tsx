@@ -14,7 +14,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   if (!admin) return <StateForbidden />;
   return (
     <>
-      <h1 className="mb-4 text-2xl font-semibold">{messages.audit.title}</h1>
+      <h1 className="mb-4">{messages.audit.title}</h1>
       <AuditLog initial={parseFilters(await searchParams)} />
     </>
   );

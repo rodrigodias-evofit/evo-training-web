@@ -48,7 +48,7 @@ function List({ filters, ctx }: { filters: Filters; ctx: MetaContext }) {
       {() => (
         <div className="space-y-4">
           {list.items.length === 0 ? <StateEmpty title={m.empty} /> : <ResponsiveTable label={m.list} rows={list.items} columns={columns} />}
-          {list.moreFailed && <p role="alert" className="text-sm font-medium text-red-800">{m.loadMoreError}</p>}
+          {list.moreFailed && <p role="alert" className="text-sm gg-error">{m.loadMoreError}</p>}
           {list.hasMore && <button type="button" className={btnClass} disabled={list.loadingMore} onClick={() => { void list.loadMore(); }}>{m.loadMore}</button>}
         </div>
       )}
@@ -68,16 +68,16 @@ export function AuditLog({ initial }: { initial: Filters }) {
 
   return (
     <div className="space-y-4">
-      <form role="search" aria-label={m.filters} onSubmit={(e) => e.preventDefault()} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <form role="search" aria-label={m.filters} onSubmit={(e) => e.preventDefault()} className="gg-card p-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label htmlFor="audit-action" className="block text-sm font-medium">{m.actionField}</label>
+          <label htmlFor="audit-action" className="block">{m.actionField}</label>
           <select id="audit-action" className={selectClass} value={filters.action} onChange={(e) => set({ action: e.target.value as Filters['action'] })}>
             <option value="">{m.all}</option>
             {AUDIT_ACTIONS.map((a) => <option key={a} value={a}>{actionLabel(a)}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor="audit-actor" className="block text-sm font-medium">{m.actor}</label>
+          <label htmlFor="audit-actor" className="block">{m.actor}</label>
           <select id="audit-actor" className={selectClass} value={filters.actor} onChange={(e) => set({ actor: e.target.value })}>
             <option value="">{m.all}</option>
             {filters.actor && loaded && !people.some((u) => u.id === filters.actor) && <option value={filters.actor}>{m.removedUser}</option>}
@@ -86,17 +86,17 @@ export function AuditLog({ initial }: { initial: Filters }) {
           </select>
         </div>
         <div>
-          <label htmlFor="audit-from" className="block text-sm font-medium">{m.from}</label>
+          <label htmlFor="audit-from" className="block">{m.from}</label>
           <input id="audit-from" type="date" className={fieldClass} value={filters.from} max={filters.to || undefined} onChange={(e) => set({ from: e.target.value })} />
         </div>
         <div>
-          <label htmlFor="audit-to" className="block text-sm font-medium">{m.to}</label>
+          <label htmlFor="audit-to" className="block">{m.to}</label>
           <input id="audit-to" type="date" className={fieldClass} value={filters.to} min={filters.from || undefined} onChange={(e) => set({ to: e.target.value })} />
         </div>
       </form>
       <AuditCsvButton key={filtersToSearch(filters)} filters={filters} />
       {problem
-        ? <p role="alert" className="text-sm font-medium text-red-800">{problem === 'order' ? m.periodOrder : m.periodRejected}</p>
+        ? <p role="alert" className="text-sm gg-error">{problem === 'order' ? m.periodOrder : m.periodRejected}</p>
         : <List key={`${filters.action}|${filters.actor}|${filters.from}|${filters.to}`} filters={filters} ctx={ctx} />}
     </div>
   );

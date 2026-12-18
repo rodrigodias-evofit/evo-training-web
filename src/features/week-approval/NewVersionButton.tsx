@@ -38,8 +38,8 @@ export function NewVersionButton({ versionId }: { versionId: string }) {
       <p className="text-sm">{m.newVersionHelp}</p>
       <button type="button" disabled={busy} onClick={() => { void create(); }} className={btnClass}>{busy ? m.newVersionWorking : m.newVersion}</button>
       <div role="status" aria-live="polite">{busy && m.newVersionWorking}</div>
-      {error && <p role="alert" className="font-medium text-red-800">{error}</p>}
-      {openId && <p><Link href={`/weeks/${openId}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{m.openVersion}</Link></p>}
+      {error && <p role="alert" className="gg-error">{error}</p>}
+      {openId && <p><Link href={`/weeks/${openId}`} className="inline-flex min-h-11 items-center">{m.openVersion}</Link></p>}
     </div>
   );
 }

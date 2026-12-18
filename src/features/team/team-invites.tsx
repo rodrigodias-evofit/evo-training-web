@@ -7,14 +7,13 @@ import { LoadView, useLoad } from '@/features/auth';
 import { formatDate, formatTime } from '@/lib/format';
 import { messages } from '@/lib/messages.pt-BR';
 import { createKeyHolder } from './idempotency';
-import { attempt, cellClass, errorText, Field, btnClass, errorClass, primaryClass, useCursorList } from '@/features/shared';
+import { attempt, cellClass, errorText, Field, btnClass, errorClass, primaryClass, useCursorList, selectClass } from '@/features/shared';
 
 type Invite = components['schemas']['InviteItem'];
 type Roles = components['schemas']['Roles'];
 type StateFilter = Invite['state'] | '';
 const m = messages.invites;
 const roleName = messages.users.role;
-const select = 'mt-1 block min-h-11 w-full rounded border border-gray-500 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2';
 const rolesText = (r: Roles) => (['admin', 'coach', 'athlete'] as const).filter((k) => r[k]).map((k) => roleName[k]).join(', ');
 
 /** Convite novo. A Idempotency-Key muda quando a pessoa muda os dados e se repete quando a rede falha. */
@@ -69,15 +68,15 @@ function CreateForm({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <form onSubmit={(ev) => { void submit(ev); }} aria-labelledby="invite-new-title" className="max-w-md space-y-4 rounded border border-gray-300 p-4" noValidate>
-      <h2 id="invite-new-title" className="text-lg font-semibold">{m.newTitle}</h2>
+    <form onSubmit={(ev) => { void submit(ev); }} aria-labelledby="invite-new-title" className="max-w-md space-y-4 gg-card p-4" noValidate>
+      <h2 id="invite-new-title">{m.newTitle}</h2>
       {errors.form && <p role="alert" className={errorClass}>{errors.form}</p>}
       <Field id="invite-email" label={m.email} name="email" type="email" autoComplete="off" required maxLength={254} value={email} error={errors.email}
         onChange={(e) => { setEmail(e.target.value); setNote(null); }} />
       <fieldset id="invite-roles" tabIndex={-1} aria-describedby={errors.roles ? 'invite-roles-err' : undefined}>
-        <legend className="text-sm font-medium">{m.roles}</legend>
+        <legend>{m.roles}</legend>
         {(['admin', 'coach', 'athlete'] as const).map((k) => (
-          <label key={k} className="flex min-h-11 items-center gap-3 text-sm">
+          <label key={k} className="flex min-h-11 items-center gap-3">
             <input type="checkbox" className="size-6" checked={roles[k]} onChange={(e) => toggle(k, e.target.checked)} />
             {roleName[k]}
           </label>
@@ -86,8 +85,8 @@ function CreateForm({ onCreated }: { onCreated: () => void }) {
       </fieldset>
       {roles.athlete && (
         <div>
-          <label htmlFor="invite-coach" className="block text-sm font-medium">{m.coach} {messages.form.optional}</label>
-          <select id="invite-coach" className={select} value={coachId} onChange={(e) => setCoachId(e.target.value)}>
+          <label htmlFor="invite-coach" className="block">{m.coach} {messages.form.optional}</label>
+          <select id="invite-coach" className={selectClass} value={coachId} onChange={(e) => setCoachId(e.target.value)}>
             <option value="">{m.noCoach}</option>
             {coachItems.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -95,7 +94,7 @@ function CreateForm({ onCreated }: { onCreated: () => void }) {
       )}
       {roles.athlete && (
         <div>
-          <label className="flex min-h-11 items-center gap-3 text-sm">
+          <label className="flex min-h-11 items-center gap-3">
             <input id="invite-adult" type="checkbox" className="size-6" required checked={adult} aria-invalid={errors.adult ? true : undefined}
               aria-describedby={errors.adult ? 'invite-adult-err' : undefined}
               onChange={(e) => { setAdult(e.target.checked); setNote(null); if (e.target.checked) setErrors({ ...errors, adult: undefined }); }} />
@@ -152,18 +151,18 @@ function List({ state }: { state: StateFilter }) {
     <LoadView state={list.state} slow={list.slow} reload={() => { void list.reload(); }}>
       {() => (
         <div className="space-y-4">
-          {failure && <p role="alert" className="text-sm font-medium text-red-800">{failure}</p>}
+          {failure && <p role="alert" className="text-sm gg-error">{failure}</p>}
           {note && <p role="status" className="text-sm font-medium">{note}</p>}
           {list.items.length === 0 ? <StateEmpty title={m.empty} /> : (
             <table role="table" aria-label={m.listLabel} className="w-full text-left text-sm max-sm:block">
               <thead role="rowgroup" className="max-sm:sr-only">
-                <tr role="row" className="border-b border-gray-300">
-                  {(['email', 'roles', 'state', 'expires', 'actions'] as const).map((k) => <th key={k} role="columnheader" scope="col" className="px-3 py-2 font-semibold">{m.cols[k]}</th>)}
+                <tr role="row" className="border-b border-gg-line">
+                  {(['email', 'roles', 'state', 'expires', 'actions'] as const).map((k) => <th key={k} role="columnheader" scope="col" className="px-3 py-2">{m.cols[k]}</th>)}
                 </tr>
               </thead>
               <tbody role="rowgroup" className="max-sm:block">
                 {list.items.map((i) => (
-                  <tr key={i.id} role="row" className="border-b border-gray-300 max-sm:mb-3 max-sm:block max-sm:space-y-2 max-sm:rounded max-sm:border max-sm:p-3">
+                  <tr key={i.id} role="row" className="max-sm:mb-3 max-sm:block max-sm:space-y-2 max-sm:p-4">
                     <td role="cell" data-label={m.cols.email} className={cellClass}><span className="min-w-0 break-all">{i.email}</span></td>
                     <td role="cell" data-label={m.cols.roles} className={cellClass}><span>{rolesText(i.roles)}</span></td>
                     <td role="cell" data-label={m.cols.state} className={cellClass}><span>{m.state[i.state]}</span></td>
@@ -174,7 +173,7 @@ function List({ state }: { state: StateFilter }) {
               </tbody>
             </table>
           )}
-          {list.moreFailed && <p role="alert" className="text-sm font-medium text-red-800">{messages.users.loadMoreError}</p>}
+          {list.moreFailed && <p role="alert" className="text-sm gg-error">{messages.users.loadMoreError}</p>}
           {list.hasMore && <button type="button" className={btnClass} disabled={list.loadingMore} onClick={() => { void list.loadMore(); }}>{messages.users.loadMore}</button>}
         </div>
       )}
@@ -189,8 +188,8 @@ export function TeamInvites() {
     <div className="space-y-6">
       <CreateForm onCreated={() => setVersion((v) => v + 1)} />
       <div className="max-w-xs">
-        <label htmlFor="f-state" className="block text-sm font-medium">{m.filterState}</label>
-        <select id="f-state" className={select} value={filter} onChange={(e) => setFilter(e.target.value as StateFilter)}>
+        <label htmlFor="f-state" className="block">{m.filterState}</label>
+        <select id="f-state" className={selectClass} value={filter} onChange={(e) => setFilter(e.target.value as StateFilter)}>
           <option value="">{messages.users.all}</option>
           {(['open', 'used', 'revoked', 'expired'] as const).map((s) => <option key={s} value={s}>{m.state[s]}</option>)}
         </select>

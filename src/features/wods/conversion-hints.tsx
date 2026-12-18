@@ -16,7 +16,7 @@ export function ConversionHints({ items, equipmentName, onAccept, onIgnore }: {
   return (
     <div className="space-y-2">
       {items.map((c) => (
-        <div key={c.missingEquipment} role="group" aria-label={`${m.title}: ${equipmentName(c.missingEquipment)}`} className="space-y-2 rounded border border-gray-500 p-3 text-sm">
+        <div key={c.missingEquipment} role="group" aria-label={`${m.title}: ${equipmentName(c.missingEquipment)}`} className="space-y-2 gg-card p-4 text-sm">
           <p className="font-medium">{m.line(equipmentName(c.missingEquipment), c.athletesMissing)}</p>
           <p>{c.conversion ? m.suggestion(c.conversion) : m.none}</p>
           <div className="flex flex-wrap gap-3">

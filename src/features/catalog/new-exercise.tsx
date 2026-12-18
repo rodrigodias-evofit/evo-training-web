@@ -54,7 +54,7 @@ function Copy({ copyId, filters }: { copyId: string; filters: CatalogFilters }) 
 export function NewExercise({ copyId, filters }: { copyId: string | null; filters: CatalogFilters }) {
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{copyId ? m.copyTitle : m.newTitle}</h1>
+      <h1>{copyId ? m.copyTitle : m.newTitle}</h1>
       {copyId ? <Copy copyId={copyId} filters={filters} /> : <Create initial={EMPTY_VALUES} filters={filters} />}
     </div>
   );

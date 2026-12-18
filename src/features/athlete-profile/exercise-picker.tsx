@@ -30,7 +30,7 @@ export function ExercisePicker({ picked, onPick, error, disabled }: { picked: Pi
   return (
     <div className="space-y-2">
       <div>
-        <label htmlFor={id} className="block text-sm font-medium">{m.search}</label>
+        <label htmlFor={id} className="block">{m.search}</label>
         <input id={id} type="search" className={fieldClass} value={text} disabled={disabled} autoComplete="off" aria-describedby={`${id}-hint`} aria-invalid={error ? true : undefined}
           onChange={(e) => { setText(e.target.value); if (picked) onPick(null); }} />
         <p id={`${id}-hint`} className="mt-1 text-sm">{m.searchHint}</p>
@@ -46,7 +46,7 @@ export function ExercisePicker({ picked, onPick, error, disabled }: { picked: Pi
             {shown.items.map((x) => (
               <li key={x.id}>
                 <button type="button" aria-label={m.pick(x.namePt)} disabled={disabled} onClick={() => onPick({ id: x.id, namePt: x.namePt })}
-                  className="min-h-11 w-full rounded border border-gray-500 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2">{x.namePt}</button>
+                  className="gg-secondary w-full justify-start text-left">{x.namePt}</button>
               </li>
             ))}
           </ul>

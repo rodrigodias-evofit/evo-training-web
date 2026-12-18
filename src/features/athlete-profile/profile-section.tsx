@@ -23,7 +23,7 @@ function Choice({ label, value, onChange, options, disabled }: { label: string; 
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="block">{label}</label>
       <select id={id} className={selectClass} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
         <option value="">{m.choose}</option>
         {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
@@ -83,8 +83,8 @@ function Editor({ initial, canEdit, athleteId, equipment, equipmentFailed }: { i
   const missing = base.missing.map((k) => m.missing[k] ?? k).join(', ');
   const off = !canEdit || busy;
   return (
-    <form onSubmit={(e) => { void save(e); }} className="space-y-4" aria-label={m.title} noValidate>
-      {!base.complete && <p role="status" className="rounded border border-gray-500 p-3 font-medium">{m.incomplete(missing)}</p>}
+    <form onSubmit={(e) => { void save(e); }} className="gg-card p-4 space-y-4" aria-label={m.title} noValidate>
+      {!base.complete && <p role="status" className="gg-card p-4 font-medium">{m.incomplete(missing)}</p>}
       {!canEdit && <p className="text-sm">{m.readOnly}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Choice label={m.goal} value={form.goal} disabled={off} onChange={(v) => set({ goal: v })} options={Object.entries(m.goalValue)} />
@@ -93,7 +93,7 @@ function Editor({ initial, canEdit, athleteId, equipment, equipmentFailed }: { i
         <Field label={m.minutes} type="number" inputMode="numeric" min={20} max={180} step={1} value={form.minutes} disabled={off} error={errors.minutes} onChange={(e) => set({ minutes: e.target.value })} />
       </div>
       <fieldset className="min-w-0 space-y-2" disabled={off}>
-        <legend className="text-sm font-medium">{m.equipment}</legend>
+        <legend>{m.equipment}</legend>
         <p className="text-sm">{m.equipmentHint}</p>
         {equipmentFailed ? <p role="alert" className={errorClass}>{m.equipmentError}</p> : null}
         <div className="grid gap-1 sm:grid-cols-2">
@@ -107,7 +107,7 @@ function Editor({ initial, canEdit, athleteId, equipment, equipmentFailed }: { i
         </div>
       </fieldset>
       {other && (
-        <div role="alert" className="space-y-1 rounded border border-gray-500 p-3 text-sm">
+        <div role="alert" className="space-y-1 gg-card p-4 text-sm">
           <p className="font-medium">{m.changedByOther}</p>
           <p>{summarize(other, names)}</p>
           <p>{m.changedHelp}</p>
@@ -125,7 +125,7 @@ export function ProfileSection({ athleteId, canEdit, equipment, equipmentFailed 
   const { state } = detail;
   return (
     <section aria-labelledby="profile-sheet" className="space-y-3">
-      <h2 id="profile-sheet" className="text-lg font-semibold">{m.title}</h2>
+      <h2 id="profile-sheet">{m.title}</h2>
       {state.status === 'ready'
         ? <Editor initial={state.data} canEdit={canEdit} athleteId={athleteId} equipment={equipment} equipmentFailed={equipmentFailed} />
         : <SectionState status={state.status} slow={detail.slow} onRetry={() => { void detail.reload(); }} />}

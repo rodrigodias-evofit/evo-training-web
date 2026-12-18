@@ -27,8 +27,8 @@ export function PendingChanges({ pending, locked, lockedReason, busy, onDecide, 
   const n = pending.length;
   const run = (kind: Kind) => { setAsk(null); onDecide(pending.filter((f) => f.item.id).map((f) => ({ itemId: f.item.id!, decision: kind }))); };
   return (
-    <section aria-labelledby="pending-title" className="space-y-2 rounded border-2 border-blue-800 p-3">
-      <h2 id="pending-title" className="font-semibold text-blue-900"><span aria-hidden="true">⇄ </span>{m.pendingTitle(n)}</h2>
+    <section aria-labelledby="pending-title" className="space-y-2 gg-info p-3">
+      <h2 id="pending-title"><span aria-hidden="true">⇄ </span>{m.pendingTitle(n)}</h2>
       {n === 0 ? <p className="text-sm">{m.pendingNone}</p> : (
         <>
           <p className="text-sm">{m.pendingHelp}</p>
@@ -47,7 +47,7 @@ export function PendingChanges({ pending, locked, lockedReason, busy, onDecide, 
               <button type="button" disabled={locked || busy} className={btnClass} onClick={() => setAsk('revert')}>{m.revertAll(n)}</button>
             </div>
           ) : (
-            <div role="alertdialog" aria-label={ask === 'confirm' ? m.confirmAsk(n) : m.revertAsk(n)} className="space-y-2 rounded border border-gray-500 p-3">
+            <div role="alertdialog" aria-label={ask === 'confirm' ? m.confirmAsk(n) : m.revertAsk(n)} className="space-y-2 gg-card p-4">
               <p className="font-medium">{ask === 'confirm' ? m.confirmAsk(n) : m.revertAsk(n)}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" autoFocus className={primaryClass} onClick={() => run(ask)}>{m.askYes}</button>

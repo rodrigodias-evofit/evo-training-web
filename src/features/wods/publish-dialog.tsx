@@ -18,11 +18,11 @@ export function PublishDialog({ cohorts, cohortId, cohortName, onCohortChange, d
   useEffect(() => { box.current?.focus(); }, []);
   const known = cohortId === '' || cohorts.some((c) => c.id === cohortId);
   return (
-    <div ref={box} tabIndex={-1} role="alertdialog" onKeyDown={(e) => { if (e.key === 'Escape' && !busy) onCancel(); }} aria-labelledby="publish-title" aria-describedby="publish-ask" className="space-y-3 rounded border-2 border-gray-700 p-4">
-      <h2 id="publish-title" className="text-lg font-semibold">{m.title}</h2>
+    <div ref={box} tabIndex={-1} role="alertdialog" onKeyDown={(e) => { if (e.key === 'Escape' && !busy) onCancel(); }} aria-labelledby="publish-title" aria-describedby="publish-ask" className="space-y-3 gg-card p-4">
+      <h2 id="publish-title">{m.title}</h2>
       <p id="publish-ask">{m.ask}</p>
       <div>
-        <label htmlFor="publish-cohort" className="block text-sm font-medium">{m.cohort}</label>
+        <label htmlFor="publish-cohort" className="block">{m.cohort}</label>
         <select id="publish-cohort" className={selectClass} value={cohortId} disabled={busy}
           onChange={(e) => onCohortChange(e.target.value, cohorts.find((c) => c.id === e.target.value)?.name ?? '')}>
           <option value="">{messages.wods.wholeTeam}</option>

@@ -23,16 +23,16 @@ export const needsHealthNote = (c: Pick<ConsentState, 'state' | 'stale'> | undef
 export function ConsentsView({ consents, bodyfatOff = false }: { consents: ConsentState[]; bodyfatOff?: boolean }) {
   return (
     <section aria-labelledby="consents-title" className="space-y-3">
-      <h2 id="consents-title" className="text-lg font-semibold">{m.title}</h2>
+      <h2 id="consents-title">{m.title}</h2>
       <p className="text-sm">{m.intro}</p>
       <ul aria-label={m.list} className="space-y-2">
         {ORDER.map((kind) => {
           const c = consents.find((x) => x.kind === kind);
           return (
-            <li key={kind} data-kind={kind} className="space-y-1 rounded border border-gray-300 p-3">
+            <li key={kind} data-kind={kind} className="space-y-1 gg-card p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 break-words font-medium">{m.kind[kind] ?? kind}</span>
-                <span className="rounded border border-gray-500 px-2 py-1 text-sm">{stateLabel(c)}</span>
+                <span className="gg-chip">{stateLabel(c)}</span>
               </div>
               {kind === 'health' && needsHealthNote(c) && <p className="text-sm">{m.healthNote}</p>}
               {kind === 'bodyfat' && bodyfatOff && <p className="text-sm">{m.notAvailable}</p>}

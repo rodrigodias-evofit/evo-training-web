@@ -37,16 +37,16 @@ function Row({ code, label, own, value, onChange, error }: {
   const { items, failed } = useSearch(text, own, code);
   const options = [...(value ? [{ id: value.id, namePt: value.namePt }] : []), ...items.filter((e) => e.id !== value?.id).map((e) => ({ id: e.id, namePt: e.namePt }))];
   return (
-    <div className="space-y-2 rounded border border-gray-300 p-3">
+    <div className="space-y-2 gg-card p-4">
       <p className="font-medium">{m.substituteLine(label)}</p>
       <div>
-        <label htmlFor={`sub-q-${code}`} className="block text-sm">{m.substituteSearch(label)}</label>
+        <label htmlFor={`sub-q-${code}`} className="block">{m.substituteSearch(label)}</label>
         <input id={`sub-q-${code}`} type="search" maxLength={80} autoComplete="off" className={fieldClass} value={text} onChange={(e) => setText(e.target.value)} aria-describedby={`sub-h-${code}`} />
         <p id={`sub-h-${code}`} className="mt-1 text-sm">{m.substituteHint}</p>
         {failed && <p role="alert" className={errorClass}>{m.substituteSearchFailed}</p>}
       </div>
       <div>
-        <label htmlFor={`sub-s-${code}`} className="block text-sm">{m.substitutePick(label)}</label>
+        <label htmlFor={`sub-s-${code}`} className="block">{m.substitutePick(label)}</label>
         <select id={`sub-s-${code}`} className={selectClass} aria-invalid={error ? true : undefined} aria-describedby={error ? `sub-e-${code}` : undefined}
           value={value?.id ?? ''} onChange={(e) => onChange(options.find((o) => o.id === e.target.value) ?? null)}>
           <option value="">{m.substituteNone}</option>

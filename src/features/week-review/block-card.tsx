@@ -23,9 +23,9 @@ export const BlockCard = memo(function BlockCard({ block, parts, meta, categorie
   const params = Object.entries(block.formatParams).filter(([, v]) => v !== null).map(([k, v]) => `${m.paramName[k] ?? k}: ${v}`);
   const shown = block.items.filter((i) => filter.size === 0 || (i.id !== null && filter.has(categories.get(i.id) ?? 'same') && categories.has(i.id)));
   return (
-    <section aria-label={`${kind}, ${m.part(block.part)}`} className="space-y-2 rounded border border-gray-500 p-3">
+    <section aria-label={`${kind}, ${m.part(block.part)}`} className="space-y-2 gg-card p-4">
       <header className="space-y-1">
-        <h3 className="font-semibold">{kind} · {m.part(block.part)}{block.title ? ` · ${block.title}` : ''}</h3>
+        <h3>{kind} · {m.part(block.part)}{block.title ? ` · ${block.title}` : ''}</h3>
         {(format || params.length > 0) && <p className="text-sm">{[format, ...params].filter(Boolean).join(' · ')}</p>}
         {block.description && <p className="text-sm">{block.description}</p>}
       </header>

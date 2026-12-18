@@ -40,12 +40,12 @@ export function EditorDialog({ title, changed, applyLabel, focusId, onApply, onC
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   };
   return (
-    <div ref={root} role="dialog" aria-modal="true" aria-label={title} onKeyDown={onKey} className="fixed inset-0 z-50 overflow-y-auto bg-white p-4">
+    <div ref={root} role="dialog" aria-modal="true" aria-label={title} onKeyDown={onKey} className="fixed inset-0 z-50 overflow-y-auto gg-dialog p-4">
       <div className="mx-auto max-w-xl space-y-4 pb-8">
-        <h2 className="text-xl font-semibold">{title}</h2>
+        <h2>{title}</h2>
         {children}
         {asking ? (
-          <div role="alertdialog" aria-label={m.cancelAsk} className="space-y-2 rounded border border-gray-500 p-3">
+          <div role="alertdialog" aria-label={m.cancelAsk} className="space-y-2 gg-card p-4">
             <p className="font-medium">{m.cancelAsk}</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btnClass} onClick={onClose}>{m.cancelYes}</button>

@@ -13,6 +13,7 @@ function luminance(hex: string): number {
   const n = parseInt(hex.slice(1), 16);
   return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
 }
+export const accentForeground = (accent: string) => evaluateTheme(accent).textColor === 'white' ? '#FFFFFF' : '#000000';
 const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
 /** Mesma regra WCAG da API: texto sobre a cor >= 4,5 e cor sobre o fundo escuro >= 3,0. A API decide; isto só antecipa o aviso. */
@@ -32,7 +33,7 @@ export function evaluateTheme(hex: string) {
  */
 export function accentCss(hex: string | null | undefined): string {
   const accent = hex && HEX.test(hex) ? hex : DEFAULT_ACCENT;
-  const fg = evaluateTheme(accent).textColor === 'white' ? '#FFFFFF' : '#000000';
+  const fg = accentForeground(accent);
   return `:root{--accent:${accent};--accent-fg:${fg}}`;
 }
 
@@ -45,5 +46,5 @@ export function applyAccent(hex: string | null | undefined): void {
   const accent = hex && HEX.test(hex) ? hex : DEFAULT_ACCENT;
   const root = document.documentElement.style;
   root.setProperty('--accent', accent);
-  root.setProperty('--accent-fg', evaluateTheme(accent).textColor === 'white' ? '#FFFFFF' : '#000000');
+  root.setProperty('--accent-fg', accentForeground(accent));
 }

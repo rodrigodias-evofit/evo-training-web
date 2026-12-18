@@ -15,14 +15,14 @@ test.beforeEach(async ({ request }) => { await control(request, 'reset'); });
 async function login(page: Page, email: string) {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/\/athletes$/);
 }
 async function acceptForm(page: Page, name = 'Pessoa Exemplo') {
   await page.getByLabel('Seu nome').fill(name);
   await page.locator('#invite-password').fill(PASSWORD);
-  await page.getByLabel('Confirmar senha').fill(PASSWORD);
+  await page.getByLabel('Confirmar senha', { exact: true }).fill(PASSWORD);
   for (const box of await page.getByRole('checkbox').all()) await box.check();
   await page.getByRole('button', { name: 'Criar conta e entrar' }).click();
 }
@@ -107,14 +107,14 @@ test.describe('convite: o código sai do endereço', () => {
     await page.goto(`/invite/${token}`);
     await page.getByLabel('Seu nome').fill('Pessoa Exemplo');
     await page.locator('#invite-password').fill('curta');
-    await page.getByLabel('Confirmar senha').fill('curta');
+    await page.getByLabel('Confirmar senha', { exact: true }).fill('curta');
     for (const box of await page.getByRole('checkbox').all()) await box.check();
     await page.getByRole('button', { name: 'Criar conta e entrar' }).click();
     const pw = page.locator('#invite-password');
     await expect(pw).toHaveAttribute('aria-invalid', 'true');
     await expect(pw).toBeFocused();
     await page.locator('#invite-password').fill(PASSWORD);
-    await page.getByLabel('Confirmar senha').fill(PASSWORD);
+    await page.getByLabel('Confirmar senha', { exact: true }).fill(PASSWORD);
     await page.getByRole('button', { name: 'Criar conta e entrar' }).click();
     await expect(page.getByText('Não foi possível usar este e-mail.')).toBeVisible(); // o e-mail já existe em outra equipe
   });
@@ -137,16 +137,16 @@ test.describe('redefinição de senha', () => {
     const h = (await main).headers();
     expect(h['referrer-policy']).toBe('no-referrer');
     expect(h['cache-control']).toContain('no-store');
-    await expect(page.getByLabel('Nova senha')).toBeVisible();
+    await expect(page.getByLabel('Nova senha', { exact: true })).toBeVisible();
     await expect(page).toHaveURL('http://127.0.0.1:4311/reset');
     expect(await page.content()).not.toContain(token); // nem no HTML nem nos dados da página
-    await page.getByLabel('Nova senha').fill('outra-senha-10');
-    await page.getByLabel('Confirmar senha').fill('outra-senha-10');
+    await page.getByLabel('Nova senha', { exact: true }).fill('outra-senha-10');
+    await page.getByLabel('Confirmar senha', { exact: true }).fill('outra-senha-10');
     await page.getByRole('button', { name: 'Salvar nova senha' }).click();
     await expect(page.getByText('Senha alterada. Entre com a nova senha.')).toBeVisible();
     await page.goto(`/reset?token=${token}`); // uso único
-    await page.getByLabel('Nova senha').fill('outra-senha-10');
-    await page.getByLabel('Confirmar senha').fill('outra-senha-10');
+    await page.getByLabel('Nova senha', { exact: true }).fill('outra-senha-10');
+    await page.getByLabel('Confirmar senha', { exact: true }).fill('outra-senha-10');
     await page.getByRole('button', { name: 'Salvar nova senha' }).click();
     await expect(page.locator('main [role=alert]')).toHaveText('Este link não vale mais. Peça um novo.');
   });
@@ -269,7 +269,9 @@ test.describe('360 px e só com teclado', () => {
     await expect(page.locator('#invite-password')).toBeFocused();
     await page.keyboard.type(PASSWORD);
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('Confirmar senha')).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Mostrar: Senha', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Confirmar senha', { exact: true })).toBeFocused();
     await page.keyboard.type(PASSWORD);
     for (const box of await page.getByRole('checkbox').all()) { await box.focus(); await page.keyboard.press('Space'); }
     await page.getByRole('button', { name: 'Criar conta e entrar' }).focus();

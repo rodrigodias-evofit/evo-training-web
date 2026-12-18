@@ -167,7 +167,7 @@ export function WodEditor({ meta, initial, wodId, conversions: first, onCreated,
     <form ref={formRef} noValidate onSubmit={(e) => { e.preventDefault(); void save(); }} className="space-y-5">
       {guard.asking && <LeavePrompt logout={guard.logout} onStay={guard.stay} onLeave={guard.leave} />}
       {restorable && (
-        <div role="region" aria-labelledby="wod-restore-title" className="space-y-2 rounded border-2 border-amber-800 p-3">
+        <div role="region" aria-labelledby="wod-restore-title" className="space-y-2 gg-warning p-3">
           <p id="wod-restore-title" className="font-semibold">{m.restoreTitle}</p>
           <p className="text-sm">{m.restoreHelp}</p>
           <div className="flex flex-wrap gap-2">
@@ -178,7 +178,7 @@ export function WodEditor({ meta, initial, wodId, conversions: first, onCreated,
       )}
       <Field label={m.title} value={draft.title} maxLength={80} autoComplete="off" required error={at('title')} onChange={(e) => edit((d) => ({ ...d, title: e.target.value }))} />
       <div>
-        <label htmlFor="wod-format" className="block text-sm font-medium">{m.format}</label>
+        <label htmlFor="wod-format" className="block">{m.format}</label>
         <select id="wod-format" className={selectClass} value={draft.format} aria-invalid={at('format') ? true : undefined} onChange={(e) => edit((d) => ({ ...d, format: e.target.value }))}>
           {draft.format === '' && <option value="">{m.choose}</option>}
           {formats.map((f) => <option key={f.code} value={f.code}>{f.labelPt}</option>)}
@@ -193,14 +193,14 @@ export function WodEditor({ meta, initial, wodId, conversions: first, onCreated,
         onChange={(e) => edit((d) => ({ ...d, timeCapMin: e.target.value }))} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="wod-modality" className="block text-sm font-medium">{m.modality}</label>
+          <label htmlFor="wod-modality" className="block">{m.modality}</label>
           <select id="wod-modality" className={selectClass} value={draft.modality} onChange={(e) => edit((d) => ({ ...d, modality: e.target.value as Modality }))}>
             {(['solo', 'pair', 'trio'] as const).map((k) => <option key={k} value={k}>{messages.wods.modality[k]}</option>)}
           </select>
         </div>
         {draft.modality === 'pair' && (
           <div>
-            <label htmlFor="wod-split" className="block text-sm font-medium">{m.pairSplit}</label>
+            <label htmlFor="wod-split" className="block">{m.pairSplit}</label>
             <select id="wod-split" className={selectClass} value={draft.pairSplit} aria-invalid={at('pairSplit') ? true : undefined} onChange={(e) => edit((d) => ({ ...d, pairSplit: e.target.value as WodDraft['pairSplit'] }))}>
               <option value="">{m.choose}</option>
               <option value="alternate">{m.pairAlternate}</option>
@@ -212,7 +212,7 @@ export function WodEditor({ meta, initial, wodId, conversions: first, onCreated,
       </div>
       {footer && <p role="status" className="text-sm font-medium">{m.footerPreview(footer)}</p>}
       <div>
-        <label htmlFor="wod-cohort" className="block text-sm font-medium">{m.cohort}</label>
+        <label htmlFor="wod-cohort" className="block">{m.cohort}</label>
         <select id="wod-cohort" className={selectClass} value={draft.cohortId} onChange={(e) => edit((d) => ({ ...d, cohortId: e.target.value, cohortName: cohortList.find((c) => c.id === e.target.value)?.name ?? d.cohortName }))}>
           <option value="">{messages.wods.wholeTeam}</option>
           {draft.cohortId !== '' && !cohortList.some((c) => c.id === draft.cohortId) && <option value={draft.cohortId}>{draft.cohortName}</option>}
@@ -220,17 +220,17 @@ export function WodEditor({ meta, initial, wodId, conversions: first, onCreated,
         </select>
       </div>
       <div>
-        <label htmlFor="wod-notes" className="block text-sm font-medium">{m.notes}</label>
+        <label htmlFor="wod-notes" className="block">{m.notes}</label>
         <textarea id="wod-notes" rows={3} maxLength={300} className={fieldClass} value={draft.notes} aria-describedby="wod-notes-hint wod-notes-pdf" onChange={(e) => edit((d) => ({ ...d, notes: e.target.value }))} />
         <p id="wod-notes-hint" className="mt-1 text-sm">{m.notesHint}</p>
         <p id="wod-notes-pdf" className="mt-1 text-sm font-medium">{m.notesPdf}</p>
       </div>
 
-      <h2 className="text-lg font-semibold">{m.blocksTitle}</h2>
+      <h2>{m.blocksTitle}</h2>
       {at('blocks') && <p role="alert" className={errorClass}>{at('blocks')}</p>}
       {draft.blocks.map((b, bi) => (
-        <section key={b.key} aria-label={m.blockN(bi + 1)} className="min-w-0 space-y-3 rounded border border-gray-500 p-3">
-          <h3 className="font-semibold">{m.blockN(bi + 1)}</h3>
+        <section key={b.key} aria-label={m.blockN(bi + 1)} className="min-w-0 space-y-3 gg-card p-4">
+          <h3>{m.blockN(bi + 1)}</h3>
           {draft.blocks.length > 1 && (
             <div className="flex flex-wrap gap-3">
               <MoveButton id={moveId(b.key, 'up')} label={m.moveUp(m.blockWhat(bi + 1))} short={m.moveUpShort} can={bi > 0} onMove={() => shift(b.key, 'up', (d) => moveBlock(d, bi, -1))} />

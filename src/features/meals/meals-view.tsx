@@ -82,10 +82,10 @@ function MealItem({ meal, tz }: { meal: Meal; tz: string }) {
   const time = timeIn(meal.eatenAt, tz);
   const label = `${kind} ${m.at(time)}`;
   return (
-    <li className="space-y-2 rounded border border-gray-500 p-3">
-      <h3 className="font-semibold">{kind} <span className="font-normal">{m.at(time)}</span></h3>
+    <li className="space-y-2 gg-card p-4">
+      <h3>{kind} <span className="font-normal">{m.at(time)}</span></h3>
       <p className="whitespace-pre-wrap break-words">{meal.description}</p>
-      <p className="text-sm break-words">{valuesOf(meal)}</p>
+      <p className="text-sm font-semibold text-gg-muted">{valuesOf(meal)}</p>
       {!meal.confirmed && <p className="text-sm font-medium">{m.notConfirmed}</p>}
       {meal.source === 'ai' && <p className="text-sm">{m.fromEstimate}</p>}
       {meal.photoId && <MealPhoto key={meal.photoId} photoId={meal.photoId} mealLabel={label} />}
@@ -95,20 +95,20 @@ function MealItem({ meal, tz }: { meal: Meal; tz: string }) {
 
 function ConsentMissing({ kinds, athleteId }: { kinds: string[]; athleteId: string }) {
   return (
-    <div role="alert" className="mx-auto max-w-md space-y-2 p-6 text-center">
-      <h2 className="text-lg font-semibold">{m.consentTitle(kindNames(kinds))}</h2>
+    <div role="alert" className="gg-card mx-auto max-w-md space-y-2 p-6 text-center">
+      <h2>{m.consentTitle(kindNames(kinds))}</h2>
       <p className="text-sm">{m.consentHelp}</p>
-      <p><Link href={`/athletes/${athleteId}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{m.consentLink}</Link></p>
+      <p><Link href={`/athletes/${athleteId}`} className="inline-flex min-h-11 items-center">{m.consentLink}</Link></p>
     </div>
   );
 }
 
 function DayNav({ date, today, onChange }: { date: string; today: string; onChange: (d: string) => void }) {
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className="gg-card flex flex-wrap items-end gap-3 p-4">
       <button type="button" className={btnClass} onClick={() => onChange(shiftDay(date, -1))}>{m.prevDay}</button>
       <div className="min-w-0">
-        <label htmlFor="meal-day" className="block text-sm font-medium">{m.day}</label>
+        <label htmlFor="meal-day" className="block">{m.day}</label>
         <input id="meal-day" type="date" className={fieldClass} value={date} max={today}
           onChange={(e) => { if (ISO_DAY.test(e.target.value)) onChange(e.target.value); }} />
       </div>
@@ -138,7 +138,7 @@ export function MealsView({ athleteId }: { athleteId: string }) {
     <div className="space-y-4">
       <p className="text-sm">{m.intro}</p>
       <DayNav date={date} today={today} onChange={setDate} />
-      <h2 className="text-xl font-semibold">{m.dayHeading(dayText(date))}</h2>
+      <h2>{m.dayHeading(dayText(date))}</h2>
       {state.s === 'loading' && <StateLoading slow={slow} onRetry={retry} />}
       {state.s === 'failed' && (state.offline ? <StateOffline /> : <StateError onRetry={retry} />)}
       {state.s === 'ready' && (

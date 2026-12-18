@@ -40,10 +40,10 @@ const kindNames = (kinds: string[]) => kinds.map((k) => messages.consents.kind[k
 
 function ConsentMissing({ kinds, athleteId }: { kinds: string[]; athleteId: string }) {
   return (
-    <div role="alert" className="mx-auto max-w-md space-y-2 p-6 text-center">
-      <h2 className="text-lg font-semibold">{m.consentTitle(kindNames(kinds))}</h2>
+    <div role="alert" className="gg-card mx-auto max-w-md space-y-2 p-6 text-center">
+      <h2>{m.consentTitle(kindNames(kinds))}</h2>
       <p className="text-sm">{m.consentHelp}</p>
-      <p><Link href={`/athletes/${athleteId}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{m.consentLink}</Link></p>
+      <p><Link href={`/athletes/${athleteId}`} className="inline-flex min-h-11 items-center">{m.consentLink}</Link></p>
     </div>
   );
 }
@@ -51,7 +51,7 @@ function ConsentMissing({ kinds, athleteId }: { kinds: string[]; athleteId: stri
 function MetricPicker({ value, onChange }: { value: Metric; onChange: (v: Metric) => void }) {
   return (
     <div className="max-w-xs">
-      <label htmlFor="measurement-metric" className="block text-sm font-medium">{m.metricLabel}</label>
+      <label htmlFor="measurement-metric" className="block">{m.metricLabel}</label>
       <select id="measurement-metric" className={selectClass} value={value}
         onChange={(e) => { const v = e.target.value as Metric; if (METRICS.includes(v)) onChange(v); }}>
         {METRICS.map((k) => <option key={k} value={k}>{m.metric[k]}</option>)}
@@ -60,16 +60,22 @@ function MetricPicker({ value, onChange }: { value: Metric; onChange: (v: Metric
   );
 }
 
+function deltaClass(value: number) {
+  if (value < 0) return 'gg-number text-gg-green';
+  if (value > 0) return 'gg-number text-gg-blue';
+  return 'gg-number';
+}
+
 /** Último registro e as diferenças para o primeiro e para o anterior a ele (RF-9.2, L-52). */
 function SummaryCard({ summary, unit }: { summary: Summary; unit: string }) {
   const { first, previous, last } = summary;
   return (
-    <section aria-labelledby="measurement-summary-title" className="space-y-2 rounded border border-gray-500 p-4">
-      <h2 id="measurement-summary-title" className="text-lg font-semibold">{m.lastTitle}</h2>
-      <p className="text-xl font-semibold">{m.valueOn(formatValue(last.value), unit, formatDay(last.date))}</p>
+    <section aria-labelledby="measurement-summary-title" className="space-y-2 gg-card p-4">
+      <h2 id="measurement-summary-title">{m.lastTitle}</h2>
+      <p className="gg-number">{m.valueOn(formatValue(last.value), unit, formatDay(last.date))}</p>
       <ul className="space-y-1 text-sm">
-        <li><span className="font-semibold">{m.delta(formatDelta(summary.deltaFromFirst), unit)}</span> {m.sinceFirst} {m.compared(formatValue(first.value), unit, formatDay(first.date))}</li>
-        <li><span className="font-semibold">{m.delta(formatDelta(summary.deltaFromPrevious), unit)}</span> {m.sincePrevious} {m.compared(formatValue(previous.value), unit, formatDay(previous.date))}</li>
+        <li><span className={deltaClass(summary.deltaFromFirst)}>{m.delta(formatDelta(summary.deltaFromFirst), unit)}</span> {m.sinceFirst} {m.compared(formatValue(first.value), unit, formatDay(first.date))}</li>
+        <li><span className={deltaClass(summary.deltaFromPrevious)}>{m.delta(formatDelta(summary.deltaFromPrevious), unit)}</span> {m.sincePrevious} {m.compared(formatValue(previous.value), unit, formatDay(previous.date))}</li>
       </ul>
     </section>
   );

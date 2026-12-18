@@ -30,7 +30,7 @@ describe('aparelhos: seis estados e ações (critério 18)', () => {
     expect(screen.getByText('Este aparelho')).toBeInTheDocument();
     expect(screen.getByText('Celular Exemplo')).toBeInTheDocument();
     expect(screen.getByText(/Aplicativo · Último uso: 16\/12\/2026 09:05/)).toBeInTheDocument();
-    for (const b of screen.getAllByRole('button')) expect(b.className).toContain('min-h-11');
+    for (const b of screen.getAllByRole('button')) expect(b).toHaveClass('gg-secondary');
   });
   it('vazio: só o aparelho atual mostra "Nenhum outro aparelho com sessão aberta."', async () => {
     server.use(http.get(URL_LIST, () => HttpResponse.json(list(false))));

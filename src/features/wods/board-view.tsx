@@ -10,7 +10,7 @@ import { isUuid, type WodBoard } from './api';
 const m = messages.wods.board;
 type Group = WodBoard['groups'][number];
 type Entry = Group['entries'][number];
-const linkClass = 'inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 
 /** Tempo em minutos e segundos (com horas e fração só quando há). 90000 vira "1:30". */
 export function formatTimeMs(ms: number): string {
@@ -49,10 +49,10 @@ export function BoardGroups({ board }: { board: WodBoard }) {
     <div className="space-y-6">
       {scales.map((scale) => (
         <section key={scale} aria-labelledby={`board-${scale}`} className="space-y-3">
-          <h2 id={`board-${scale}`} className="text-xl font-semibold">{scale === 'rx' ? m.rx : m.scaled}</h2>
+          <h2 id={`board-${scale}`}>{scale === 'rx' ? m.rx : m.scaled}</h2>
           {board.groups.filter((g) => g.scale === scale).map((g) => (
             <div key={g.resultKind} className="space-y-2">
-              <h3 className="font-medium">{m.kind[g.resultKind]}</h3>
+              <h3>{m.kind[g.resultKind]}</h3>
               <ResponsiveTable label={m.sectionLabel(scale === 'rx' ? m.rx : m.scaled, m.kind[g.resultKind]!)} rows={g.entries.map((e) => ({ ...e, id: e.athleteId ?? `${scale}-${e.position}` }))} columns={columns(g)} />
             </div>
           ))}
@@ -81,7 +81,7 @@ export function BoardView({ wodId }: { wodId: string }) {
   return (
     <div className="space-y-4">
       <p><a href={`/wods/${wodId}`} className={linkClass}>{m.back}</a></p>
-      <h1 className="text-2xl font-semibold">{m.title}</h1>
+      <h1>{m.title}</h1>
       {isUuid(wodId) ? <Loaded wodId={wodId} /> : <StateEmpty title={messages.wods.notFound} />}
     </div>
   );

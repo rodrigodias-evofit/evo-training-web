@@ -12,12 +12,12 @@ import { useWeekVersion } from './hooks';
 import type { WeekVersion } from './api';
 
 const m = messages.weekRequest;
-const linkClass = 'inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 
 function Notice({ v }: { v: WeekVersion }) {
   const g = v.generation;
   if (g?.status === 'failed') return <GenerationFailed code={g.failureCode} />;
-  if (g?.status === 'succeeded' && v.state === 'draft') return <div className="rounded border border-gray-300 p-3"><p className="font-semibold">{m.page.ready}</p><p>{m.page.readyHelp}</p></div>;
+  if (g?.status === 'succeeded' && v.state === 'draft') return <div className="gg-card p-4"><p className="font-semibold">{m.page.ready}</p><p>{m.page.readyHelp}</p></div>;
   if (v.state === 'draft' && v.source !== 'ai') return <p className="font-semibold">{m.page.readyManual}</p>;
   return null;
 }
@@ -44,7 +44,7 @@ export function WeekVersionScreen({ versionId, isCoach, review: Review }: { vers
   return (
     <div className="space-y-4">
       <p><Link href={`/athletes/${v.athleteId}`} className={linkClass}>{m.page.backToAthlete}</Link></p>
-      <h1 className="break-words text-2xl font-semibold">{m.page.title(formatDay(v.startDate))}</h1>
+      <h1 className="break-words">{m.page.title(formatDay(v.startDate))}</h1>
       <p>{m.page.meta(v.versionNo, m.state[v.state] ?? v.state, m.intentName[v.intent] ?? v.intent)}</p>
       <div role="status" aria-live="polite">{!w.generating && <Notice v={v} />}</div>
       {w.generating && <GeneratingState version={v} canAct={isCoach} />}

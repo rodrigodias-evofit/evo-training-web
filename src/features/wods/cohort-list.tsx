@@ -9,7 +9,7 @@ import type { Cohort } from './api';
 import { CohortForm } from './cohort-form';
 
 const m = messages.cohorts;
-const linkClass = 'inline-flex min-h-11 items-center font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 
 const columns: Column<Cohort>[] = [
   {
@@ -27,7 +27,7 @@ function List({ archived }: { archived: boolean }) {
       {() => (
         <div className="space-y-4">
           {list.items.length === 0 ? <StateEmpty title={m.empty} /> : <ResponsiveTable label={m.list} rows={list.items} columns={columns} />}
-          {list.moreFailed && <p role="alert" className="text-sm font-medium text-red-800">{m.loadMoreError}</p>}
+          {list.moreFailed && <p role="alert" className="text-sm gg-error">{m.loadMoreError}</p>}
           {list.hasMore && <button type="button" className={btnClass} disabled={list.loadingMore} onClick={() => { void list.loadMore(); }}>{m.loadMore}</button>}
         </div>
       )}
@@ -46,7 +46,7 @@ export function CohortList({ canEdit }: { canEdit: boolean }) {
       {canEdit && !creating && <div className="flex justify-end"><button type="button" className={btnClass} onClick={() => { setCreating(true); setNote(null); }}>{m.newButton}</button></div>}
       {creating && <CohortForm onCancel={() => setCreating(false)} onCreated={() => { setCreating(false); setNote(m.created); setVersion((v) => v + 1); }} />}
       {note && <p role="status" className="text-sm font-medium">{note}</p>}
-      <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+      <label className="flex min-h-11 items-center gap-2">
         <input type="checkbox" className="size-5" checked={archived} onChange={(e) => setArchived(e.target.checked)} />
         {m.showArchived}
       </label>

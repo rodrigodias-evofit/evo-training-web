@@ -15,7 +15,7 @@ const num = (n: number | null) => (n === null ? m.dash : formatDecimal(n, Number
 
 const columns: Column<SessionSet>[] = [
   { key: 'set', label: m.setCols.set, cell: (s) => String(s.setNo) },
-  { key: 'load', label: m.setCols.load, cell: (s) => num(s.loadKg) },
+  { key: 'load', label: m.setCols.load, cell: (s) => <span className={s.loadKg === null ? undefined : 'gg-load'}>{num(s.loadKg)}</span> },
   { key: 'reps', label: m.setCols.reps, cell: (s) => (s.reps === null ? m.dash : String(s.reps)) },
   { key: 'rpe', label: m.setCols.rpe, cell: (s) => num(s.rpe) },
   { key: 'done', label: m.setCols.done, cell: (s) => (s.done ? m.yes : m.no) },
@@ -36,9 +36,9 @@ function Ready({ s, athleteId }: { s: SessionDetailData; athleteId: string }) {
   const groups = groupSets(s.sets);
   return (
     <div className="space-y-4">
-      <p><Link href={`/athletes/${athleteId}/sessions`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{m.backToList}</Link></p>
+      <p><Link href={`/athletes/${athleteId}/sessions`} className="inline-flex min-h-11 items-center">{m.backToList}</Link></p>
       <section aria-labelledby="session-title" className="space-y-2">
-        <h1 id="session-title" className="text-2xl font-semibold">{m.detailTitle}</h1>
+        <h1 id="session-title">{m.detailTitle}</h1>
         {s.madeOnSupersededVersion && (
           <div className="space-y-1"><SupersededBadge /><p className="text-sm">{m.supersededHelp}</p></div>
         )}
@@ -51,15 +51,15 @@ function Ready({ s, athleteId }: { s: SessionDetailData; athleteId: string }) {
       </section>
       {s.note && (
         <section aria-labelledby="session-note" className="space-y-1">
-          <h2 id="session-note" className="text-lg font-semibold">{m.noteTitle}</h2>
+          <h2 id="session-note">{m.noteTitle}</h2>
           <p className="whitespace-pre-wrap break-words">{s.note}</p>
         </section>
       )}
       <section aria-labelledby="session-sets" className="space-y-3">
-        <h2 id="session-sets" className="text-lg font-semibold">{m.setsTitle}</h2>
+        <h2 id="session-sets">{m.setsTitle}</h2>
         {groups.length === 0 ? <StateEmpty title={m.noSets} /> : groups.map((g) => (
           <div key={g.exerciseId} className="space-y-1">
-            <h3 className="font-medium">{g.name}</h3>
+            <h3>{g.name}</h3>
             <ResponsiveTable label={m.exerciseSets(g.name)} rows={g.sets} columns={columns} />
           </div>
         ))}

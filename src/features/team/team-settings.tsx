@@ -4,7 +4,7 @@ import { apiBrowser } from '@/api/browser';
 import type { components } from '@/api/schema';
 import { LoadView, useLoad } from '@/features/auth';
 import { messages } from '@/lib/messages.pt-BR';
-import { DEFAULT_ACCENT, applyAccent, evaluateTheme, normalizeHex } from '@/lib/theme';
+import { DEFAULT_ACCENT, accentForeground, applyAccent, evaluateTheme, normalizeHex } from '@/lib/theme';
 import { attempt, errorText, Field, btnClass, errorClass, primaryClass } from '@/features/shared';
 
 type Team = components['schemas']['TeamResponse'];
@@ -12,7 +12,7 @@ const m = messages.team;
 
 /** Amostra em SVG: o atributo `fill` não é bloqueado pela CSP (o atributo `style` é, L-75). */
 function Sample({ hex }: { hex: string }) {
-  const fg = evaluateTheme(hex).textColor === 'white' ? '#FFFFFF' : '#000000';
+  const fg = accentForeground(hex);
   return (
     <svg role="img" aria-label={`${m.sample}: ${hex}`} viewBox="0 0 240 48" className="h-12 w-full max-w-60 rounded">
       <rect width="240" height="48" rx="6" fill={hex} />
@@ -73,18 +73,18 @@ function Form({ team, onSaved }: { team: Team; onSaved: (t: Team) => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="max-w-md space-y-5" noValidate>
+    <form onSubmit={submit} className="gg-card p-4 max-w-md space-y-5" noValidate>
       {errors.form && <p role="alert" className={errorClass}>{errors.form}</p>}
       <Field id="team-name" label={m.name} name="name" required maxLength={80} value={name} error={errors.name} onChange={(e) => setName(e.target.value)} />
       <div>
-        <label htmlFor="team-color" className="block text-sm font-medium">{m.colorText}</label>
+        <label htmlFor="team-color" className="block">{m.colorText}</label>
         <div className="mt-1 flex items-stretch gap-3">
           <input id="team-picker" type="color" aria-label={m.colorPicker} value={preview.toLowerCase()} onChange={(e) => setColorText(e.target.value.toUpperCase())}
-            className="h-11 min-h-11 w-14 shrink-0 cursor-pointer rounded border border-gray-500 p-1 focus-visible:outline-2 focus-visible:outline-offset-2" />
+            className="h-11 min-h-11 w-14 shrink-0 cursor-pointer rounded-[10px] border border-gg-line p-1 focus-visible:outline-2 focus-visible:outline-offset-2" />
           <input id="team-color" name="accentHex" inputMode="text" autoComplete="off" spellCheck={false} maxLength={7} placeholder={DEFAULT_ACCENT}
             value={colorText} onChange={(e) => setColorText(e.target.value)} aria-invalid={colorError ? true : undefined}
             aria-describedby={colorError ? 'team-color-err' : undefined}
-            className="block min-h-11 w-full rounded border border-gray-500 px-3 py-2 font-mono focus-visible:outline-2 focus-visible:outline-offset-2 aria-[invalid=true]:border-red-800" />
+            className="gg-field font-mono" />
         </div>
         {colorError && <p id="team-color-err" role="alert" className={errorClass}>{colorError}</p>}
       </div>

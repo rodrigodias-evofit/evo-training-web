@@ -30,18 +30,18 @@ export function AthleteHeader({ athleteId, isAdmin, consentsSection: Consents }:
       return (
         <div className="space-y-2">
           <StateEmpty title={m.notFound} />
-          <p className="text-center"><Link href="/athletes" className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{m.back}</Link></p>
+          <p className="text-center"><Link href="/athletes" className="inline-flex min-h-11 items-center">{m.back}</Link></p>
         </div>
       );
     default: {
       const a = state.data;
       return (
         <div className="space-y-6">
-          <header className="space-y-1">
-            <h1 className="break-words text-2xl font-semibold">{a.name}</h1>
+          <header className="gg-focus space-y-1">
+            <p className="gg-chip gg-highlight mb-3">{m.stateLine(m.state[a.status])}</p>
+            <h1 className="break-words">{a.name}</h1>
             <p className="break-all">{a.email}</p>
-            <p>{m.stateLine(m.state[a.status])}</p>
-            <p>{m.coachLine(a.coach?.name ?? m.noCoach)}</p>
+            <p className="text-sm text-gg-muted-dark">{m.coachLine(a.coach?.name ?? m.noCoach)}</p>
           </header>
           {isAdmin && <CoachSelect athleteId={athleteId} current={a.coach} onChanged={() => detail.reload(true)} />}
           {Consents && <Consents athleteId={a.id} consents={a.consents} />}

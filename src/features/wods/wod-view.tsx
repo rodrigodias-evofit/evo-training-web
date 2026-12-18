@@ -47,8 +47,8 @@ export function WodView({ wod, meta, note }: { wod: Wod; meta: WodMeta; note?: s
         {wod.notes && <><dt className="font-medium">{m.view.notes}</dt><dd className="break-words">{wod.notes}</dd></>}
       </dl>
       {wod.blocks.map((b) => (
-        <section key={b.id} aria-label={b.title ?? m.view.blockFallback(b.position)} className="space-y-2 rounded border border-gray-400 p-3">
-          <h2 className="font-semibold">{b.title ?? m.view.blockFallback(b.position)}</h2>
+        <section key={b.id} aria-label={b.title ?? m.view.blockFallback(b.position)} className="space-y-2 gg-card p-4">
+          <h2>{b.title ?? m.view.blockFallback(b.position)}</h2>
           {b.description && <p className="break-words">{b.description}</p>}
           <ul className="space-y-3">
             {b.movements.map((x) => (

@@ -25,7 +25,7 @@ function FailureNotice({ f }: { f: SeenFailure }) {
 export function PainAlertQueue() {
   const q = usePainQueue();
   const columns: Column<PainAlert>[] = [
-    { key: 'athlete', label: m.cols.athlete, cell: (a) => <Link href={`/athletes/${a.athleteId}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{a.athleteName}</Link> },
+    { key: 'athlete', label: m.cols.athlete, cell: (a) => <Link href={`/athletes/${a.athleteId}`} className="inline-flex min-h-11 items-center">{a.athleteName}</Link> },
     { key: 'exercise', label: m.cols.exercise, cell: (a) => a.exerciseName },
     { key: 'when', label: m.cols.when, cell: (a) => `${formatDate(a.createdAt)} ${formatTime(a.createdAt)}` },
     { key: 'note', label: m.cols.note, cell: (a) => a.note ?? m.noNote },

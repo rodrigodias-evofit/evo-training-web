@@ -11,7 +11,7 @@ test.beforeEach(async ({ request }) => { await control(request, 'reset'); });
 async function login(page: Page, email = EMAIL, enters = email !== 'bloqueado@exemplo.test') {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   if (enters) await page.waitForURL(/\/(athletes|privacy\/terms)$/);
 }
@@ -40,7 +40,7 @@ test('login correto entra no layout, cookie HttpOnly e token fora do JavaScript'
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(EMAIL);
-  await page.getByLabel('Senha').fill('senha-de-teste-10');
+  await page.getByLabel('Senha', { exact: true }).fill('senha-de-teste-10');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/athletes$/);
   await expect(page.getByRole('heading', { name: 'Alunos' })).toBeVisible();
@@ -58,7 +58,7 @@ test('login correto entra no layout, cookie HttpOnly e token fora do JavaScript'
 test('senha errada mostra o erro e mantém o e-mail', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(EMAIL);
-  await page.getByLabel('Senha').fill('errada');
+  await page.getByLabel('Senha', { exact: true }).fill('errada');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByText('E-mail ou senha incorretos.')).toBeVisible();
   await expect(page.locator('form [role="alert"]')).toHaveText('E-mail ou senha incorretos.');
@@ -79,7 +79,7 @@ test.describe('360 px e teclado', () => {
     await page.goto('/login');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    for (const loc of [page.getByLabel('E-mail'), page.getByLabel('Senha'), page.getByRole('button', { name: 'Entrar' })]) {
+    for (const loc of [page.getByLabel('E-mail'), page.getByLabel('Senha', { exact: true }), page.getByRole('button', { name: 'Entrar' })]) {
       const box = await loc.boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
@@ -92,7 +92,7 @@ test.describe('360 px e teclado', () => {
     await expect(page.getByLabel('E-mail')).toBeFocused();
     await page.keyboard.type(EMAIL);
     await page.keyboard.press('Tab');
-    await expect(page.getByLabel('Senha')).toBeFocused();
+    await expect(page.getByLabel('Senha', { exact: true })).toBeFocused();
     await page.keyboard.type('senha-de-teste-10');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/athletes$/);
@@ -211,9 +211,12 @@ test.describe('telas novas em 360 px e só com teclado', () => {
     await login(page, 'termos@exemplo.test');
     await expect(page).toHaveURL(/\/privacy\/terms$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-    for (const box of await page.getByRole('checkbox').all()) {
+    const terms = page.getByRole('checkbox');
+    await expect(terms).toHaveCount(2);
+    for (const box of await terms.all()) {
       await box.focus();
       await page.keyboard.press('Space');
+      await expect(box).toBeChecked();
     }
     const go = page.getByRole('button', { name: 'Continuar' });
     await go.focus();

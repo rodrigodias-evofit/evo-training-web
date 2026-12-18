@@ -13,7 +13,7 @@ test.beforeEach(async ({ request }) => { await control(request, 'reset'); });
 async function login(page: Page, email = 'aluno@exemplo.test') { // este usuário falso é treinador
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/\/athletes$/);
 }

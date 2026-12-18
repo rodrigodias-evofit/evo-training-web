@@ -13,7 +13,7 @@ import { createKeyHolder, keepsKey } from './key-holder';
 import { createWeekErrorText, missingFields } from './week-errors';
 
 const m = messages.weekRequest;
-const linkClass = 'inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 
 function Form({ athleteId, options, startDate, onDate, onReload }: { athleteId: string; options: IntentOptions; startDate: string; onDate: (d: string) => void; onReload: () => void }) {
   const [intentPick, setIntentPick] = useState<Intent | ''>('');
@@ -52,7 +52,7 @@ function Form({ athleteId, options, startDate, onDate, onReload }: { athleteId: 
       <Field type="date" label={m.startDate} hint={m.startDateHint} value={startDate} onChange={(e) => onDate(e.target.value)} required />
       <IntentPicker options={options} value={intent} onChange={setIntentPick} />
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{m.startedFromLegend}</legend>
+        <legend>{m.startedFromLegend}</legend>
         {(['previous', 'ai', 'empty'] as const).map((k) => {
           const disabled = k === 'previous' && !options.previousPublished;
           const id = `from-${k}`;
@@ -79,13 +79,13 @@ function Form({ athleteId, options, startDate, onDate, onReload }: { athleteId: 
         </div>
       )}
       {profileMissing && (
-        <div role="alert" className="space-y-1 rounded border border-gray-500 p-3">
+        <div role="alert" className="space-y-1 gg-card p-4">
           <p>{m.profileIncomplete(missingFields(options.profileMissing))}</p>
           <Link href={`/athletes/${athleteId}/profile`} className={linkClass}>{m.profileLink}</Link>
         </div>
       )}
       <div role="status" aria-live="polite">{busy && m.submitting}</div>
-      {error && <p role="alert" className="font-medium text-red-800">{error}</p>}
+      {error && <p role="alert" className="gg-error">{error}</p>}
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={!ready || busy} className={primaryClass}>{busy ? m.submitting : m.submit}</button>
         <Link href={`/athletes/${athleteId}`} className={`${btnClass} inline-flex items-center`}>{m.back}</Link>
@@ -111,7 +111,7 @@ export function NewWeekForm({ athleteId }: { athleteId: string }) {
   }
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{m.title}</h1>
+      <h1>{m.title}</h1>
       {body}
     </div>
   );

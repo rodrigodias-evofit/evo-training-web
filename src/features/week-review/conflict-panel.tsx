@@ -15,8 +15,8 @@ export function ConflictPanel({ changes, theirState, canKeep, myText, onKeep, on
 }) {
   const [asking, setAsking] = useState(false);
   return (
-    <section role="alert" aria-labelledby="conflict-title" className="space-y-3 rounded border-2 border-red-800 p-3">
-      <h2 id="conflict-title" className="font-semibold text-red-900"><span aria-hidden="true">✖ </span>{m.conflictTitle}</h2>
+    <section role="alert" aria-labelledby="conflict-title" className="space-y-3 gg-danger p-3">
+      <h2 id="conflict-title"><span aria-hidden="true">✖ </span>{m.conflictTitle}</h2>
       <p className="text-sm">{m.conflictHelp}</p>
       {theirState !== 'draft' && theirState !== 'in_review' && <p className="text-sm font-medium">{m.conflictState(m.state[theirState] ?? theirState)}</p>}
       {changes.length === 0 ? <p className="text-sm">{m.conflictNoDiff}</p> : (
@@ -32,11 +32,11 @@ export function ConflictPanel({ changes, theirState, canKeep, myText, onKeep, on
       )}
       <details>
         <summary className="min-h-11 cursor-pointer py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2">{m.conflictCopy}</summary>
-        <label htmlFor="conflict-text" className="block text-sm font-medium">{m.conflictCopyLabel}</label>
-        <textarea id="conflict-text" readOnly rows={8} value={myText} className="mt-1 block w-full rounded border border-gray-500 p-2 text-sm" />
+        <label htmlFor="conflict-text" className="block">{m.conflictCopyLabel}</label>
+        <textarea id="conflict-text" readOnly rows={8} value={myText} className="mt-1 gg-field" />
       </details>
       {asking ? (
-        <div role="alertdialog" aria-label={m.conflictTheirsAsk} className="space-y-2 rounded border border-gray-500 p-3">
+        <div role="alertdialog" aria-label={m.conflictTheirsAsk} className="space-y-2 gg-card p-4">
           <p className="font-medium">{m.conflictTheirsAsk}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnClass} onClick={onTheirs}>{m.conflictTheirsYes}</button>

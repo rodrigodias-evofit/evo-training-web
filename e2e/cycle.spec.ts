@@ -55,7 +55,7 @@ async function login(page: Page, email: string) {
   for (let i = 0; i < 5; i++) {
     await page.goto(`${web.base}/login`);
     await page.getByLabel('E-mail').fill(email);
-    await page.getByLabel('Senha').fill(seed.password);
+    await page.getByLabel('Senha', { exact: true }).fill(seed.password);
     await page.getByRole('button', { name: 'Entrar' }).click();
     try {
       await page.waitForURL(/\/athletes$/, { timeout: 10_000 });

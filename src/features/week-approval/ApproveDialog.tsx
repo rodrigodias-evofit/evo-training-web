@@ -12,7 +12,7 @@ import { NewVersionButton } from './NewVersionButton';
 import { PublishedBanner } from './PublishedBanner';
 
 const m = messages.weekApproval;
-const linkClass = 'inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 
 function Loaded({ version, onChanged }: { version: WeekVersion; onChanged: () => void }) {
   const data = useApprovalData(version.versionId);
@@ -82,7 +82,7 @@ export function ApproveDialog({ versionId, isCoach }: { versionId: string; isCoa
   }
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{m.title}</h1>
+      <h1>{m.title}</h1>
       {body}
     </div>
   );

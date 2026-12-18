@@ -37,7 +37,7 @@ export function ItemEditor({ item, focusField, onApply, onClose }: { item: Draft
   const errorCount = Object.keys(errors).length;
   return (
     <EditorDialog title={title} changed={changed} applyLabel={m.apply} focusId={focusField && editorField(focusField)} onApply={apply} onClose={onClose}>
-      {item?.change?.state === 'pending' && <p role="status" className="rounded border border-blue-800 p-2 text-sm">{m.pendingEdit}</p>}
+      {item?.change?.state === 'pending' && <p role="status" className="gg-info p-2 text-sm">{m.pendingEdit}</p>}
       {errorCount > 0 && <p role="alert" className={errorClass}>{m.editorFix}</p>}
       <section className="space-y-2">
         {searching ? (
@@ -60,7 +60,7 @@ export function ItemEditor({ item, focusField, onApply, onClose }: { item: Draft
       <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-6" checked={form.perSide} onChange={(e) => set('perSide', e.target.checked)} />{m.perSideField}</label>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor={editorField('loadKind')} className="block text-sm font-medium">{m.loadKind}</label>
+          <label htmlFor={editorField('loadKind')} className="block">{m.loadKind}</label>
           <select id={editorField('loadKind')} className={selectClass} value={form.loadKind} aria-invalid={errors.loadKind ? true : undefined} onChange={(e) => pickLoadKind(e.target.value as LoadKind)}>
             <option value="none">{m.loadNone}</option>
             <option value="pct_1rm">{m.loadPctOption}</option>
@@ -74,8 +74,8 @@ export function ItemEditor({ item, focusField, onApply, onClose }: { item: Draft
       </div>
       <Field id={editorField('rpe')} label={m.rpe} inputMode="decimal" value={form.rpe} error={errors.rpe} hint={m.rpeHint} onChange={(e) => set('rpe', e.target.value)} />
       <div>
-        <label htmlFor={editorField('note')} className="block text-sm font-medium">{m.note}</label>
-        <textarea id={editorField('note')} rows={2} className="mt-1 block w-full rounded border border-gray-500 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2" value={form.note}
+        <label htmlFor={editorField('note')} className="block">{m.note}</label>
+        <textarea id={editorField('note')} rows={2} className="mt-1 gg-field" value={form.note}
           aria-describedby="ed-note-hint" aria-invalid={errors.note ? true : undefined} onChange={(e) => set('note', e.target.value)} />
         <p id="ed-note-hint" className="mt-1 text-sm">{m.noteHealth} <span aria-live="polite">{m.noteCount(form.note.length)}</span></p>
         {errors.note && <p role="alert" className={errorClass}>{m.noteCount(form.note.length)}</p>}

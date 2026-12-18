@@ -103,8 +103,8 @@ export function WodPdfPanel({ wodId }: { wodId: string }) {
   const { state, slow, reload, slowWait } = useWodPdfMeta(wodId);
   const view: Loaded<WodPdfMeta> = state.status === 'ready' ? state : state.status === 'notFound' ? { status: 'error' } : state.status === 'loading' ? { status: 'loading' } : { status: state.status };
   return (
-    <section aria-labelledby="wod-pdf-title" className="space-y-3 rounded border border-gray-300 p-4">
-      <h2 id="wod-pdf-title" className="text-lg font-semibold">{m.title}</h2>
+    <section aria-labelledby="wod-pdf-title" className="space-y-3 gg-card p-4">
+      <h2 id="wod-pdf-title">{m.title}</h2>
       <LoadView state={view} slow={slow} reload={() => { void reload(); }}>
         {(meta) => <Body wodId={wodId} meta={meta} slowWait={slowWait} reload={reload} />}
       </LoadView>

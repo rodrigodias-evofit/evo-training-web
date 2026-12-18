@@ -28,8 +28,8 @@ export function CohortForm({ onCreated, onCancel }: { onCreated: (c: Cohort) => 
   }
   const taken = fail?.code === 'CONFLICT';
   return (
-    <form onSubmit={(e) => { void submit(e); }} noValidate aria-labelledby="cohort-new-title" className="max-w-md space-y-4 rounded border border-gray-300 p-4">
-      <h2 id="cohort-new-title" className="text-lg font-semibold">{m.newTitle}</h2>
+    <form onSubmit={(e) => { void submit(e); }} noValidate aria-labelledby="cohort-new-title" className="max-w-md space-y-4 gg-card p-4">
+      <h2 id="cohort-new-title">{m.newTitle}</h2>
       <Field label={m.name} value={name} maxLength={80} autoComplete="off" required error={taken ? fail?.text : touched && name.trim() === '' ? m.nameRequired : null}
         onChange={(e) => { setName(e.target.value); setFail(null); }} />
       <AthletePicker selected={ids} onChange={(next) => { setIds(next); setFail(null); }} hint={m.membersHint} />

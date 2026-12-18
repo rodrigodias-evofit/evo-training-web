@@ -5,10 +5,10 @@ interface StateProps { title: string; description?: string; action?: { label: st
 
 function Box({ role, title, description, action }: StateProps & { role: 'status' | 'alert' }) {
   return (
-    <div role={role} className="mx-auto max-w-md p-6 text-center">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <div role={role} className="gg-card mx-auto max-w-md p-6 text-center">
+      <h2>{title}</h2>
       {description && <p className="mt-2 text-sm">{description}</p>}
-      {action && <button type="button" onClick={action.onClick} className="mt-4 min-h-11 min-w-11 rounded px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] focus-visible:outline-2 focus-visible:outline-offset-2">{action.label}</button>}
+      {action && <button type="button" onClick={action.onClick} className="mt-4 gg-primary">{action.label}</button>}
     </div>
   );
 }

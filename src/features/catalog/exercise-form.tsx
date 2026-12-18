@@ -50,19 +50,19 @@ export function ExerciseForm({ meta, initial, onSave, onCancel }: {
   }
 
   return (
-    <form onSubmit={(e) => { void submit(e); }} noValidate className="space-y-5">
+    <form onSubmit={(e) => { void submit(e); }} noValidate className="gg-card p-4 space-y-5">
       <Field label={f.name} value={v.namePt} maxLength={80} autoComplete="off" required
         error={on('EXERCISE_NAME_TAKEN') ? fail?.text : nameMissing ? f.nameRequired : null} onChange={(e) => set('namePt', e.target.value)} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor={`${id}-pattern`} className="block text-sm font-medium">{f.pattern}</label>
+          <label htmlFor={`${id}-pattern`} className="block">{f.pattern}</label>
           <select id={`${id}-pattern`} className={selectClass} value={v.patternCode} onChange={(e) => set('patternCode', e.target.value)}>
             <option value="">{f.choose}</option>
             {meta.patterns.map((p) => <option key={p.code} value={p.code}>{p.namePt}</option>)}
           </select>
         </div>
         <div>
-          <label htmlFor={`${id}-kind`} className="block text-sm font-medium">{f.kind}</label>
+          <label htmlFor={`${id}-kind`} className="block">{f.kind}</label>
           <select id={`${id}-kind`} className={selectClass} value={v.kind} onChange={(e) => set('kind', e.target.value as Kind)}>
             <option value="">{f.choose}</option>
             {KINDS.map((k) => <option key={k} value={k}>{m.kindName[k]}</option>)}
@@ -70,7 +70,7 @@ export function ExerciseForm({ meta, initial, onSave, onCancel }: {
         </div>
       </div>
       <fieldset aria-describedby={`${id}-regions-hint`} className="space-y-1">
-        <legend className="text-sm font-medium">{f.regionsLegend}</legend>
+        <legend>{f.regionsLegend}</legend>
         <p id={`${id}-regions-hint`} className="text-sm">{f.regionsHint}</p>
         <div className="grid gap-x-4 sm:grid-cols-2">
           {REGIONS.map((r) => (
@@ -95,7 +95,7 @@ export function ExerciseForm({ meta, initial, onSave, onCancel }: {
         </label>
       </div>
       <fieldset className="space-y-1">
-        <legend className="text-sm font-medium">{f.equipmentLegend}</legend>
+        <legend>{f.equipmentLegend}</legend>
         <div className="grid gap-x-4 sm:grid-cols-2">
           {meta.equipment.map((c) => (
             <label key={c.code} className={checkClass}>

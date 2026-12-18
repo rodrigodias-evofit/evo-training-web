@@ -12,7 +12,7 @@ export function Field({ label, error, hint, id, className, ...input }: Props) {
   const describedBy = [error ? `${fid}-err` : null, hint ? `${fid}-hint` : null].filter(Boolean).join(' ') || undefined;
   return (
     <div>
-      <label htmlFor={fid} className="block text-sm font-medium">{label}</label>
+      <label htmlFor={fid} className="block">{label}</label>
       {input.type === 'password' ? (
         <PasswordInput id={fid} label={label} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={className ?? fieldClass} {...input} />
       ) : (

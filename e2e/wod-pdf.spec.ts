@@ -11,7 +11,7 @@ test.beforeEach(async ({ request }) => { await request.post(`${MOCK}/__test/rese
 async function login(page: Page) {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill('aluno@exemplo.test'); // este usuário falso é treinador
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/\/athletes$/);
 }

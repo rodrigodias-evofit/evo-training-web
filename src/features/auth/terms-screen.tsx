@@ -43,23 +43,23 @@ function Pending({ docs, onStale }: { docs: Doc[]; onStale: () => void }) {
 
   return (
     <form onSubmit={submit} className="space-y-6" noValidate>
-      {failed && <p role="alert" className="text-sm font-medium text-red-800">{messages.terms.saveError}</p>}
+      {failed && <p role="alert" className="text-sm gg-error">{messages.terms.saveError}</p>}
       {docs.map((d) => (
         <section key={key(d)} aria-labelledby={`t-${d.docKind}`} className="space-y-2">
-          <h2 id={`t-${d.docKind}`} className="text-lg font-semibold">
+          <h2 id={`t-${d.docKind}`}>
             {messages.terms.kind[d.docKind]} <span className="text-sm font-normal">({messages.terms.version(d.version)})</span>
           </h2>
-          <div tabIndex={0} role="region" aria-label={messages.terms.kind[d.docKind]} className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded border border-gray-300 p-3 text-sm focus-visible:outline-2">
+          <div tabIndex={0} role="region" aria-label={messages.terms.kind[d.docKind]} className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words gg-card p-4 text-sm focus-visible:outline-2">
             {d.bodyPt}
           </div>
-          <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+          <label className="flex min-h-11 items-center gap-3">
             <input type="checkbox" className="size-6" checked={checked[key(d)] ?? false}
               onChange={(e) => setChecked((c) => ({ ...c, [key(d)]: e.target.checked }))} />
             {messages.terms.accept}<span className="sr-only"> {messages.terms.kind[d.docKind]}</span>
           </label>
         </section>
       ))}
-      <button type="submit" disabled={!all || busy} className="min-h-11 min-w-11 w-full rounded bg-[var(--accent)] px-4 py-2 text-[var(--accent-fg)] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-auto">
+      <button type="submit" disabled={!all || busy} className="w-full gg-primary">
         {busy ? messages.terms.saving : messages.terms.continue}
       </button>
     </form>
@@ -78,7 +78,7 @@ export function TermsScreen() {
           return (
             <>
               <StateEmpty title={messages.terms.done} />
-              <p className="text-center"><Link href="/athletes" className="inline-flex min-h-11 min-w-11 items-center rounded border border-gray-500 px-4 py-2 focus-visible:outline-2">{messages.terms.goOn}</Link></p>
+              <p className="text-center"><Link href="/athletes" className="gg-secondary">{messages.terms.goOn}</Link></p>
             </>
           );
         }

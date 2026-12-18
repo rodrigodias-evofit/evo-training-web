@@ -9,11 +9,11 @@ export function PublishedBanner({ approvedByName, publishedAt, changeSummary, de
 }) {
   const when = publishedAt ? `${formatDate(publishedAt)} às ${formatTime(publishedAt)}` : '';
   return (
-    <section aria-label={m.summary} className="space-y-2 rounded border border-gray-500 p-4">
+    <section aria-label={m.summary} className="space-y-2 gg-card p-4">
       <p className="break-words font-semibold">{approvedByName ? m.by(approvedByName, when) : m.byUnknown(when)}</p>
       {changeSummary && (
         <>
-          <h2 className="text-sm font-semibold">{m.summary}</h2>
+          <h2>{m.summary}</h2>
           <p className="whitespace-pre-line break-words">{changeSummary}</p>
         </>
       )}

@@ -52,8 +52,8 @@ export function useLeaveGuard(active: boolean) {
 /** Pergunta "Sair sem salvar?". */
 export function LeavePrompt({ logout, onStay, onLeave }: { logout: boolean; onStay: () => void; onLeave: () => void }) {
   return (
-    <div role="alertdialog" aria-labelledby="leave-title" className="space-y-2 rounded border-2 border-amber-800 bg-white p-3">
-      <h2 id="leave-title" className="font-semibold">{m.leaveTitle}</h2>
+    <div role="alertdialog" aria-labelledby="leave-title" className="space-y-2 gg-warning p-3">
+      <h2 id="leave-title">{m.leaveTitle}</h2>
       <p className="text-sm">{logout ? m.leaveLogoutHelp : m.leaveHelp}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={btnClass} onClick={onLeave}>{m.leaveYes}</button>

@@ -16,8 +16,8 @@ export function AthleteProfile({ athleteId, isCoach }: { athleteId: string; isCo
   return (
     <div className="space-y-8">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold">{messages.profile.title}</h1>
-        <Link href={`/athletes/${athleteId}`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.profile.back}</Link>
+        <h1>{messages.profile.title}</h1>
+        <Link href={`/athletes/${athleteId}`} className="inline-flex min-h-11 items-center">{messages.profile.back}</Link>
       </header>
       <ProfileSection athleteId={athleteId} canEdit={isCoach} equipment={meta.state.status === 'ready' ? meta.state.data.equipment : []} equipmentFailed={meta.state.status === 'error' || meta.state.status === 'offline'} />
       <MarksSection athleteId={athleteId} allowed={isCoach} />

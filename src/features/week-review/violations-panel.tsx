@@ -21,15 +21,15 @@ export function Where({ v }: { v: Violation }) {
  */
 export function ViolationsPanel({ errors, stale, canGo, onGo }: { errors: Violation[]; stale: boolean; canGo: (v: Violation) => boolean; onGo: (v: Violation) => void }) {
   return (
-    <section aria-labelledby="violations-title" className="space-y-2 rounded border-2 border-red-800 p-3">
-      <h2 id="violations-title" className="font-semibold text-red-900"><span aria-hidden="true">✖ </span>{m.violationsTitle(errors.length)}</h2>
+    <section aria-labelledby="violations-title" className="space-y-2 gg-danger p-3">
+      <h2 id="violations-title"><span aria-hidden="true">✖ </span>{m.violationsTitle(errors.length)}</h2>
       {stale && <p role="status" className="text-sm">{m.validationStale}</p>}
       {errors.length === 0 ? <p className="text-sm">{m.violationsNone}</p> : (
         <>
           <p className="text-sm">{m.violationsHelp}</p>
           <ul className="space-y-3">
             {errors.map((v, i) => (
-              <li key={`${v.rule}-${v.itemId ?? v.dayIndex ?? 'w'}-${i}`} className="space-y-1 border-t border-gray-300 pt-2">
+              <li key={`${v.rule}-${v.itemId ?? v.dayIndex ?? 'w'}-${i}`} className="space-y-1 border-t border-gg-line pt-2">
                 <p className="font-medium">{m.ruleLine(v.rule, v.title)}</p>
                 <Where v={v} />
                 {v.suggestion && <p className="text-sm">{v.suggestion}</p>}

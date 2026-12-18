@@ -20,13 +20,12 @@ describe('seis estados (critério 5)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
-  it('erro: alert com botão de 44 pontos', () => {
+  it('erro: alert com a ação principal para tentar de novo', () => {
     render(<StateError onRetry={() => {}} description="Falha de rede." />);
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível concluir. Tente de novo.');
     expect(screen.getByRole('alert')).toHaveTextContent('Falha de rede.');
     const b = screen.getByRole('button', { name: 'Tentar de novo' });
-    expect(b.className).toContain('min-h-11');
-    expect(b.className).toContain('min-w-11');
+    expect(b).toHaveClass('gg-primary');
   });
   it('sem internet: status', () => {
     render(<StateOffline keepsWorking="Seus treinos salvos continuam disponíveis." />);

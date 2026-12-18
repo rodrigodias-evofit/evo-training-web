@@ -10,7 +10,7 @@ import { createKeyHolder, keepsKey } from './key-holder';
 
 const m = messages.weekApproval;
 const COUNT_ORDER = ['up', 'down', 'swapped', 'added', 'removed', 'same', 'format_order'] as const;
-const linkClass = 'inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2';
+const linkClass = 'inline-flex min-h-11 items-center';
 
 function Where({ v }: { v: Violation }) {
   const parts = [v.dayIndex ? m.day(v.dayIndex) : null, v.exerciseName].filter(Boolean).join(' · ');
@@ -29,11 +29,11 @@ function Changes({ diff }: { diff: Diff }) {
     : diff.baseKind === 'previous_version' ? m.basePreviousVersion : m.baseNone;
   return (
     <section aria-labelledby="changes-title" className="space-y-2">
-      <h2 id="changes-title" className="text-lg font-semibold">{m.changesTitle}</h2>
+      <h2 id="changes-title">{m.changesTitle}</h2>
       <p className="text-sm">{base}</p>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
         {COUNT_ORDER.map((k) => (
-          <div key={k} className="flex justify-between gap-2 rounded border border-gray-300 px-2 py-1">
+          <div key={k} className="flex justify-between gap-2 gg-card px-2 py-1">
             <dt className="min-w-0 break-words text-sm">{m.count[k]}</dt>
             <dd className="font-semibold">{diff.counts[k]}</dd>
           </div>
@@ -89,29 +89,29 @@ export function ApprovePanel({ versionId, validation, diff, onPublished, onStale
     <div className="space-y-6">
       <Changes diff={diff} />
       {hard.length > 0 && (
-        <section aria-labelledby="rules-title" className="space-y-2 rounded border-2 border-gray-500 p-4">
-          <h2 id="rules-title" className="text-lg font-semibold">{m.rulesTitle}</h2>
+        <section aria-labelledby="rules-title" className="space-y-2 gg-card p-4">
+          <h2 id="rules-title">{m.rulesTitle}</h2>
           <p>{m.rulesHelp}</p>
           <ul className="space-y-2">{hard.map((v, i) => <Where key={`${v.rule}-${v.itemId ?? i}`} v={v} />)}</ul>
           <Link href={`/weeks/${versionId}`} className={linkClass}>{m.rulesFix}</Link>
         </section>
       )}
       {pending > 0 && (
-        <section aria-labelledby="pending-title" className="space-y-2 rounded border-2 border-gray-500 p-4">
-          <h2 id="pending-title" className="text-lg font-semibold">{m.pendingTitle}</h2>
+        <section aria-labelledby="pending-title" className="space-y-2 gg-card p-4">
+          <h2 id="pending-title">{m.pendingTitle}</h2>
           <p>{m.pendingText(pending)}</p>
           <Link href={`/weeks/${versionId}`} className={linkClass}>{m.rulesFix}</Link>
         </section>
       )}
       {groups.length > 0 && (
         <fieldset className="space-y-3">
-          <legend className="text-lg font-semibold">{m.warningsTitle}</legend>
+          <legend>{m.warningsTitle}</legend>
           <p className="text-sm">{m.warningsHelp}</p>
           {groups.map((rule) => {
             const items = validation.warnings.filter((w) => w.rule === rule);
             const id = `warn-${rule}`;
             return (
-              <div key={rule} className="space-y-1 rounded border border-gray-300 p-3">
+              <div key={rule} className="space-y-1 gg-card p-4">
                 <label htmlFor={id} className="flex min-h-11 items-center gap-3">
                   <input id={id} type="checkbox" checked={checked.includes(rule)} onChange={(e) => setChecked((c) => (e.target.checked ? [...c, rule] : c.filter((x) => x !== rule)))} className="h-5 w-5 shrink-0" />
                   <span className="min-w-0 break-words">{m.warningBox(items[0]!.title)}</span>
@@ -128,12 +128,12 @@ export function ApprovePanel({ versionId, validation, diff, onPublished, onStale
           <span>{m.restrictionBox}</span>
         </label>
       )}
-      <div className="space-y-3 rounded border-2 border-gray-500 p-4">
+      <div className="space-y-3 gg-card p-4">
         <p id="publish-warning" className="font-semibold">{m.publishWarning}</p>
         {blocked && <ul className="list-disc pl-5 text-sm">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
         <div role="status" aria-live="polite">{busy && m.approving}</div>
         {error && (
-          <div role="alert" className="space-y-2 font-medium text-red-800">
+          <div role="alert" className="space-y-2 gg-error">
             <p>{error.text}</p>
             {error.violations.length > 0 && <ul className="space-y-2">{error.violations.map((v, i) => <Where key={`${v.rule}-${i}`} v={v} />)}</ul>}
           </div>

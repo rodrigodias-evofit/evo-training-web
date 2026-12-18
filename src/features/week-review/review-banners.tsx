@@ -15,17 +15,17 @@ export function StatusBanners({ version, generating, notice, restorable, onResto
   const failed = version.generation?.status === 'failed';
   return (
     <div className="space-y-3">
-      {version.state === 'published' && <p role="status" className="rounded border border-gray-600 p-3">{m.readOnlyPublished}</p>}
-      {version.state === 'archived' && <p role="status" className="rounded border border-gray-600 p-3">{m.readOnlyArchived}</p>}
+      {version.state === 'published' && <p role="status" className="gg-card p-4">{m.readOnlyPublished}</p>}
+      {version.state === 'archived' && <p role="status" className="gg-card p-4">{m.readOnlyArchived}</p>}
       {generating && (
-        <div role="status" className="rounded border-2 border-blue-800 p-3">
+        <div role="status" className="gg-info p-3">
           <p className="font-semibold">{m.generating}</p>
           <p className="text-sm">{m.generatingHelp}</p>
         </div>
       )}
-      {failed && <p role="alert" className="rounded border-2 border-amber-800 p-3">{m.generationFailed}</p>}
+      {failed && <p role="alert" className="gg-warning p-3">{m.generationFailed}</p>}
       {restorable && (
-        <div role="alert" className="space-y-2 rounded border-2 border-amber-800 p-3">
+        <div role="alert" className="space-y-2 gg-warning p-3">
           <p className="font-semibold">{m.restoreTitle}</p>
           <p className="text-sm">{m.restoreHelp}</p>
           <div className="flex flex-wrap gap-2">
@@ -34,7 +34,7 @@ export function StatusBanners({ version, generating, notice, restorable, onResto
           </div>
         </div>
       )}
-      {notice && <p role={notice.kind === 'error' ? 'alert' : 'status'} className={`rounded border-2 p-3 ${notice.kind === 'error' ? 'border-red-800 text-red-900' : 'border-green-800'}`}>{notice.text}</p>}
+      {notice && <p role={notice.kind === 'error' ? 'alert' : 'status'} className={`p-3 ${notice.kind === 'error' ? 'gg-danger' : 'gg-card text-gg-green'}`}>{notice.text}</p>}
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function SaveBar({ versionId, validation, validationReady, dirty, busy, g
     : validation.errors.length > 0 ? m.approveWhy.errors : validation.pendingChangeCount > 0 ? m.approveWhy.pending : null;
   if (readOnly) return null;
   return (
-    <div className="sticky bottom-0 space-y-2 border-t-2 border-gray-400 bg-white py-3">
+    <div className="gg-sticky space-y-2 py-3">
       {dirty && <p role="status" className="text-sm font-medium">{m.unsaved}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={primaryClass} disabled={!dirty || busy || generating} onClick={onSave}>{busy ? m.saving : m.save}</button>
@@ -61,8 +61,8 @@ export function SaveBar({ versionId, validation, validationReady, dirty, busy, g
           </span>
         ) : <button type="button" className={btnClass} disabled={!dirty || busy} onClick={() => setAsking(true)}>{m.discard}</button>}
         {why === null
-          ? <a href={`/weeks/${versionId}/approve`} className="inline-flex min-h-11 min-w-11 items-center rounded border-2 border-gray-900 px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2">{m.approve}</a>
-          : <button type="button" aria-disabled="true" aria-describedby="approve-why" className="min-h-11 min-w-11 rounded border border-gray-400 px-4 py-2 text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2">{m.approve}</button>}
+          ? <a href={`/weeks/${versionId}/approve`} className="gg-secondary">{m.approve}</a>
+          : <button type="button" aria-disabled="true" aria-describedby="approve-why" className="gg-secondary">{m.approve}</button>}
       </div>
       {why !== null && <p id="approve-why" className="text-sm">{why}</p>}
     </div>

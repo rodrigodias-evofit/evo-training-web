@@ -3,7 +3,7 @@ import { messages } from '@/lib/messages.pt-BR';
 import { SYMBOL, CATEGORIES, type Category, type DiffResponse } from './types';
 
 const m = messages.weekReview;
-const btn = 'inline-flex min-h-11 min-w-11 items-center gap-1 rounded border border-gray-500 px-3 py-2 text-sm aria-pressed:border-2 aria-pressed:border-gray-900 aria-pressed:bg-gray-100 aria-pressed:font-semibold focus-visible:outline-2 focus-visible:outline-offset-2';
+const btn = 'gg-filter';
 
 /** Sete botões de alternância e "Todas". Sem nenhum marcado, a lista mostra tudo. */
 export function CategoryFilter({ counts, selected, onChange }: { counts: DiffResponse['counts'] | null; selected: ReadonlySet<Category>; onChange: (next: Set<Category>) => void }) {

@@ -6,7 +6,7 @@ const m = messages.weekReview;
 /** As 7 categorias com a explicação de uma linha cada. */
 export function Legend() {
   return (
-    <details className="rounded border border-gray-400 p-3">
+    <details className="gg-card p-4">
       <summary className="min-h-11 cursor-pointer py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2">{m.legend}</summary>
       <ul aria-label={m.legend} className="mt-2 space-y-2">
         {CATEGORIES.map((c) => (

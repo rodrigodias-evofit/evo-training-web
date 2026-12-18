@@ -11,7 +11,7 @@ test.beforeEach(async ({ request }) => { await control(request, 'reset'); });
 async function login(page: Page, email: string) {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/\/athletes$/);
 }
@@ -109,6 +109,17 @@ test.describe('aluno', () => {
 
 test.describe('360 px e só com teclado', () => {
   test.use({ viewport: { width: 360, height: 740 } });
+  test('o botão de nova tentativa tem 48 px de altura e recupera a lista', async ({ page }) => {
+    await page.route('**/bff/athletes?*', (route) => route.fulfill({ status: 500, json: {} }), { times: 1 });
+    await login(page, 'aluno@exemplo.test');
+    const retry = page.getByRole('button', { name: 'Tentar de novo' });
+    await expect(retry).toBeVisible();
+    const box = await retry.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    await retry.click();
+    await expect(page.getByRole('table', { name: 'Lista de alunos' })).toBeVisible();
+  });
   test('lista e aluno cabem sem rolagem horizontal; alvos de 44 px', async ({ page }) => {
     await login(page, 'admin@exemplo.test');
     await expect(page.getByRole('link', { name: 'Bruna Exemplo' })).toBeVisible();

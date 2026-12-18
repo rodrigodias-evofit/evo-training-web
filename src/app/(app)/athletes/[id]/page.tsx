@@ -1,3 +1,4 @@
+import { Camera, ChartColumn, ClipboardList, NotebookText, Utensils } from 'lucide-react';
 import Link from 'next/link';
 import { apiServer } from '@/api/server';
 import { AthleteHeader } from '@/features/athletes';
@@ -18,11 +19,13 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
   }
   return (
     <div className="space-y-4">
-      <p><Link href={`/athletes/${id}/sessions`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.sessions.title}</Link></p> {/* sessions (HIST-ET-018) */}
-      <p><Link href={`/athletes/${id}/profile`} className="inline-flex min-h-11 min-w-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.profile.link}</Link></p>
-      {isCoach && <p><Link href={`/athletes/${id}/meals`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.meals.link}</Link></p>} {/* meals (HIST-ET-023) */}
-      {isCoach && <p><Link href={`/athletes/${id}/album`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.album.link}</Link></p>} {/* album (HIST-ET-026) */}
-      {isCoach && <p><Link href={`/athletes/${id}/measurements`} className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2">{messages.measurements.link}</Link></p>} {/* measurements (HIST-ET-025) */}
+      <div className="gg-shortcuts">
+        <Link href={`/athletes/${id}/sessions`}><ClipboardList size={18} aria-hidden />{messages.sessions.title}</Link>
+        <Link href={`/athletes/${id}/profile`}><NotebookText size={18} aria-hidden />{messages.profile.link}</Link>
+        {isCoach && <Link href={`/athletes/${id}/meals`}><Utensils size={18} aria-hidden />{messages.meals.link}</Link>}
+        {isCoach && <Link href={`/athletes/${id}/album`}><Camera size={18} aria-hidden />{messages.album.link}</Link>}
+        {isCoach && <Link href={`/athletes/${id}/measurements`}><ChartColumn size={18} aria-hidden />{messages.measurements.link}</Link>}
+      </div>
       <AthleteHeader key={id} athleteId={id} isAdmin={isAdmin} consentsSection={ConsentsSection} />
       {isCoach && <WeekList key={`weeks-${id}`} athleteId={id} />}
     </div>
