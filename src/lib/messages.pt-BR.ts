@@ -60,7 +60,7 @@ export const messages = {
   form: {
     required: 'Preencha este campo.', passwordShort: 'A senha precisa ter de 10 a 128 caracteres.',
     passwordMismatch: 'As senhas não são iguais.', password: 'Senha', confirmPassword: 'Confirmar senha',
-    showPassword: 'Mostrar senha', email: 'E-mail', emailInvalid: 'Informe um e-mail válido.',
+    show: 'Mostrar', hide: 'Ocultar', email: 'E-mail', emailInvalid: 'Informe um e-mail válido.',
     errorsTitle: 'Corrija os campos indicados.', optional: '(opcional)', saving: 'Salvando…', copy: 'Copiar código',
   },
   errors: {

@@ -1,6 +1,7 @@
 'use client';
 import { useActionState } from 'react';
 import { messages } from '@/lib/messages.pt-BR';
+import { Field } from '@/features/shared';
 
 export type LoginState = { error: 'invalid' | 'error'; email: string; retryAfterSec: number | null } | null;
 
@@ -21,10 +22,7 @@ export function LoginForm({ loginAction, notice }: { loginAction: (state: LoginS
         <label htmlFor="email" className="block text-sm font-medium">{messages.login.email}</label>
         <input id="email" name="email" type="email" autoComplete="username" required defaultValue={state?.email ?? ''} className={field} />
       </div>
-      <div>
-        <label htmlFor="password" className="block text-sm font-medium">{messages.login.password}</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className={field} />
-      </div>
+      <Field id="password" label={messages.login.password} name="password" type="password" autoComplete="current-password" required className={field} />
       <button type="submit" disabled={pending} className="min-h-11 min-w-11 w-full rounded bg-[var(--accent)] px-4 py-2 text-[var(--accent-fg)] focus-visible:outline-2 focus-visible:outline-offset-2">
         {messages.login.submit}
       </button>
