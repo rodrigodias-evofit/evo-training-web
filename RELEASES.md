@@ -1,5 +1,17 @@
 # Versões
 
+## v0.8.0 | 18/12/2026 | Decisões do dono: idade, aviso versão 2 e prazos de guarda
+
+**Entrou**
+- No convite de aluno, quem convida marca "Confirmo que este aluno tem 18 anos ou mais." Sem a marca, o convite não sai.
+- O aviso de privacidade na versão 2: quem aceitou a versão 1 é levado a aceitar de novo.
+- O rótulo da limpeza diária da auditoria e do registro de acesso, que agora seguem os prazos.
+- Os agentes de código não leem os arquivos de segredo.
+
+**Testes:** 854 testes rápidos passaram.
+
+**Como voltar:** coloque a imagem da v0.7.1.
+
 ## v0.7.1 | 18/12/2026 | Correções da auditoria de segurança
 
 **Entrou**
