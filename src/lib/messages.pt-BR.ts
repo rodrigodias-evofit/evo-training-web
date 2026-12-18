@@ -127,6 +127,9 @@ export const messages = {
     cols: { email: 'E-mail', roles: 'Papéis', state: 'Estado', expires: 'Vale até', actions: 'Ações' },
     resend: 'Reenviar', revoke: 'Revogar', resent: 'Convite reenviado.', revoked: 'Convite revogado.',
     empty: 'Nenhum convite encontrado.', rolesRequired: 'Escolha pelo menos um papel.', athleteAlone: 'Aluno não combina com outros papéis.',
+    adult: 'Confirmo que este aluno tem 18 anos ou mais.',
+    adultRequired: 'Marque a confirmação de idade para convidar um aluno.',
+    resendNeedsAdult: 'Este convite de aluno não tem a confirmação de idade. Revogue o convite e crie outro.',
     actionLabel: (action: string, email: string) => `${action} o convite de ${email}`, listLabel: 'Lista de convites',
   },
   audit: {
@@ -155,7 +158,7 @@ export const messages = {
       client: 'Aparelho', clientValue: { web: 'navegador', mobile: 'aplicativo' } as Record<string, string>,
       locked: 'Conta bloqueada', yes: 'sim', no: 'não', phase: 'Etapa',
       phaseValue: { requested: 'pedido', confirmed: 'redefinição', changed: 'troca' } as Record<string, string>,
-      admin: 'Administrador', coach: 'Treinador', athlete: 'Aluno', roles: 'Papéis', resend: 'Reenvio',
+      admin: 'Administrador', coach: 'Treinador', athlete: 'Aluno', roles: 'Papéis', resend: 'Reenvio', adultConfirmed: 'Idade de 18 anos ou mais confirmada',
       change: (what: string, from: string, to: string) => `${what}: de ${from} para ${to}`, fromTo: (from: string, to: string) => `de ${from} para ${to}`,
       newState: 'Novo estado', stateValue: { disabled: 'desativado', active: 'ativo' } as Record<string, string>,
       version: 'Versão', decision: 'Decisão', decisionValue: { confirmed: 'confirmada', reverted: 'revertida' } as Record<string, string>,

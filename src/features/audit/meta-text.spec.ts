@@ -16,6 +16,9 @@ describe('texto curto do meta', () => {
     expect(t('consent.revoke', { kind: 'health', textVersion: 2, eraseData: true })).toBe('Autorização: Saúde; Texto, versão: 2; Dados apagados: sim');
     expect(t('flag.change', { key: 'real_photo_ai', enabled: false })).toBe('Chave: Foto real com IA; desligada');
     expect(t('invite.create', { roles: { isAdmin: false, isCoach: true, isAthlete: false }, resend: true })).toBe('Papéis: Treinador; Reenvio');
+    expect(t('invite.create', { roles: { isAdmin: false, isCoach: false, isAthlete: true }, resend: false, adultConfirmed: true })).toBe(
+      'Papéis: Aluno; Idade de 18 anos ou mais confirmada',
+    );
     expect(t('auth.login_failed', { client: 'web', locked: true })).toBe('Aparelho: navegador; Conta bloqueada: sim');
   });
   it('só aparecem os pares da lista: e-mail, id de sessão e campo extra nunca saem', () => {
