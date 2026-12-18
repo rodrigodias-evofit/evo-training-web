@@ -17,7 +17,11 @@ const dayIn = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'nu
 const at = (day, hhmm) => new Date(`${day}T${hhmm}:00.000-03:00`).toISOString();
 const shift = (day, delta) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + delta); return d.toISOString().slice(0, 10); };
 
-/** `deps`: `apiError`, `body`, `athletes()`, `links()`, `consentList(id)`, `userById(id)` e `tenant` do servidor principal. */
+/**
+ * `deps`: `apiError`, `body`, `athletes()`, `links()`, `consentList(id)`, `userById(id)` e `tenant` do servidor principal.
+ * `otherPhoto(id)` (opcional, album HIST-ET-026): foto de outra finalidade `{ id, athleteId, deleted, kinds }`. Este bloco
+ * continua o único dono das rotas 89 e 90; a regra de acesso segue a finalidade da foto (`kinds`).
+ */
 export function createMealsMock(deps) {
   let meals; let photos; let log; let expireNext; let secret;
   const reset = () => {
@@ -38,12 +42,14 @@ export function createMealsMock(deps) {
   const json = (res, status, b, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json', ...headers }); res.end(JSON.stringify(b)); };
   const err = (res, status, code, message, details = []) => { const e = deps.apiError(code, message); e.error.details = details; json(res, status, e); };
   const notFound = (res) => err(res, 404, 'NOT_FOUND', 'Não encontramos o que você procura.');
-  const missingKinds = (athleteId) => ['health', 'health_diary'].filter((k) => { const c = deps.consentList(athleteId).find((x) => x.kind === k); return !(c && c.state === 'granted' && !c.stale); });
+  const MEAL_KINDS = ['health', 'health_diary'];
+  const photoOf = (id) => photos.get(id) ?? deps.otherPhoto?.(id) ?? null;
+  const missingKinds = (athleteId, kinds) => kinds.filter((k) => { const c = deps.consentList(athleteId).find((x) => x.kind === k); return !(c && c.state === 'granted' && !c.stale); });
   /** Só o treinador com vínculo ativo lê. Devolve o erro já enviado, ou null se pode ler. */
-  const gate = (res, u, athleteId) => {
+  const gate = (res, u, athleteId, kinds = MEAL_KINDS) => {
     if (u?.roles?.coach !== true) { err(res, 403, 'FORBIDDEN', 'Você não tem permissão para fazer isto.'); return true; } // administrador sem papel de treinador nunca lê
     if (!deps.athletes().some((a) => a.id === athleteId) || deps.links().get(athleteId)?.coachId !== u.id) { notFound(res); return true; }
-    const missing = missingKinds(athleteId);
+    const missing = missingKinds(athleteId, kinds);
     if (missing.length) { err(res, 403, 'CONSENT_REQUIRED', 'Falta a autorização do aluno.', [{ kinds: missing }]); return true; }
     return false;
   };
@@ -69,10 +75,10 @@ export function createMealsMock(deps) {
 
   function linkRoute(res, photoId, u) {
     if (!UUID_I.test(photoId)) return err(res, 400, 'VALIDATION_FAILED', 'Dados inválidos.');
-    const p = photos.get(photoId);
+    const p = photoOf(photoId);
     log.push({ route: 'link', photoId });
     if (!p || p.deleted) return notFound(res);
-    if (gate(res, u, p.athleteId)) return;
+    if (gate(res, u, p.athleteId, p.kinds ?? MEAL_KINDS)) return;
     const exp = Math.floor(Date.now() / 1000) + LINK_SECONDS;
     return json(res, 200, { url: `/v1/photos/${photoId}/content?exp=${exp}&u=${deps.tenant}.${u.id}&sig=${sign(photoId, u.id, exp)}`, expiresAt: new Date(exp * 1000).toISOString() });
   }
@@ -85,10 +91,10 @@ export function createMealsMock(deps) {
     const want = Buffer.from(sign(photoId, userId, exp), 'hex'); const got = Buffer.from(sig, 'hex');
     if (want.length !== got.length || !timingSafeEqual(want, got)) return notFound(res); // assinatura errada: sempre 404
     if (expireNext || Number(exp) < Math.floor(Date.now() / 1000)) { expireNext = false; return err(res, 410, 'LINK_EXPIRED', 'O link expirou. Peça um novo.'); }
-    const p = photos.get(photoId);
+    const p = photoOf(photoId);
     const user = deps.userById(userId);
     if (!p || p.deleted || !user) return notFound(res);
-    if (gate(res, user, p.athleteId)) return; // a checagem de acesso se repete a cada abertura
+    if (gate(res, user, p.athleteId, p.kinds ?? MEAL_KINDS)) return; // a checagem de acesso se repete a cada abertura
     res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': String(JPEG.length), 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' });
     return res.end(JPEG);
   }

@@ -1489,3 +1489,68 @@ describe('servidor falso: refeições e foto (rotas 85, 89 e 90)', () => {
     expect(log.filter((x) => x.route === 'content').every((x) => x.authorization === false)).toBe(true);
   });
 });
+
+// ---- album (HIST-ET-026): rota 93, e as rotas 89 e 90 (dono: meals) com foto de álbum ----
+describe('servidor falso: álbum do aluno (rota 93) e foto do álbum (rotas 89 e 90)', () => {
+  const D1 = '0190a000-0000-7000-8000-0000000000d1';
+  const D2 = '0190a000-0000-7000-8000-0000000000d2';
+  const D4 = '0190a000-0000-7000-8000-0000000000d4';
+  const P = (n: number) => `0190a000-0000-7000-8000-000002600${String(n).padStart(3, '0')}`;
+  const ALBUM = '/v1/athletes/{athleteId}/album';
+  const coachGrant = () => call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'album_coach', state: 'granted' });
+
+  it('rota 93: só dados da foto, dia e criação decrescentes, páginas por cursor, e cada recusa no formato do contrato', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const declined = await call('GET', `/v1/athletes/${D2}/album`, coach); // album_coach recusada no início
+    expect([declined.status, declined.body.error.code, declined.body.error.details]).toEqual([403, 'CONSENT_REQUIRED', [{ kinds: ['album_coach'] }]]);
+    expectContract('GET', ALBUM, declined);
+    await coachGrant();
+    const all = await call('GET', `/v1/athletes/${D2}/album`, coach);
+    expectContract('GET', ALBUM, all);
+    expect(all.body.items.map((i: { photoId: string }) => i.photoId)).toEqual([P(5), P(4), P(3), P(2), P(1)]);
+    expect(Object.keys(all.body.items[0]).sort()).toEqual(['angle', 'createdAt', 'height', 'photoId', 'takenOn', 'width']); // nunca link
+    expect(all.body.nextCursor).toBeNull();
+    const p1 = await call('GET', `/v1/athletes/${D2}/album?limit=2`, coach);
+    expect(p1.body.items).toHaveLength(2);
+    const p2 = await call('GET', `/v1/athletes/${D2}/album?limit=2&cursor=${p1.body.nextCursor}`, coach);
+    expect(p2.body.items.map((i: { photoId: string }) => i.photoId)).toEqual([P(3), P(2)]);
+    expectContract('GET', ALBUM, await call('GET', `/v1/athletes/${D2}/album?limit=101`, coach)); // 400
+    expectContract('GET', ALBUM, await call('GET', `/v1/athletes/${D2}/album?cursor=x`, coach)); // 400
+    expectContract('GET', ALBUM, await call('GET', '/v1/athletes/x/album', coach)); // 404
+    expect((await call('GET', `/v1/athletes/${D1}/album`, coach)).status).toBe(404); // outro treinador
+    expectContract('GET', ALBUM, await call('GET', `/v1/athletes/${D4}/album`, coach)); // 404: sem vínculo
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'album', state: 'granted', stale: true });
+    const stale = await call('GET', `/v1/athletes/${D2}/album`, coach);
+    expect([stale.status, stale.body.error.details]).toEqual([403, [{ kinds: ['album'] }]]);
+    const admin = await call('GET', `/v1/athletes/${D2}/album`, await login('admin@exemplo.test'));
+    expect([admin.status, admin.body.error.code]).toEqual([403, 'FORBIDDEN']);
+    expectContract('GET', ALBUM, admin);
+    expectContract('GET', ALBUM, await call('GET', `/v1/athletes/${D2}/album`)); // 401
+    expect((await call('GET', '/__test/album-log')).body).toHaveLength(3); // só as três listas permitidas
+  });
+
+  it('rotas 89 e 90 com foto de álbum: exigem album e album_coach; revogar fecha o link já emitido; apagada some', async () => {
+    await call('POST', '/__test/reset');
+    const coach = await login('aluno@exemplo.test');
+    const denied = await call('GET', `/v1/photos/${P(3)}/link`, coach);
+    expect([denied.status, denied.body.error.details]).toEqual([403, [{ kinds: ['album_coach'] }]]);
+    await coachGrant();
+    const l = await call('GET', `/v1/photos/${P(3)}/link`, coach);
+    expectContract('GET', '/v1/photos/{photoId}/link', l);
+    const ok = await fetch(base + l.body.url);
+    expect([ok.status, ok.headers.get('content-type'), ok.headers.get('cache-control')]).toEqual([200, 'image/jpeg', 'private, no-store']);
+    await call('POST', '/__test/consent', undefined, { athleteId: D2, kind: 'album_coach', state: 'revoked' });
+    const revoked = await call('GET', l.body.url); // a mesma url, ainda nos 300 s
+    expect([revoked.status, revoked.body.error.details]).toEqual([403, [{ kinds: ['album_coach'] }]]);
+    expectContract('GET', '/v1/photos/{photoId}/content', revoked);
+    await coachGrant();
+    await call('POST', '/__test/album-delete', undefined, { photoId: P(3) });
+    expectContract('GET', '/v1/photos/{photoId}/link', await call('GET', `/v1/photos/${P(3)}/link`, coach)); // 404
+    expect((await call('GET', l.body.url)).status).toBe(404);
+    const list = await call('GET', `/v1/athletes/${D2}/album`, coach);
+    expect(list.body.items.map((i: { photoId: string }) => i.photoId)).not.toContain(P(3));
+    const meal = await call('GET', '/v1/photos/0190a000-0000-7000-8000-000002310001/link', coach); // a foto de refeição segue a regra dela
+    expect(meal.status).toBe(200);
+  });
+});

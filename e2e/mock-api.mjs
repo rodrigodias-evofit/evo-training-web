@@ -10,6 +10,7 @@ import { createWeekReviewMock } from './week-review-mock.mjs'; // week-review
 import { createS4Mock } from './s4-mock.mjs'; // s4: PDF da semana e sessões (HIST-ET-017 e 018)
 import { createWodsMock } from './wods-mock.mjs'; // wods
 import { createMealsMock } from './meals-mock.mjs'; // meals (HIST-ET-023)
+import { createAlbumMock } from './album-mock.mjs'; // album (HIST-ET-026)
 
 const TENANT = '0190a000-0000-7000-8000-000000000001';
 const PASSWORD = 'senha-de-teste-10';
@@ -90,6 +91,7 @@ export function createMockApi() {
   let s4; // s4: PDF da semana, sessões e alertas de dor (e2e/s4-mock.mjs)
   const wods = createWodsMock({ catalog, athletes: () => athletes, links: () => links }); // wods
   let meals; // meals (HIST-ET-023): refeições, link e bytes da foto (e2e/meals-mock.mjs)
+  let album; // album (HIST-ET-026): lista do álbum (rota 93); a foto abre pelas rotas 89 e 90 de meals
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
     team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
@@ -103,6 +105,7 @@ export function createMockApi() {
     s4?.reset(); // s4
     wods.reset(); // wods
     meals?.reset(); // meals (HIST-ET-023)
+    album?.reset(); // album (HIST-ET-026)
   };
   reset();
 
@@ -154,7 +157,9 @@ export function createMockApi() {
   health = createHealthMock({ send, apiError, body, page, exercise: (id) => catalog.find(id), athletes: () => athletes, links: () => links });
   s4 = createS4Mock({ apiError, body, page, athletes: () => athletes, links: () => links, consentList: (id) => health.consentList(id) }); // s4
   meals = createMealsMock({ apiError, body, athletes: () => athletes, links: () => links, consentList: (id) => health.consentList(id), tenant: TENANT, // meals (HIST-ET-023)
-    userById: (id) => Object.values(USERS).find((x) => x?.id === id) ?? [...dyn.values()].find((x) => x.id === id) ?? null });
+    userById: (id) => Object.values(USERS).find((x) => x?.id === id) ?? [...dyn.values()].find((x) => x.id === id) ?? null,
+    otherPhoto: (id) => album.photo(id) }); // album (HIST-ET-026)
+  album = createAlbumMock({ apiError, body, athletes: () => athletes, links: () => links, consentList: (id) => health.consentList(id) }); // album (HIST-ET-026)
 
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
@@ -203,6 +208,7 @@ export function createMockApi() {
       if (c) return send(res, c.status, c.body);
     }
     if (path.startsWith('/__test/meals-') && (await meals.control(req, res, path))) return; // meals (HIST-ET-023)
+    if (path.startsWith('/__test/album-') && (await album.control(req, res, path))) return; // album (HIST-ET-026)
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
 
     if (req.method === 'POST' && path === '/v1/auth/login') {
@@ -517,6 +523,7 @@ export function createMockApi() {
       if (c) return c.drop ? req.socket.destroy() : send(res, c.status, c.body);
     }
     if (meals.handle(req, res, path, url, u)) return; // meals (HIST-ET-023): rotas 85 e 89
+    if (album.handle(req, res, path, url, u)) return; // album (HIST-ET-026): rota 93
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
   });
   return server;

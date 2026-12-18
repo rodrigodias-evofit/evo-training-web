@@ -651,4 +651,27 @@ export const messages = {
       consent: (what: string) => `A foto não abre: falta a autorização do aluno: ${what}.`,
     },
   },
+  // ---- album (HIST-ET-026) ----
+  album: {
+    link: 'Álbum de evolução', title: 'Álbum de evolução do aluno', back: 'Voltar para o aluno',
+    intro: 'O aluno guarda as fotos pelo aplicativo. Aqui você só vê.',
+    accessNote: 'Nenhuma imagem abre sozinha. Cada foto que você abre entra no histórico de acesso do aluno.',
+    count: (n: number) => (n === 1 ? '1 foto' : `${n} fotos`),
+    list: 'Fotos do álbum', dayList: (date: string) => `Fotos de ${date}`,
+    angle: { front: 'Frente', side: 'Lado', back: 'Costas' } as Record<string, string>,
+    angleOf: { front: 'de frente', side: 'de lado', back: 'de costas' } as Record<string, string>,
+    empty: 'O aluno ainda não guardou fotos no álbum.', notFound: 'Aluno não encontrado.',
+    loadMore: 'Carregar mais fotos', loadingMore: 'Carregando mais fotos…', loadMoreError: 'Não foi possível carregar mais fotos. Tente de novo.',
+    consentTitle: (what: string) => `Falta a autorização do aluno: ${what}.`, and: ' e ',
+    consentHelp: 'Só o aluno ativa a autorização, pelo aplicativo. O treino do aluno não muda.',
+    consentLink: 'Ver as autorizações do aluno',
+    photo: {
+      open: 'Abrir foto', close: 'Fechar foto', openLabel: (what: string) => `Abrir foto ${what}`, loading: 'Abrindo a foto…',
+      /** Texto alternativo sem nome do aluno: ângulo e dia. */
+      alt: (what: string) => `Foto ${what}`, what: (angleOf: string, date: string) => `${angleOf} de ${date}`,
+      panel: 'Foto aberta', gone: 'A foto não está mais disponível.',
+      error: 'Não foi possível abrir a foto.', retry: 'Tentar de novo', offline: 'Você está sem internet. A foto abre quando a conexão voltar.',
+      consent: (what: string) => `A foto não abre: falta a autorização do aluno: ${what}.`,
+    },
+  },
 } as const;
