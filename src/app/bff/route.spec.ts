@@ -141,3 +141,42 @@ describe('BFF e o endereço do cliente (L-81)', () => {
     expect(JSON.stringify([...res.headers]) + await res.text()).not.toContain('s'.repeat(32));
   });
 });
+
+// ---- meals (HIST-ET-023): foto pelo link assinado (rota 90) ----
+describe('BFF e a foto pelo link assinado (rota 90)', () => {
+  const same = { 'sec-fetch-site': 'same-origin' };
+  const PHOTO = '0190a000-0000-7000-8000-000002310001';
+  const qs = `exp=1999999999&u=${PHOTO}.${PHOTO}&sig=${'a'.repeat(64)}`;
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0xff, 0xd9]);
+  beforeEach(() => {
+    server.use(http.get(`${API}/v1/photos/:id/content`, ({ request }) => {
+      seen = request.headers; seenUrl = request.url;
+      return new HttpResponse(JPEG, { status: 200, headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+    }));
+  });
+  it('não manda o token da sessão para a rota 90 e repassa o caminho e a consulta assinada', async () => {
+    const res = await GET(req('GET', same, undefined, `http://localhost:4311/bff/photos/${PHOTO}/content?${qs}`), ctx(['photos', PHOTO, 'content']));
+    expect(res.status).toBe(200);
+    expect(seen!.has('authorization')).toBe(false);
+    expect(seenUrl).toBe(`${API}/v1/photos/${PHOTO}/content?${qs}`);
+  });
+  it('repassa os bytes da imagem, o tipo image/jpeg e nosniff, sem cache', async () => {
+    const res = await GET(req('GET', same, undefined, `http://localhost:4311/bff/photos/${PHOTO}/content?${qs}`), ctx(['photos', PHOTO, 'content']));
+    expect(res.headers.get('content-type')).toBe('image/jpeg');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(JPEG);
+  });
+  it('sem cookie a foto também responde 401 e não chega à API', async () => {
+    session.token = null;
+    const res = await GET(req('GET', same, undefined, `http://localhost:4311/bff/photos/${PHOTO}/content?${qs}`), ctx(['photos', PHOTO, 'content']));
+    expect(res.status).toBe(401);
+    expect(seen).toBeNull();
+  });
+  it('o pedido do link (rota 89) e as outras rotas de foto continuam com Authorization', async () => {
+    await GET(req('GET', same), ctx(['photos', PHOTO, 'link']));
+    expect(seen!.get('authorization')).toBe('Bearer tok-secreto');
+    await DELETE(req('DELETE', { ...same, 'content-type': 'application/json' }, '{}'), ctx(['photos', PHOTO, 'content']));
+    expect(seen!.get('authorization')).toBe('Bearer tok-secreto');
+  });
+});
