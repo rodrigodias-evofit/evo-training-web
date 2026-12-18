@@ -53,7 +53,7 @@ export function BoardGroups({ board }: { board: WodBoard }) {
           {board.groups.filter((g) => g.scale === scale).map((g) => (
             <div key={g.resultKind} className="space-y-2">
               <h3 className="font-medium">{m.kind[g.resultKind]}</h3>
-              <ResponsiveTable label={m.sectionLabel(scale === 'rx' ? m.rx : m.scaled, m.kind[g.resultKind]!)} rows={g.entries.map((e) => ({ ...e, id: e.athleteId }))} columns={columns(g)} />
+              <ResponsiveTable label={m.sectionLabel(scale === 'rx' ? m.rx : m.scaled, m.kind[g.resultKind]!)} rows={g.entries.map((e) => ({ ...e, id: e.athleteId ?? `${scale}-${e.position}` }))} columns={columns(g)} />
             </div>
           ))}
         </section>
