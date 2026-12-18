@@ -68,7 +68,7 @@ describe('BFF origem (critério 4)', () => {
     const res = await GET(req('GET', { 'sec-fetch-site': 'same-origin' }), ctx(['athletes']));
     expect(res.status).toBe(200);
     expect(seen!.get('authorization')).toBe('Bearer tok-secreto');
-    expect(seen!.get('x-evo-client')).toBe('web/0.6.0');
+    expect(seen!.get('x-evo-client')).toBe('web/0.7.0');
     expect(seenUrl).toBe(`${API}/v1/athletes?x=1`);
   });
   it('o token nunca volta no corpo nem nos cabeçalhos', async () => {

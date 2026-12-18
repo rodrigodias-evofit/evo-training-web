@@ -1,5 +1,21 @@
 # Versões
 
+## v0.7.0 | 18/12/2026 | Sprint 6, evolução e fechamento
+
+**Entrou**
+- Medidas e álbum do aluno para o treinador, com as autorizações (a) e (f) para medidas e (c) e (d) para o álbum.
+- Tela de uso de IA para o administrador (`/team/ai`): limite, gasto, reservado, aviso em 80%. Mostra o gasto por tipo; o contrato não tem o gasto por dia.
+- Botão "Baixar CSV" na auditoria, pelo `/bff`.
+- As 33 telas cabem em 360 px e nenhum controle primário fica abaixo de 44 × 44.
+
+**Testes:** 809 testes e 268 no navegador. Também passou o teste real do sprint 6, duas vezes seguidas, com API, banco, serviço de PDF, web e aplicativo reais: medidas com (a) e (f), álbum cifrado e sem EXIF, gordura desligada, exportação com senha, apagamento da conta com o banco e o disco conferidos, histórico de acessos, uso de IA e CSV da auditoria, e registros sem dado pessoal.
+
+**Sem teste ou com limite conhecido**
+- Leitor de tela.
+- A imagem Docker não foi construída.
+
+**Como voltar:** Coloque a imagem da v0.6.0. Não há banco neste repositório.
+
 ## v0.6.0 | 18/12/2026 | Sprint 5, turmas, WOD e refeições
 
 **Entrou**
