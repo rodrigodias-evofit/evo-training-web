@@ -29,4 +29,4 @@ jobs:
       - run: yarn build
       - run: yarn playwright install --with-deps chromium
       - run: yarn playwright test --workers=1
-      - run: yarn npm audit --severity critical
+      - run: yarn npm audit --severity high

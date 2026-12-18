@@ -18,7 +18,7 @@ run yarn vitest run --maxWorkers=2
 if [ "$mode" = "--full" ]; then
   run yarn build
   run yarn playwright test --workers=1
-  run yarn npm audit --severity critical
+  run yarn npm audit --severity high
   ../.squad/verificar-nomes.sh . | tail -1 | grep -q LIMPO
 fi
 echo "verificar $mode: ok"
