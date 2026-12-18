@@ -28,6 +28,7 @@ function serve(items: unknown[] = []) {
   );
 }
 const fillEmail = async (email: string) => fireEvent.change(await screen.findByLabelText('E-mail da pessoa'), { target: { value: email } });
+const ADULT = 'Confirmo que este aluno tem 18 anos ou mais.';
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar convite' }));
 
 describe('convites: Idempotency-Key', () => {
@@ -117,9 +118,61 @@ describe('convites: regras da tela', () => {
     const select = await screen.findByLabelText(/Treinador do aluno/);
     await screen.findByRole('option', { name: 'Treinadora Exemplo' });
     fireEvent.change(select, { target: { value: coach.id } });
+    fireEvent.click(screen.getByRole('checkbox', { name: ADULT }));
     send();
     await screen.findByText('Convite enviado.');
-    expect(sent).toEqual({ email: 'aluno@exemplo.test', roles: { admin: false, coach: false, athlete: true }, coachId: coach.id });
+    expect(sent).toEqual({ email: 'aluno@exemplo.test', roles: { admin: false, coach: false, athlete: true }, coachId: coach.id, adultConfirmed: true });
+  });
+  it('aluno: sem a caixa de 18 anos ou mais marcada, o botão não envia; marcada, envia adultConfirmed: true', async () => {
+    serve();
+    const sent: unknown[] = [];
+    server.use(http.post(`${B}/team/invites`, async ({ request }) => { sent.push(await request.json()); return HttpResponse.json(invite(9), { status: 201 }); }));
+    render(<TeamInvites />);
+    await fillEmail('aluno2@exemplo.test');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Aluno' }));
+    const adult = screen.getByRole('checkbox', { name: ADULT });
+    expect(adult).not.toBeChecked();
+    expect(adult).toBeRequired();
+    send();
+    expect(screen.getByText('Marque a confirmação de idade para convidar um aluno.')).toBeInTheDocument();
+    expect(adult).toHaveAttribute('aria-invalid', 'true');
+    expect(adult).toHaveFocus();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(sent).toHaveLength(0);
+    fireEvent.click(adult);
+    expect(screen.queryByText('Marque a confirmação de idade para convidar um aluno.')).toBeNull();
+    send();
+    await screen.findByText('Convite enviado.');
+    expect(sent).toEqual([{ email: 'aluno2@exemplo.test', roles: { admin: false, coach: false, athlete: true }, adultConfirmed: true }]);
+    expect(screen.getByRole('checkbox', { name: ADULT })).not.toBeChecked(); // o próximo convite pede a confirmação de novo
+  });
+  it('convite de treinador não mostra a caixa de idade e não manda adultConfirmed', async () => {
+    serve();
+    let sent: unknown;
+    server.use(http.post(`${B}/team/invites`, async ({ request }) => { sent = await request.json(); return HttpResponse.json(invite(10), { status: 201 }); }));
+    render(<TeamInvites />);
+    await fillEmail('treinador@exemplo.test');
+    expect(screen.queryByRole('checkbox', { name: ADULT })).toBeNull();
+    send();
+    await screen.findByText('Convite enviado.');
+    expect(sent).toEqual({ email: 'treinador@exemplo.test', roles: { admin: false, coach: true, athlete: false } });
+  });
+  it('a API recusa o convite de aluno sem a confirmação (422): a mensagem aparece na caixa de idade', async () => {
+    serve();
+    server.use(http.post(`${B}/team/invites`, () => apiError('VALIDATION_FAILED', 422)));
+    render(<TeamInvites />);
+    await fillEmail('aluno3@exemplo.test');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Aluno' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: ADULT }));
+    send();
+    expect(await screen.findByText('Marque a confirmação de idade para convidar um aluno.')).toBeInTheDocument();
+  });
+  it('reenvio de convite de aluno antigo, sem a confirmação (422): pede para revogar e criar outro', async () => {
+    serve([invite(11, { roles: { admin: false, coach: false, athlete: true } })]);
+    server.use(http.post(`${B}/team/invites/${ID(11)}/resend`, () => apiError('VALIDATION_FAILED', 422)));
+    render(<TeamInvites />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Reenviar o convite de c11@exemplo.test' }));
+    expect(await screen.findByText('c11@exemplo.test: Este convite de aluno não tem a confirmação de idade. Revogue o convite e crie outro.')).toBeInTheDocument();
   });
   it('EMAIL_IN_USE aparece ao lado do e-mail; sem papel e e-mail vazio são recusados no campo', async () => {
     serve();

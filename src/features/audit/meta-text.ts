@@ -33,7 +33,7 @@ const pairs: Record<string, (x: Meta, c: MetaContext) => (string | null)[]> = {
   ],
   'user.disable': (x) => [pair(m.newState, pick(m.stateValue, x.to))],
   'link.change': (x, c) => [x.toCoachId === undefined ? null : m.fromTo(x.fromCoachId === null ? messages.audit.noCoach : c.userName(id(x.fromCoachId)), c.userName(id(x.toCoachId)))],
-  'invite.create': (x) => [pair(m.roles, rolesOf(x.roles)), x.resend === true ? m.resend : null],
+  'invite.create': (x) => [pair(m.roles, rolesOf(x.roles)), x.resend === true ? m.resend : null, x.adultConfirmed === true ? m.adultConfirmed : null],
   'invite.accept': (x) => [pair(m.roles, rolesOf(x.roles))],
   'week.approve': (x) => [pair(m.version, num(x.versionNo))],
   'week.change_decision': (x) => [pair(m.decision, pick(m.decisionValue, x.decision)), pair(m.count, num(x.count))],

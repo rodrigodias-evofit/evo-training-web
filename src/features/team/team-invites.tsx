@@ -23,7 +23,8 @@ function CreateForm({ onCreated }: { onCreated: () => void }) {
   const [email, setEmail] = useState('');
   const [roles, setRoles] = useState<Roles>({ admin: false, coach: true, athlete: false });
   const [coachId, setCoachId] = useState('');
-  const [errors, setErrors] = useState<{ email?: string; roles?: string; form?: string }>({});
+  const [adult, setAdult] = useState(false); // convite de aluno: quem convida confirma 18 anos ou mais
+  const [errors, setErrors] = useState<{ email?: string; roles?: string; adult?: string; form?: string }>({});
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -34,7 +35,7 @@ function CreateForm({ onCreated }: { onCreated: () => void }) {
     setNote(null);
     if (k === 'athlete') setRoles(on ? { admin: false, coach: false, athlete: true } : { ...roles, athlete: false });
     else setRoles({ ...roles, [k]: on, athlete: on ? false : roles.athlete });
-    if (k !== 'athlete' || !on) setCoachId('');
+    if (k !== 'athlete' || !on) { setCoachId(''); setAdult(false); }
   };
 
   async function submit(ev: FormEvent) {
@@ -46,22 +47,24 @@ function CreateForm({ onCreated }: { onCreated: () => void }) {
     if (!value) e.email = messages.form.required;
     else if (!/^[^\s@]+@[^\s@]+$/.test(value)) e.email = messages.form.emailInvalid;
     if (!roles.admin && !roles.coach && !roles.athlete) e.roles = m.rolesRequired;
+    if (roles.athlete && !adult) e.adult = m.adultRequired;
     setErrors(e);
-    if (e.email || e.roles) { document.getElementById(e.email ? 'invite-email' : 'invite-roles')?.focus(); return; }
-    const body = { email: value, roles, ...(roles.athlete && coachId ? { coachId } : {}) };
+    if (e.email || e.roles || e.adult) { document.getElementById(e.email ? 'invite-email' : e.roles ? 'invite-roles' : 'invite-adult')?.focus(); return; }
+    const body = { email: value, roles, ...(roles.athlete && coachId ? { coachId } : {}), ...(roles.athlete ? { adultConfirmed: true } : {}) };
     const key = holder.keyFor(body); // mesma chave se os dados não mudaram desde a última tentativa
     setBusy(true);
     const r = await attempt(() => apiBrowser.POST('/v1/team/invites', { params: { header: { 'Idempotency-Key': key } }, body }));
     setBusy(false);
     if (r.ok) {
       holder.done();
-      setErrors({}); setEmail(''); setCoachId('');
+      setErrors({}); setEmail(''); setCoachId(''); setAdult(false);
       setNote(m.sentOk);
       onCreated();
       return;
     }
     if (r.code === 'MAIL_FAILED') { holder.done(); onCreated(); } // o convite ficou gravado: a lista mostra e "Reenviar" tenta de novo
     if (r.code === 'EMAIL_IN_USE') setErrors({ email: messages.errors.EMAIL_IN_USE });
+    else if (r.status === 422 && r.code === 'VALIDATION_FAILED' && roles.athlete) setErrors({ adult: m.adultRequired }); // adult_confirmation_required
     else setErrors({ form: errorText(r) });
   }
 
@@ -90,6 +93,17 @@ function CreateForm({ onCreated }: { onCreated: () => void }) {
           </select>
         </div>
       )}
+      {roles.athlete && (
+        <div>
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input id="invite-adult" type="checkbox" className="size-6" required checked={adult} aria-invalid={errors.adult ? true : undefined}
+              aria-describedby={errors.adult ? 'invite-adult-err' : undefined}
+              onChange={(e) => { setAdult(e.target.checked); setNote(null); if (e.target.checked) setErrors({ ...errors, adult: undefined }); }} />
+            {m.adult}
+          </label>
+          {errors.adult && <p id="invite-adult-err" role="alert" className={errorClass}>{errors.adult}</p>}
+        </div>
+      )}
       <button type="submit" disabled={busy} className={`${primaryClass} w-full sm:w-auto`}>{busy ? m.sending : m.send}</button>
       {note && <p role="status" className="text-sm font-medium">{note}</p>}
     </form>
@@ -114,6 +128,7 @@ function List({ state }: { state: StateFilter }) {
     setBusyId(null);
     if (r.ok || r.code === 'MAIL_FAILED') { holder.done(); holders.delete(i.id); await list.reload(true); }
     if (r.ok) setNote(m.resent);
+    else if (r.status === 422 && r.code === 'VALIDATION_FAILED') setFailure(`${i.email}: ${m.resendNeedsAdult}`); // convite de aluno antigo, sem a confirmação de idade
     else setFailure(`${i.email}: ${errorText(r)}`);
   }
   async function revoke(i: Invite) {

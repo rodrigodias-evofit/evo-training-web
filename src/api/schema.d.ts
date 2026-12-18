@@ -317,7 +317,7 @@ export interface paths {
         put?: never;
         /**
          * Convidar administrador, treinador ou aluno (envia o e-mail; a resposta nunca traz o token)
-         * @description Criar e reenviar somam no teto de 50 convites por equipe em 24 horas (429 INVITE_LIMIT_REACHED).
+         * @description Criar e reenviar somam no teto de 50 convites por equipe em 24 horas (429 INVITE_LIMIT_REACHED). Convite de aluno exige adultConfirmed: true (quem convida confirma que a pessoa tem 18 anos ou mais); a API grava quem confirmou e quando.
          */
         post: operations["createInvite"];
         delete?: never;
@@ -337,7 +337,7 @@ export interface paths {
         put?: never;
         /**
          * Reenviar convite: revoga o aberto e cria outro
-         * @description O primeiro reenvio sai na hora (por exemplo, depois de MAIL_FAILED). Reenviar de novo o convite do mesmo e-mail exige 60 segundos desde o último reenvio (429 INVITE_RESEND_TOO_SOON). Criar e reenviar somam no teto de 50 convites por equipe em 24 horas (429 INVITE_LIMIT_REACHED).
+         * @description O primeiro reenvio sai na hora (por exemplo, depois de MAIL_FAILED). Reenviar de novo o convite do mesmo e-mail exige 60 segundos desde o último reenvio (429 INVITE_RESEND_TOO_SOON). Criar e reenviar somam no teto de 50 convites por equipe em 24 horas (429 INVITE_LIMIT_REACHED). O reenvio não pede de novo a confirmação de 18 anos ou mais: o novo convite copia quem confirmou e quando.
          */
         post: operations["resendInvite"];
         delete?: never;
@@ -1813,6 +1813,8 @@ export interface components {
             roles: components["schemas"]["Roles"];
             /** Format: uuid */
             coachId?: string;
+            /** @description Só no convite de aluno, e obrigatório: true confirma que a pessoa tem 18 anos ou mais. Sem ele, 422 VALIDATION_FAILED (adult_confirmation_required). */
+            adultConfirmed?: boolean;
         };
         InviteItem: {
             /** Format: uuid */
@@ -5425,7 +5427,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description ROLE_INVALID (combinação de papéis ou coachId inválido), VALIDATION_FAILED (cabeçalho Idempotency-Key ausente ou fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
+            /** @description ROLE_INVALID (combinação de papéis ou coachId inválido), VALIDATION_FAILED com details [{ path: "adultConfirmed", code: "adult_confirmation_required" }] (convite de aluno sem adultConfirmed: true), VALIDATION_FAILED (cabeçalho Idempotency-Key ausente ou fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5533,7 +5535,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description VALIDATION_FAILED (cabeçalho Idempotency-Key ausente ou fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
+            /** @description VALIDATION_FAILED com details [{ path: "adultConfirmed", code: "adult_confirmation_required" }] (convite de aluno criado antes da confirmação de idade; revogue e crie outro), VALIDATION_FAILED (cabeçalho Idempotency-Key ausente ou fora do formato uuid) ou IDEMPOTENCY_KEY_REUSED (a chave já foi usada com outro corpo) */
             422: {
                 headers: {
                     [name: string]: unknown;
