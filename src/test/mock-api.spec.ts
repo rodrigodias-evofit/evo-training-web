@@ -604,6 +604,285 @@ describe('servidor falso: catálogo de exercícios (rotas 40 a 46)', () => {
   });
 });
 
+// ---- wods (HIST-ET-021): rotas 69 a 80 ----
+describe('servidor falso: turmas, WOD e quadro (rotas 69 a 80)', () => {
+  const D1 = '0190a000-0000-7000-8000-0000000000d1'; // aluno de outro treinador
+  const D2 = '0190a000-0000-7000-8000-0000000000d2';
+  const D3 = '0190a000-0000-7000-8000-0000000000d3';
+  const D4 = '0190a000-0000-7000-8000-0000000000d4'; // sem treinador
+  const AIR = '0190a000-0000-7000-8000-00000000f003';
+  const ARCHIVED_EXERCISE = '0190a000-0000-7000-8000-00000000f021';
+  const COHORT_MORNING = '0190a000-0000-7000-8000-c0c000000001';
+  const WOD_PUBLISHED = '0190a000-0000-7000-8000-b0d000000001';
+  const WOD_DRAFT = '0190a000-0000-7000-8000-b0d000000002';
+  const mv = (over: Record<string, unknown> = {}) => ({ exerciseId: AIR, reps: 10, durationSec: null, distanceM: null, calories: null, rxText: null, scaledExerciseId: null, scaledText: null, ...over });
+  const wodBody = (over: Record<string, unknown> = {}) => ({
+    title: 'Treino de teste', format: 'for_time', formatParams: { minutes: null, rounds: null, step: null, everyMin: null, times: null }, timeCapSec: null, modality: 'solo',
+    pairSplit: null, cohortId: null, notes: null, blocks: [{ title: null, description: null, movements: [mv()] }], ...over,
+  });
+  const key = () => crypto.randomUUID();
+  const publish = (wod: string, token: string, k: string | undefined, body: unknown = {}) => call('POST', `/v1/wods/${wod}/publish`, token, body, k ? { 'idempotency-key': k } : {});
+  const who = async () => ({ coach: await login('aluno@exemplo.test'), admin: await login('admin@exemplo.test'), student: await login('aluno-app@exemplo.test') });
+
+  it('turmas: o treinador vê só os alunos dele e o total inteiro; o administrador vê todos; arquivadas só com archived=true', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin } = await who();
+    const mine = await call('GET', '/v1/cohorts', coach);
+    expect(mine.status).toBe(200);
+    expectContract('GET', '/v1/cohorts', mine);
+    expect(mine.body.items.map((c: { name: string }) => c.name)).toEqual(['Turma da noite', 'Turma da manhã']);
+    const morning = mine.body.items.find((c: { id: string }) => c.id === COHORT_MORNING);
+    expect(morning.memberCount).toBe(3);
+    expect(morning.members.map((m: { name: string }) => m.name)).toEqual(['Bruna Exemplo', 'Carlos Exemplo']);
+    const all = await call('GET', '/v1/cohorts', admin);
+    expectContract('GET', '/v1/cohorts', all);
+    expect(all.body.items.find((c: { id: string }) => c.id === COHORT_MORNING).members).toHaveLength(3);
+    const archived = await call('GET', '/v1/cohorts?archived=true', coach);
+    expectContract('GET', '/v1/cohorts', archived);
+    expect(archived.body.items.map((c: { name: string }) => c.name)).toEqual(['Turma antiga']);
+    const first = await call('GET', '/v1/cohorts?limit=1', coach);
+    expect(first.body.nextCursor).not.toBeNull();
+    const second = await call('GET', `/v1/cohorts?limit=1&cursor=${first.body.nextCursor}`, coach);
+    expect(second.body.items.map((c: { name: string }) => c.name)).toEqual(['Turma da manhã']);
+    for (const bad of ['archived=x', 'limit=0', 'limit=101', 'cursor=lixo']) { const r = await call('GET', `/v1/cohorts?${bad}`, coach); expect(r.status).toBe(400); expectContract('GET', '/v1/cohorts', r); }
+    expectContract('GET', '/v1/cohorts', await call('GET', '/v1/cohorts', (await who()).student)); // 403
+    expectContract('GET', '/v1/cohorts', await call('GET', '/v1/cohorts')); // 401
+  });
+  it('criar turma: 201; nome repetido 409; aluno de outro treinador ou sem vínculo 404; administrador 403', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin } = await who();
+    const made = await call('POST', '/v1/cohorts', coach, { name: ' Turma Nova ', athleteIds: [D2] });
+    expect(made.status).toBe(201);
+    expect(made.body).toMatchObject({ name: 'Turma Nova', memberCount: 1, members: [{ athleteId: D2, name: 'Bruna Exemplo' }] });
+    expectContract('POST', '/v1/cohorts', made);
+    expectContract('POST', '/v1/cohorts', await call('POST', '/v1/cohorts', coach, { name: 'TURMA nova', athleteIds: [] })); // 409
+    expect((await call('POST', '/v1/cohorts', coach, { name: 'Turma da manhã', athleteIds: [] })).body.error.code).toBe('CONFLICT');
+    expect((await call('POST', '/v1/cohorts', coach, { name: 'Turma antiga', athleteIds: [] })).status).toBe(201); // nome de turma arquivada pode voltar
+    for (const ids of [[D1], [D4], [crypto.randomUUID()]]) {
+      const r = await call('POST', '/v1/cohorts', coach, { name: 'Outra Turma', athleteIds: ids });
+      expect(r.status).toBe(404);
+      expectContract('POST', '/v1/cohorts', r);
+    }
+    for (const bad of [{ name: '', athleteIds: [] }, { name: 'x', athleteIds: [D2, D2] }, { name: 'x', athleteIds: 'a' }, { name: 'x'.repeat(81), athleteIds: [] }]) {
+      const r = await call('POST', '/v1/cohorts', coach, bad);
+      expect(r.status).toBe(400);
+      expectContract('POST', '/v1/cohorts', r);
+    }
+    expectContract('POST', '/v1/cohorts', await call('POST', '/v1/cohorts', admin, { name: 'Turma do Admin', athleteIds: [] })); // 403
+    expectContract('POST', '/v1/cohorts', await call('POST', '/v1/cohorts', undefined, { name: 'x', athleteIds: [] })); // 401
+  });
+  it('renomear, trocar alunos e arquivar: quem não é visível ao treinador continua na turma', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin } = await who();
+    const url = (suffix = '') => `/v1/cohorts/${COHORT_MORNING}${suffix}`;
+    const renamed = await call('PATCH', url(), coach, { name: 'Manhã Nova' });
+    expect(renamed.body.name).toBe('Manhã Nova');
+    expectContract('PATCH', '/v1/cohorts/{cohortId}', renamed);
+    expect((await call('PATCH', url(), coach, { name: 'Turma da noite' })).body.error.code).toBe('CONFLICT');
+    expectContract('PATCH', '/v1/cohorts/{cohortId}', await call('PATCH', url(), coach, { name: 'Turma da noite' }));
+    for (const [id, token, body, status] of [[COHORT_MORNING, coach, {}, 400], [COHORT_MORNING, coach, { name: '' }, 400], ['x', coach, { name: 'a' }, 400], [crypto.randomUUID(), coach, { name: 'a' }, 404], [COHORT_MORNING, admin, { name: 'a' }, 403]] as const) {
+      const r = await call('PATCH', `/v1/cohorts/${id}`, token, body);
+      expect(r.status).toBe(status);
+      expectContract('PATCH', '/v1/cohorts/{cohortId}', r);
+    }
+    const members = await call('PUT', url('/members'), coach, { athleteIds: [D2] });
+    expect(members.status).toBe(200);
+    expect(members.body.members.map((m: { athleteId: string }) => m.athleteId)).toEqual([D2]);
+    expect(members.body.memberCount).toBe(2); // o aluno do outro treinador continua
+    expectContract('PUT', '/v1/cohorts/{cohortId}/members', members);
+    expect((await call('GET', '/v1/cohorts', admin)).body.items.find((c: { id: string }) => c.id === COHORT_MORNING).members.map((m: { athleteId: string }) => m.athleteId).sort()).toEqual([D1, D2]);
+    expect((await call('PUT', url('/members'), coach, { athleteIds: [D2, D3] })).body.memberCount).toBe(3);
+    for (const [body, status] of [[{ athleteIds: [D4] }, 404], [{ athleteIds: [D2, D2] }, 400], [{}, 400]] as const) {
+      const r = await call('PUT', url('/members'), coach, body);
+      expect(r.status).toBe(status);
+      expectContract('PUT', '/v1/cohorts/{cohortId}/members', r);
+    }
+    expectContract('PUT', '/v1/cohorts/{cohortId}/members', await call('PUT', url('/members'), admin, { athleteIds: [] })); // 403
+    const gone = await call('DELETE', url(), coach);
+    expect(gone.status).toBe(204);
+    expectContract('DELETE', '/v1/cohorts/{cohortId}', gone);
+    expectContract('DELETE', '/v1/cohorts/{cohortId}', await call('DELETE', url(), coach)); // 404
+    expectContract('DELETE', '/v1/cohorts/{cohortId}', await call('DELETE', '/v1/cohorts/x', coach)); // 400
+    expectContract('DELETE', '/v1/cohorts/{cohortId}', await call('DELETE', url(), admin)); // 403
+    expect((await call('GET', '/v1/cohorts?archived=true', coach)).body.items.map((c: { id: string }) => c.id)).toContain(COHORT_MORNING);
+  });
+
+  it('lista de WOD: filtro de estado, paginação e papéis', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin, student } = await who();
+    const all = await call('GET', '/v1/wods', coach);
+    expect(all.status).toBe(200);
+    expectContract('GET', '/v1/wods', all);
+    expect(all.body.items.map((w: { title: string }) => w.title)).toEqual(['Treino de segunda', 'Treino de sexta']);
+    expect(all.body.items[1]).toMatchObject({ state: 'published', cohortName: 'Turma da manhã' });
+    expect((await call('GET', '/v1/wods?state=draft', coach)).body.items).toHaveLength(1);
+    expectContract('GET', '/v1/wods', await call('GET', '/v1/wods?state=archived', coach));
+    await call('POST', '/__test/seed-wods', undefined, { count: 60 });
+    const p1 = await call('GET', '/v1/wods?limit=50', coach);
+    expect(p1.body.items).toHaveLength(50);
+    const p2 = await call('GET', `/v1/wods?limit=50&cursor=${p1.body.nextCursor}`, coach);
+    expect(p2.body.items).toHaveLength(12);
+    expect(p2.body.nextCursor).toBeNull();
+    expectContract('GET', '/v1/wods', p2);
+    for (const bad of ['state=x', 'limit=0', 'cursor=lixo']) { const r = await call('GET', `/v1/wods?${bad}`, coach); expect(r.status).toBe(400); expectContract('GET', '/v1/wods', r); }
+    expectContract('GET', '/v1/wods', await call('GET', '/v1/wods', admin)); // 403
+    expectContract('GET', '/v1/wods', await call('GET', '/v1/wods', student)); // 403
+    expectContract('GET', '/v1/wods', await call('GET', '/v1/wods')); // 401
+  });
+  it('criar WOD: trio com 20 repetições dá 422 R11 e nada é gravado; 21 dá 201 com "7 por atleta"', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin } = await who();
+    const bad = await call('POST', '/v1/wods', coach, wodBody({ modality: 'trio', blocks: [{ title: null, description: null, movements: [mv({ reps: 20 })] }] }));
+    expect(bad.status).toBe(422);
+    expect(bad.body.error.code).toBe('WOD_RULE_VIOLATION');
+    expect(bad.body.error.details).toEqual([{ rule: 'R11', path: 'blocks.0.movements.0.reps' }]);
+    expectContract('POST', '/v1/wods', bad);
+    expect((await call('GET', '/v1/wods', coach)).body.items).toHaveLength(2);
+    const ok = await call('POST', '/v1/wods', coach, wodBody({ modality: 'trio', blocks: [{ title: null, description: null, movements: [mv({ reps: 21 })] }] }));
+    expect(ok.status).toBe(201);
+    expect(ok.body).toMatchObject({ state: 'draft', footerSplit: '7 por atleta', publishedAt: null });
+    expect(ok.body.blocks[0].movements[0]).toMatchObject({ position: 1, exerciseName: 'Agachamento livre', reps: 21 });
+    expectContract('POST', '/v1/wods', ok);
+    expectContract('POST', '/v1/wods', await call('POST', '/v1/wods', admin, wodBody())); // 403
+    expectContract('POST', '/v1/wods', await call('POST', '/v1/wods', undefined, wodBody())); // 401
+  });
+  it('criar WOD: dupla, limite de página, exercício arquivado, parâmetros do formato e corpo inválido', async () => {
+    await call('POST', '/__test/reset');
+    const { coach } = await who();
+    const rule = async (over: Record<string, unknown>, expected: unknown[]) => {
+      const r = await call('POST', '/v1/wods', coach, wodBody(over));
+      expect(r.status).toBe(422);
+      expect(r.body.error.details).toEqual(expected);
+      expectContract('POST', '/v1/wods', r);
+    };
+    await rule({ modality: 'pair' }, [{ rule: 'FORMAT', path: 'pairSplit' }]);
+    await rule({ modality: 'solo', pairSplit: 'alternate' }, [{ rule: 'FORMAT', path: 'pairSplit' }]);
+    const seven = Array.from({ length: 7 }, () => mv());
+    await rule({ blocks: [{ title: null, description: null, movements: seven }, { title: null, description: null, movements: seven }] }, [{ rule: 'R07', path: 'blocks' }]);
+    const six = Array.from({ length: 6 }, () => mv());
+    expect((await call('POST', '/v1/wods', coach, wodBody({ blocks: [{ title: null, description: null, movements: seven }, { title: null, description: null, movements: six }] }))).status).toBe(201); // 13 passam
+    await rule({ blocks: [{ title: null, description: null, movements: [mv({ exerciseId: ARCHIVED_EXERCISE })] }] }, [{ rule: 'R10', path: 'blocks.0.movements.0.exerciseId' }]);
+    await rule({ format: 'amrap' }, [{ rule: 'FORMAT', path: 'formatParams.minutes' }]);
+    await rule({ format: 'intervals', formatParams: { minutes: null, rounds: null, step: null, everyMin: 3, times: 1 } }, [{ rule: 'FORMAT', path: 'formatParams.times' }]);
+    const okPair = await call('POST', '/v1/wods', coach, wodBody({ modality: 'pair', pairSplit: 'alternate' }));
+    expect(okPair.body.footerSplit).toBe('Dupla: revezam');
+    for (const over of [{ title: '' }, { format: 'rounds_for_time' }, { blocks: [] }, { timeCapSec: 59 }, { blocks: [{ title: null, description: null, movements: [mv({ reps: null })] }] }, { formatParams: {} }]) {
+      const r = await call('POST', '/v1/wods', coach, wodBody(over));
+      expect(r.status, JSON.stringify(over)).toBe(400);
+      expectContract('POST', '/v1/wods', r);
+    }
+    expectContract('POST', '/v1/wods', await call('POST', '/v1/wods', coach, wodBody({ cohortId: crypto.randomUUID() }))); // 404
+  });
+  it('um WOD: devolve a estrutura e as sugestões de conversão só com contagem, nunca com nome de aluno', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin } = await who();
+    const one = await call('GET', `/v1/wods/${WOD_PUBLISHED}`, coach);
+    expect(one.body.conversions).toEqual([]);
+    expect(one.body.wod).toMatchObject({ title: 'Treino de sexta', cohortName: 'Turma da manhã', timeCapSec: 1200 });
+    expectContract('GET', '/v1/wods/{wodId}', one);
+    const seed = await call('POST', '/__test/seed-bike-wod');
+    const bike = await call('GET', `/v1/wods/${seed.body.wodId}`, coach);
+    expect(bike.body.conversions).toEqual([{ blockPosition: 1, movementPosition: 1, exerciseId: '0190a000-0000-7000-8000-00000000f030', missingEquipment: 'bike', athletesMissing: 2, conversion: 'Corrida de 200 m' }]);
+    expect(JSON.stringify(bike.body.conversions)).not.toMatch(/Bruna|Carlos|Aluno Um|Diana/);
+    expectContract('GET', '/v1/wods/{wodId}', bike);
+    expectContract('GET', '/v1/wods/{wodId}', await call('GET', `/v1/wods/${crypto.randomUUID()}`, coach)); // 404
+    expectContract('GET', '/v1/wods/{wodId}', await call('GET', '/v1/wods/x', coach)); // 400
+    expectContract('GET', '/v1/wods/{wodId}', await call('GET', `/v1/wods/${WOD_DRAFT}`, admin)); // 403
+    expectContract('GET', '/v1/wods/{wodId}', await call('GET', `/v1/wods/${WOD_DRAFT}`)); // 401
+  });
+  it('editar: troca a estrutura inteira do rascunho; WOD publicado dá 409 WOD_NOT_EDITABLE', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin } = await who();
+    const edit = await call('PUT', `/v1/wods/${WOD_DRAFT}`, coach, wodBody({ title: 'Novo título', blocks: [{ title: 'B', description: null, movements: [mv({ reps: null, calories: 12 })] }] }));
+    expect(edit.status).toBe(200);
+    expect(edit.body.title).toBe('Novo título');
+    expect(edit.body.blocks).toHaveLength(1);
+    expect(edit.body.blocks[0].movements[0]).toMatchObject({ reps: null, calories: 12 });
+    expectContract('PUT', '/v1/wods/{wodId}', edit);
+    const locked = await call('PUT', `/v1/wods/${WOD_PUBLISHED}`, coach, wodBody());
+    expect(locked.body.error.code).toBe('WOD_NOT_EDITABLE');
+    expectContract('PUT', '/v1/wods/{wodId}', locked);
+    expect((await call('GET', `/v1/wods/${WOD_PUBLISHED}`, coach)).body.wod.title).toBe('Treino de sexta');
+    expectContract('PUT', '/v1/wods/{wodId}', await call('PUT', `/v1/wods/${WOD_DRAFT}`, coach, wodBody({ modality: 'trio', blocks: [{ title: null, description: null, movements: [mv({ reps: 20 })] }] }))); // 422
+    expectContract('PUT', '/v1/wods/{wodId}', await call('PUT', `/v1/wods/${WOD_DRAFT}`, coach, {})); // 400
+    expectContract('PUT', '/v1/wods/{wodId}', await call('PUT', `/v1/wods/${crypto.randomUUID()}`, coach, wodBody())); // 404
+    expectContract('PUT', '/v1/wods/{wodId}', await call('PUT', `/v1/wods/${WOD_DRAFT}`, admin, wodBody())); // 403
+  });
+  it('publicar: exige Idempotency-Key; a mesma chave devolve a mesma resposta; outra chave num WOD publicado dá 409', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin } = await who();
+    const missing = await publish(WOD_DRAFT, coach, undefined);
+    expect(missing.status).toBe(422);
+    expectContract('POST', '/v1/wods/{wodId}/publish', missing);
+    expectContract('POST', '/v1/wods/{wodId}/publish', await publish(WOD_DRAFT, coach, 'nao-e-uuid'));
+    const k = key();
+    const first = await publish(WOD_DRAFT, coach, k, { cohortId: COHORT_MORNING });
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ state: 'published', cohortName: 'Turma da manhã' });
+    expect(first.body.publishedAt).not.toBeNull();
+    expectContract('POST', '/v1/wods/{wodId}/publish', first);
+    const again = await publish(WOD_DRAFT, coach, k, { cohortId: COHORT_MORNING });
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual(first.body);
+    const reused = await publish(WOD_DRAFT, coach, k, { cohortId: null });
+    expect(reused.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
+    expectContract('POST', '/v1/wods/{wodId}/publish', reused);
+    const other = await publish(WOD_DRAFT, coach, key(), { cohortId: COHORT_MORNING });
+    expect(other.body.error.code).toBe('WOD_NOT_EDITABLE');
+    expectContract('POST', '/v1/wods/{wodId}/publish', other);
+    expect((await call('GET', '/__test/wods-publish-log')).body.filter((x: { wodId: string }) => x.wodId === WOD_DRAFT)).toHaveLength(4);
+    expectContract('POST', '/v1/wods/{wodId}/publish', await publish(crypto.randomUUID(), coach, key())); // 404
+    expectContract('POST', '/v1/wods/{wodId}/publish', await publish('x', coach, key())); // 400
+    expectContract('POST', '/v1/wods/{wodId}/publish', await publish(WOD_DRAFT, admin, key())); // 403
+    expectContract('POST', '/v1/wods/{wodId}/publish', await publish(WOD_DRAFT, '', key())); // 401
+  });
+  it('publicar: turma arquivada ou inexistente dá 404; a resposta perdida na rede não duplica a publicação', async () => {
+    await call('POST', '/__test/reset');
+    const { coach } = await who();
+    const gone = await publish(WOD_DRAFT, coach, key(), { cohortId: '0190a000-0000-7000-8000-c0c000000003' });
+    expect(gone.status).toBe(404);
+    expectContract('POST', '/v1/wods/{wodId}/publish', gone);
+    await call('POST', '/__test/wods-drop-next');
+    const k = key();
+    await expect(publish(WOD_DRAFT, coach, k)).rejects.toThrow(); // a resposta se perde
+    const retry = await publish(WOD_DRAFT, coach, k);
+    expect(retry.status).toBe(200);
+    expect(retry.body.state).toBe('published');
+    expect((await call('GET', '/v1/wods?state=published', coach)).body.items.filter((w: { id: string }) => w.id === WOD_DRAFT)).toHaveLength(1);
+  });
+  it('duplicar: cria rascunho com o título "(cópia)" e não muda o original', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, admin } = await who();
+    const copy = await call('POST', `/v1/wods/${WOD_PUBLISHED}/duplicate`, coach);
+    expect(copy.status).toBe(201);
+    expect(copy.body).toMatchObject({ title: 'Treino de sexta (cópia)', state: 'draft', cohortId: COHORT_MORNING, publishedAt: null });
+    expect(copy.body.id).not.toBe(WOD_PUBLISHED);
+    expectContract('POST', '/v1/wods/{wodId}/duplicate', copy);
+    expect((await call('GET', `/v1/wods/${WOD_PUBLISHED}`, coach)).body.wod).toMatchObject({ title: 'Treino de sexta', state: 'published' });
+    expectContract('POST', '/v1/wods/{wodId}/duplicate', await call('POST', `/v1/wods/${crypto.randomUUID()}/duplicate`, coach)); // 404
+    expectContract('POST', '/v1/wods/{wodId}/duplicate', await call('POST', `/v1/wods/${WOD_PUBLISHED}/duplicate`, admin)); // 403
+  });
+  it('quadro: Rx antes de escalada, tipos na ordem e cada grupo ordenado; aluno só vê WOD publicado e a própria linha', async () => {
+    await call('POST', '/__test/reset');
+    const { coach, student, admin } = await who();
+    const board = await call('GET', `/v1/wods/${WOD_PUBLISHED}/board`, coach);
+    expect(board.status).toBe(200);
+    expectContract('GET', '/v1/wods/{wodId}/board', board);
+    expect(board.body.groups.map((g: { scale: string; resultKind: string }) => `${g.scale}:${g.resultKind}`)).toEqual(['rx:time', 'scaled:time']);
+    expect(board.body.groups[0].entries.map((e: { timeMs: number; position: number; athleteName: string }) => [e.position, e.timeMs, e.athleteName])).toEqual([[1, 60000, 'Carlos Exemplo'], [2, 75000, 'Aluno Um Exemplo'], [3, 90000, 'Bruna Exemplo']]);
+    expect(board.body.groups[0].entries.every((e: { isMe: boolean }) => !e.isMe)).toBe(true);
+    const mineOnly = await call('GET', `/v1/wods/${WOD_PUBLISHED}/board`, student);
+    expect(mineOnly.body.groups).toEqual([]);
+    expectContract('GET', '/v1/wods/{wodId}/board', mineOnly);
+    expectContract('GET', '/v1/wods/{wodId}/board', await call('GET', `/v1/wods/${WOD_DRAFT}/board`, student)); // 404
+    expect((await call('GET', `/v1/wods/${WOD_DRAFT}/board`, coach)).body.groups).toEqual([]);
+    expectContract('GET', '/v1/wods/{wodId}/board', await call('GET', `/v1/wods/${crypto.randomUUID()}/board`, coach)); // 404
+    expectContract('GET', '/v1/wods/{wodId}/board', await call('GET', '/v1/wods/x/board', coach)); // 400
+    expectContract('GET', '/v1/wods/{wodId}/board', await call('GET', `/v1/wods/${WOD_PUBLISHED}/board`, admin)); // 403
+    expectContract('GET', '/v1/wods/{wodId}/board', await call('GET', `/v1/wods/${WOD_PUBLISHED}/board`)); // 401
+  });
+});
+
 // ---- semana: rotas 47 a 49 e 55 a 58, e a 50 mínima (HIST-ET-013 e 015) ----
 describe('servidor falso: semana (rotas 47 a 58)', () => {
   const OK = '0190a000-0000-7000-8000-0000000000d2'; // autorização de saúde vigente

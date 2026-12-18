@@ -8,6 +8,7 @@ import { createCatalogMock } from './catalog-mock.mjs'; // catalog
 import { createWeeksMock } from './weeks-mock.mjs'; // weeks (HIST-ET-013 e 015)
 import { createWeekReviewMock } from './week-review-mock.mjs'; // week-review
 import { createS4Mock } from './s4-mock.mjs'; // s4: PDF da semana e sessões (HIST-ET-017 e 018)
+import { createWodsMock } from './wods-mock.mjs'; // wods
 
 const TENANT = '0190a000-0000-7000-8000-000000000001';
 const PASSWORD = 'senha-de-teste-10';
@@ -86,6 +87,7 @@ export function createMockApi() {
   const weeks = createWeeksMock({ athletes: () => athletes, links: () => links, consents: (id) => health.consentList(id), profileMissing: (id) => health.profileMissing(id) }); // weeks
   let weekReview; // week-review (criado depois de `body`)
   let s4; // s4: PDF da semana, sessões e alertas de dor (e2e/s4-mock.mjs)
+  const wods = createWodsMock({ catalog, athletes: () => athletes, links: () => links }); // wods
   const reset = () => {
     sessions = new Map(); accepted = new Map(); outage = false;
     team = { id: TENANT, name: 'Equipe Exemplo', accentHex: null, timezone: 'America/Sao_Paulo' };
@@ -97,6 +99,7 @@ export function createMockApi() {
     links = new Map(athletes.filter((a) => a.coachId).map((a, i) => [a.id, { id: A(`b${i}`), athleteId: a.id, coachId: a.coachId, startedAt: '2026-12-01T12:00:00.000Z', endedAt: null }]));
     health?.reset();
     s4?.reset(); // s4
+    wods.reset(); // wods
   };
   reset();
 
@@ -190,6 +193,10 @@ export function createMockApi() {
       if (c) return send(res, c.status, c.body);
     }
     if (path.startsWith('/__test/') && (await s4.control(req, res, path))) return; // s4: controles do PDF, das sessões e dos alertas
+    { // wods
+      const c = await wods.control(req, path, () => body(req));
+      if (c) return send(res, c.status, c.body);
+    }
     if (req.method === 'POST' && path === '/__test/outage') { outage = (await body(req))?.on === true; return send(res, 200, { ok: true }); }
 
     if (req.method === 'POST' && path === '/v1/auth/login') {
@@ -490,6 +497,10 @@ export function createMockApi() {
       if (w) { if (w.status === 204) return send(res, 204); res.writeHead(w.status, { 'content-type': 'application/json' }); return res.end(JSON.stringify(w.body)); }
     }
     if (s4.handle(req, res, path, url, u)) return; // s4: rotas 59, 60 e 65 a 68
+    { // wods: rotas 69 a 80
+      const c = await wods.handle(req, url, path, u, () => body(req));
+      if (c) return c.drop ? req.socket.destroy() : send(res, c.status, c.body);
+    }
     return send(res, 404, apiError('NOT_FOUND', 'Rota inexistente.'));
   });
   return server;

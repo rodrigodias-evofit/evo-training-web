@@ -44,7 +44,9 @@ export function useLeaveGuard(active: boolean) {
     leaving.current = true;
     if (typeof target === 'string') nav.goTo(target); else target.requestSubmit();
   };
-  return { asking: target !== null, logout: target !== null && typeof target !== 'string', stay: () => setTarget(null), leave };
+  /** A própria tela vai sair depois de gravar (por exemplo, abrir o WOD recém-criado): a trava não pergunta mais. */
+  const release = () => { leaving.current = true; };
+  return { asking: target !== null, logout: target !== null && typeof target !== 'string', stay: () => setTarget(null), leave, release };
 }
 
 /** Pergunta "Sair sem salvar?". */
