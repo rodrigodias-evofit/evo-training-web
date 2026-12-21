@@ -30,7 +30,7 @@ test.describe('lista de alunos', () => {
     await page.getByRole('link', { name: 'Criar treino para Bruna Exemplo' }).click();
     await expect(page).toHaveURL(new RegExp(`/athletes/${ATHLETE_BRUNA}/new-week$`));
     await expect(page.getByText('Criar treino para Bruna Exemplo')).toBeVisible();
-    await expect(page.getByText('Objetivo da semana')).toBeVisible();
+    await expect(page.getByLabel('Objetivo da semana', { exact: true })).toBeVisible();
   });
   test('busca com atraso, filtro "Desativados" e "Carregar mais"', async ({ page, request }) => {
     await control(request, 'seed-athletes', { count: 60 });
