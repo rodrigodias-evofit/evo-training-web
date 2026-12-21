@@ -12,8 +12,9 @@ export function serve(o: { version?: WeekVersion; validation?: Validation; diff?
     http.get(`${B}/week-versions/${VID}`, () => { calls.versionGets += 1; return HttpResponse.json(o.version ?? version()); }),
     http.post(`${B}/week-versions/${VID}/validate`, () => { calls.validate += 1; return HttpResponse.json(o.validation ?? validation()); }),
     http.get(`${B}/week-versions/${VID}/diff`, () => HttpResponse.json(o.diff ?? diff())),
+    http.get(`${B}/athletes/:athleteId/profile`, () => HttpResponse.json({ equipment: [] })),
     http.get(`${B}/catalog/meta`, () => HttpResponse.json(META)),
-    http.get(`${B}/catalog/exercises`, () => HttpResponse.json({ items: [{ id: '0190a000-0000-7000-8000-00000000f003', namePt: 'Agachamento livre' }], nextCursor: null })),
+    http.get(`${B}/catalog/exercises`, () => HttpResponse.json({ items: [{ id: '0190a000-0000-7000-8000-00000000f003', namePt: 'Agachamento livre', equipment: [] }], nextCursor: null })),
   );
   return calls;
 }

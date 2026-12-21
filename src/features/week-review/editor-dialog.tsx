@@ -11,8 +11,8 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([di
  * Tela cheia de um editor (item ou bloco). Enquanto está aberta, não dá para salvar a semana nem trocar de dia,
  * então o texto digitado não se perde. Esc e "Cancelar" pedem confirmação quando há texto mudado.
  */
-export function EditorDialog({ title, changed, applyLabel, focusId, onApply, onApplyAnother, onClose, children }: {
-  title: string; changed: boolean; applyLabel: string; focusId?: string; onApply: () => void; onApplyAnother?: () => void; onClose: () => void; children: ReactNode;
+export function EditorDialog({ title, changed, applyLabel, closeLabel = m.cancel, cancelAsk = m.cancelAsk, focusId, onApply, onApplyAnother, onClose, children }: {
+  title: string; changed: boolean; applyLabel: string | null; closeLabel?: string; cancelAsk?: string; focusId?: string; onApply: () => void; onApplyAnother?: () => void; onClose: () => void; children: ReactNode;
 }) {
   const [asking, setAsking] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -41,22 +41,22 @@ export function EditorDialog({ title, changed, applyLabel, focusId, onApply, onA
   };
   return (
     <div ref={root} role="dialog" aria-modal="true" aria-label={title} onKeyDown={onKey} className="fixed inset-0 z-50 overflow-y-auto gg-dialog p-4">
-      <div className="mx-auto max-w-xl space-y-4 pb-8">
+      <div className="mx-auto max-w-2xl space-y-4 pb-8">
         <h2>{title}</h2>
         {children}
         {asking ? (
-          <div role="alertdialog" aria-label={m.cancelAsk} className="gg-sticky space-y-2 gg-card p-4">
-            <p className="font-medium">{m.cancelAsk}</p>
+          <div role="alertdialog" aria-label={cancelAsk} className="gg-sticky space-y-2 gg-card p-4">
+            <p className="font-medium">{cancelAsk}</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btnClass} onClick={onClose}>{m.cancelYes}</button>
               <button type="button" autoFocus className={primaryClass} onClick={() => setAsking(false)}>{m.cancelNo}</button>
             </div>
           </div>
         ) : (
-          <div className="gg-sticky flex flex-wrap gap-2 py-3">
-            <button type="button" className={primaryClass} onClick={onApply}>{applyLabel}</button>
+          <div className={`gg-sticky flex flex-wrap gap-2 py-3${applyLabel ? '' : ' sticky bottom-0'}`}>
+            {applyLabel && <button type="button" className={primaryClass} onClick={onApply}>{applyLabel}</button>}
             {onApplyAnother && <button type="button" className={btnClass} onClick={onApplyAnother}>{m.applyAnother}</button>}
-            <button type="button" className={btnClass} onClick={cancel}>{m.cancel}</button>
+            <button type="button" className={applyLabel ? btnClass : primaryClass} onClick={cancel}>{closeLabel}</button>
           </div>
         )}
       </div>

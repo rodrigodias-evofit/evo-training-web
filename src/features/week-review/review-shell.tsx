@@ -60,6 +60,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
   const categories = useMemo(() => new Map((diff.data?.items ?? []).flatMap((i) => (i.itemId ? [[i.itemId, i.category] as const] : []))), [diff.data]);
   const removed = useMemo(() => (diff.data?.items ?? []).filter((i) => i.category === 'removed' && i.dayIndex === day?.dayIndex), [diff.data, day?.dayIndex]);
   const metaData = meta.state.status === 'ready' ? meta.state.data : null;
+  const equipmentNames = useMemo(() => new Map(metaData?.equipment.map((e) => [e.code, e.namePt])), [metaData]);
   const canDecide = r.editable && !r.dirty;
   const myText = useMemo(() => (r.conflict ? draftAsText(r.draft) : ''), [r.conflict, r.draft]);
   const conflictChanges = useMemo(() => (r.conflict ? summarizeDifference(r.baseline, r.conflict.theirsDraft) : []), [r.conflict, r.baseline]);
@@ -94,7 +95,11 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
 
   const applyEditor = (patch: Partial<DraftItem>, exercise: { id: string; name: string } | null, another: boolean) => {
     if (editing?.mode === 'edit') r.dispatch({ type: 'item', itemKey: editing.itemKey, patch });
-    else if (editing?.mode === 'add' && exercise) r.dispatch({ type: 'addItem', blockKey: editing.blockKey, item: { ...newItem(exercise), ...patch } });
+    else if (editing?.mode === 'add' && exercise) {
+      const item = { ...newItem(exercise), ...patch };
+      r.dispatch({ type: 'addItem', blockKey: editing.blockKey, item });
+      setFocusReq({ id: `item-${item.key}`, n: (nonce.current += 1) });
+    }
     setEditing(another && editing?.mode === 'add' ? { ...editing, index: editing.index + 1 } : null);
   };
   const editedItem = editing?.mode === 'edit' ? findItem(r.draft, editing.itemKey)?.item ?? null : null;
@@ -109,7 +114,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
           {m.weekOf(formatDate(`${version.startDate}T12:00:00Z`))} · {m.versionNo(version.versionNo)} · {m.state[version.state]} · {m.revisionNo(version.revision)}
         </p>
       </header>
-      <StatusBanners version={version} generating={r.generating} notice={r.notice} restorable={r.restorable} onRestore={r.restore} onDrop={r.dropRestorable} />
+      <StatusBanners version={version} generating={r.generating} notice={r.notice?.kind === 'saved' ? null : r.notice} restorable={r.restorable} onRestore={r.restore} onDrop={r.dropRestorable} />
       {guard.asking && <LeavePrompt logout={guard.logout} onStay={guard.stay} onLeave={guard.leave} />}
       {r.conflict && <ConflictPanel changes={conflictChanges} theirState={r.conflict.theirs.state} myText={myText} onKeep={r.keepMine} onTheirs={r.useTheirs}
         canKeep={r.conflict.theirs.state === 'draft' || r.conflict.theirs.state === 'in_review'} />}
@@ -118,7 +123,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
       )}
       {r.validation ? (
         <>
-          {(!fromScratch || r.validation.errors.length > 0) && <ViolationsPanel errors={r.validation.errors} stale={stale} canGo={canGo} onGo={goToViolation} />}
+          {(!fromScratch || r.validation.errors.length > 0) && <ViolationsPanel athleteId={version.athleteId} equipmentNames={equipmentNames} errors={r.validation.errors} stale={stale} canGo={canGo} onGo={goToViolation} />}
           {(!fromScratch || r.validation.warnings.length > 0) && <WarningsPanel warnings={r.validation.warnings} stale={stale} canGo={canGo} onGo={goToViolation} />}
         </>
       ) : r.validationStatus === 'error' ? (
@@ -163,10 +168,12 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
           ))}
         </div>
       )}
-      <SaveBar versionId={versionId} validation={r.validation} validationReady={r.validationStatus === 'ready'} dirty={r.dirty} busy={r.busy !== null} generating={r.generating}
+      <SaveBar versionId={versionId} savedMessage={r.notice?.kind === 'saved' ? r.notice.text : undefined} validation={r.validation} validationReady={r.validationStatus === 'ready'} dirty={r.dirty} busy={r.busy !== null} generating={r.generating}
         readOnly={r.readOnly} onSave={r.save} onDiscard={r.discard} />
       {editing && (editing.mode === 'add' || editedItem) && (
-        <ItemEditor key={editing.mode === 'edit' ? editing.itemKey : `add-${editing.blockKey}-${editing.index}`} item={editedItem} focusField={editing.mode === 'edit' ? editing.field : undefined}
+        <ItemEditor key={editing.mode === 'edit' ? editing.itemKey : `add-${editing.blockKey}`}
+          athleteId={version.athleteId} equipmentNames={equipmentNames} addedCount={editing.mode === 'add' ? editing.index : 0}
+          item={editedItem} focusField={editing.mode === 'edit' ? editing.field : undefined}
           onApply={applyEditor} onClose={() => setEditing(null)} />
       )}
     </div>

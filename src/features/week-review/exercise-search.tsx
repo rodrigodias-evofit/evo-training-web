@@ -8,8 +8,17 @@ import { messages } from '@/lib/messages.pt-BR';
 const m = messages.weekReview;
 type Found = { q: string; status: 'error' } | { q: string; status: 'ready'; items: components['schemas']['Exercise'][] };
 
+export function missingEquipment(required: string[], available: string[] | null, names: ReadonlyMap<string, string>) {
+  // Sem ficha, deixe a verificação para a validação da semana.
+  if (!available) return [];
+  return required.filter((code) => !available.includes(code)).map((code) => names.get(code) ?? code);
+}
+
 /** Busca de exercício no catálogo (rota 40). O texto do campo só serve para buscar. */
-export function ExerciseSearch({ onPick, onBack, inputId }: { onPick: (e: { id: string; name: string }) => void; onBack?: () => void; inputId?: string }) {
+export function ExerciseSearch({ onPick, onBack, inputId, available, equipmentNames }: {
+  onPick: (e: { id: string; name: string; equipment: string[] }) => void;
+  onBack?: () => void; inputId?: string; available: string[] | null; equipmentNames: ReadonlyMap<string, string>;
+}) {
   const auto = useId();
   const id = inputId ?? auto;
   const [text, setText] = useState('');
@@ -35,12 +44,20 @@ export function ExerciseSearch({ onPick, onBack, inputId }: { onPick: (e: { id: 
       {shown?.status === 'error' && <p role="alert" className={errorClass}>{m.searchError}</p>}
       {shown?.status === 'ready' && (shown.items.length === 0 ? <p role="status" className="text-sm">{m.searchNone}</p> : (
         <ul aria-label={m.searchResults} className="space-y-1">
-          {shown.items.map((x) => (
-            <li key={x.id}>
-              <button type="button" aria-label={m.pick(x.namePt)} onClick={() => onPick({ id: x.id, name: x.namePt })}
-                className="gg-secondary w-full justify-start text-left">{x.namePt}</button>
-            </li>
-          ))}
+          {shown.items.map((x) => {
+            const missing = missingEquipment(x.equipment, available, equipmentNames);
+            const hint = `${id}-missing-${x.id}`;
+            return (
+              <li key={x.id}>
+                <button type="button" aria-label={m.pick(x.namePt)} aria-describedby={missing.length ? hint : undefined}
+                  onClick={() => onPick({ id: x.id, name: x.namePt, equipment: x.equipment })}
+                  className="gg-secondary w-full flex-col items-start text-left">
+                  {x.namePt}
+                  {missing.length > 0 && <span id={hint} className="text-sm font-normal">{m.missingEquipment(missing.join(', '))}</span>}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       ))}
       {onBack && <button type="button" onClick={onBack} className="gg-secondary">{m.searchCancel}</button>}

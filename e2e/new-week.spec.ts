@@ -73,7 +73,7 @@ test.describe('lista e formulário', () => {
     await page.getByRole('button', { name: 'Escolher Agachamento livre' }).click();
     await page.getByLabel('Séries', { exact: true }).fill('3');
     await page.getByLabel('Repetições').fill('12');
-    await page.getByRole('button', { name: 'Aplicar ao rascunho' }).click();
+    await page.getByRole('button', { name: 'Finalizar e voltar ao treino' }).click();
     await expect(block.getByText('3 x 12')).toBeVisible();
     await page.getByRole('button', { name: 'Adicionar o dia 2' }).click();
     await expect(page.getByText('Itens que saíram')).toHaveCount(0);

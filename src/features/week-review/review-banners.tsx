@@ -40,16 +40,18 @@ export function StatusBanners({ version, generating, notice, restorable, onResto
 }
 
 /** Barra de baixo: salvar, descartar e o link da aprovação, que só abre conforme a validação que a API devolveu. */
-export function SaveBar({ versionId, validation, validationReady, dirty, busy, generating, readOnly, onSave, onDiscard }: {
-  versionId: string; validation: Validation | null; validationReady: boolean; dirty: boolean; busy: boolean; generating: boolean; readOnly: boolean;
+export function SaveBar({ versionId, savedMessage, validation, validationReady, dirty, busy, generating, readOnly, onSave, onDiscard }: {
+  versionId: string; savedMessage?: string; validation: Validation | null; validationReady: boolean; dirty: boolean; busy: boolean; generating: boolean; readOnly: boolean;
   onSave: () => void; onDiscard: () => void;
 }) {
   const [asking, setAsking] = useState(false);
   const why = dirty ? m.approveWhy.dirty : generating ? m.approveWhy.generating : !validation || !validationReady ? m.approveWhy.loading
     : validation.errors.length > 0 ? m.approveWhy.errors : validation.pendingChangeCount > 0 ? m.approveWhy.pending : null;
+  const showResult = !dirty && !busy && !generating && validationReady && validation;
   if (readOnly) return null;
   return (
     <div className="gg-sticky space-y-2 py-3">
+      {!dirty && savedMessage && <p role="status" className="text-sm font-semibold text-gg-green">{savedMessage}</p>}
       {dirty && <p role="status" className="text-sm font-medium">{m.unsaved}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={primaryClass} disabled={!dirty || busy || generating} onClick={onSave}>{busy ? m.saving : m.save}</button>
@@ -64,7 +66,17 @@ export function SaveBar({ versionId, validation, validationReady, dirty, busy, g
           ? <a href={`/weeks/${versionId}/approve`} className="gg-secondary">{m.approve}</a>
           : <button type="button" aria-disabled="true" aria-describedby="approve-why" className="gg-secondary">{m.approve}</button>}
       </div>
-      {why !== null && <p id="approve-why" className="text-sm">{why}</p>}
+      {(why !== null || (showResult && validation.warnings.length > 0)) && (
+        <div className="flex flex-wrap items-center gap-x-4 text-sm">
+          {why !== null && <p id="approve-why">{why}</p>}
+          {showResult && validation.errors.length > 0 && (
+            <a href="#violations-title" className="inline-flex min-h-11 items-center underline">{m.viewErrors(validation.errors.length)}</a>
+          )}
+          {showResult && validation.warnings.length > 0 && (
+            <a href="#warnings-title" className="inline-flex min-h-11 items-center underline">{m.viewWarnings(validation.warnings.length)}</a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

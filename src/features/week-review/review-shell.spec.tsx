@@ -5,7 +5,7 @@ import { nav } from '@/features/auth';
 import { server } from '@/test/msw';
 import { ReviewShell } from './review-shell';
 import { sessionFlag } from './session-flag';
-import { apiError, B, item, pendingItem, validation, version, violation, VID } from './test-fixtures';
+import { apiError, B, META, item, pendingItem, validation, version, violation, VID } from './test-fixtures';
 import { serve } from './test-server';
 
 let goTo: ReturnType<typeof vi.spyOn>;
@@ -54,6 +54,50 @@ describe('treino montado em branco', () => {
     expect(screen.getByRole('button', { name: 'Editar Exercício 1' })).toBeVisible();
     expect(screen.queryByText('Itens que saíram')).toBeNull();
     expect(screen.queryByText('Resumo das mudanças')).toBeNull();
+  });
+});
+
+describe('inclusão de exercícios em sequência', () => {
+  it('mostra o equipamento ausente e volta ao treino sem duplicar o último exercício', async () => {
+    const calls = serve();
+    server.use(
+      http.get(`${B}/catalog/meta`, () => HttpResponse.json({ ...META, equipment: [{ code: 'band', namePt: 'Elástico' }] })),
+      http.get(`${B}/catalog/exercises`, () => HttpResponse.json({ items: [
+        { id: 'puxada', namePt: 'Puxada com elástico', equipment: ['band'] },
+      ] })),
+    );
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar exercício' }));
+    fireEvent.change(screen.getByLabelText('Buscar exercício'), { target: { value: 'puxa' } });
+    const pick = await screen.findByRole('button', { name: 'Escolher Puxada com elástico' });
+    expect(pick).toHaveAccessibleDescription(/Elástico/);
+    fireEvent.click(pick);
+    expect(screen.queryByText('Corrija os campos indicados.')).toBeNull();
+    expect(screen.getByText(/Fora da lista de equipamentos do aluno: Elástico/)).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Séries'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Repetições'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar e adicionar outro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao treino' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getAllByText('Puxada com elástico')).toHaveLength(1);
+    expect(screen.getByText(/3 x 20/).closest('li')).toHaveFocus();
+    expect(calls.puts).toHaveLength(0);
+  });
+
+  it('leva aos bloqueios da ficha e diferencia o aviso sobre a mudança do tipo de carga', async () => {
+    const v = version();
+    serve({ version: v, validation: validation(
+      [violation('R05', { detail: { missing: 'rings' } })],
+      [violation('W01', { detail: { reason: 'kind_changed' } })],
+    ) });
+    server.use(http.get(`${B}/catalog/meta`, () => HttpResponse.json({ ...META, equipment: [{ code: 'rings', namePt: 'Argolas' }] })));
+    await open();
+    expect(await screen.findByText(/Fora da lista de equipamentos do aluno: Argolas/)).toBeVisible();
+    expect(screen.getByText(/O tipo de carga mudou/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Ver 1 erro' })).toHaveAttribute('href', '#violations-title');
+    expect(screen.getByRole('link', { name: 'Ver 1 aviso' })).toHaveAttribute('href', '#warnings-title');
+    expect(screen.getByRole('link', { name: 'Conferir equipamentos na ficha' })).toHaveAttribute('href', `/athletes/${v.athleteId}/profile`);
+    expect(screen.getByRole('button', { name: 'Ir para a aprovação' })).toHaveAttribute('aria-disabled', 'true');
   });
 });
 

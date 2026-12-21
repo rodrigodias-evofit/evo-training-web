@@ -1,21 +1,36 @@
 'use client';
 import { Timer } from 'lucide-react';
 import { useState } from 'react';
-import { Field, btnClass, errorClass, selectClass } from '@/features/shared';
+import { apiBrowser } from '@/api/browser';
+import { Field, btnClass, errorClass, selectClass, useDetail } from '@/features/shared';
 import { messages } from '@/lib/messages.pt-BR';
 import { EditorDialog } from './editor-dialog';
-import { ExerciseSearch } from './exercise-search';
+import { ExerciseSearch, missingEquipment } from './exercise-search';
 import { parseForm, toForm, type FieldName, type Form } from './item-form';
 import type { DraftItem, LoadKind } from './types';
 
 const m = messages.weekReview;
 export const editorField = (f: FieldName) => `ed-${f}`;
 
-/**
- * Editor de um item, em tela cheia. O texto digitado fica só neste componente até "Aplicar ao rascunho",
- * então digitar não redesenha a semana. Esc e "Cancelar" pedem confirmação quando há texto mudado.
- */
-export function ItemEditor({ item, focusField, onApply, onClose }: { item: DraftItem | null; focusField?: FieldName; onApply: (patch: Partial<DraftItem>, exercise: { id: string; name: string } | null, another: boolean) => void; onClose: () => void }) {
+interface ItemProps {
+  item: DraftItem | null;
+  focusField?: FieldName;
+  addedCount: number;
+  equipmentNames: ReadonlyMap<string, string>;
+  onApply: (patch: Partial<DraftItem>, exercise: { id: string; name: string } | null, another: boolean) => void;
+  onClose: () => void;
+}
+
+// Ao adicionar vários exercícios, reaproveite a ficha e reinicie somente o formulário.
+export function ItemEditor({ athleteId, ...props }: ItemProps & { athleteId: string }) {
+  const profile = useDetail(() => apiBrowser.GET('/v1/athletes/{athleteId}/profile', { params: { path: { athleteId } } }));
+  const available = profile.state.status === 'ready' ? profile.state.data.equipment : null;
+  return <ItemForm key={props.addedCount} {...props} available={available} />;
+}
+
+function ItemForm({ item, focusField, addedCount, equipmentNames, available, onApply, onClose }: ItemProps & { available: string[] | null }) {
+  const [required, setRequired] = useState<string[]>([]);
+  const missing = missingEquipment(required, available, equipmentNames);
   const [form, setForm] = useState<Form>(() => toForm(item));
   const [initial] = useState(() => JSON.stringify(toForm(item)));
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
@@ -23,6 +38,7 @@ export function ItemEditor({ item, focusField, onApply, onClose }: { item: Draft
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const changed = JSON.stringify(form) !== initial;
 
+  const betweenItems = addedCount > 0 && !changed;
   const apply = (another: boolean) => {
     const { errors: errs, patch } = parseForm(form);
     setErrors(errs);
@@ -35,17 +51,27 @@ export function ItemEditor({ item, focusField, onApply, onClose }: { item: Draft
     <Field id={editorField(f)} label={label} inputMode="numeric" value={form[f]} error={errors[f]} onChange={(e) => set(f, e.target.value)} />
   );
   const title = item ? m.editorTitle(item.exerciseName) : m.newExerciseTitle;
-  const errorCount = Object.keys(errors).length;
+  const hasErrors = Object.values(errors).some(Boolean);
   return (
-    <EditorDialog title={title} changed={changed} applyLabel={m.apply} focusId={focusField && editorField(focusField)}
-      onApply={() => apply(false)} onApplyAnother={item ? undefined : () => apply(true)} onClose={onClose}>
+    <EditorDialog title={title} changed={changed} focusId={focusField && editorField(focusField)}
+      applyLabel={betweenItems ? null : item ? m.apply : m.finishItem}
+      closeLabel={betweenItems ? m.backToWorkout : m.cancel}
+      cancelAsk={addedCount > 0 ? m.discardCurrent : m.cancelAsk}
+      onApply={() => apply(false)} onApplyAnother={item || betweenItems ? undefined : () => apply(true)} onClose={onClose}>
+      {addedCount > 0 && <p role="status" className="text-sm font-medium text-gg-green">{m.addedToDraft(addedCount)}</p>}
+      {!item && <p className="text-sm">{m.finishHelp}</p>}
       {item?.change?.state === 'pending' && <p role="status" className="gg-info p-2 text-sm">{m.pendingEdit}</p>}
-      {errorCount > 0 && <p role="alert" className={errorClass}>{m.editorFix}</p>}
+      {hasErrors && <p role="alert" className={errorClass}>{m.editorFix}</p>}
       <section className="space-y-2">
         {searching ? (
           <>
-            <ExerciseSearch inputId={editorField('exercise')} onBack={form.exerciseId ? () => setSearching(false) : undefined}
-              onPick={(e) => { setForm((f) => ({ ...f, exerciseId: e.id, exerciseName: e.name })); setSearching(false); setErrors((x) => ({ ...x, exercise: undefined })); }} />
+            <ExerciseSearch available={available} equipmentNames={equipmentNames} inputId={editorField('exercise')} onBack={form.exerciseId ? () => setSearching(false) : undefined}
+              onPick={(e) => {
+                setRequired(e.equipment);
+                setForm((f) => ({ ...f, exerciseId: e.id, exerciseName: e.name }));
+                setSearching(false);
+                setErrors((x) => ({ ...x, exercise: undefined }));
+              }} />
             {errors.exercise && <p role="alert" className={errorClass}>{errors.exercise}</p>}
           </>
         ) : (
@@ -53,6 +79,9 @@ export function ItemEditor({ item, focusField, onApply, onClose }: { item: Draft
             <p><span className="text-sm font-medium">{m.exercise}: </span>{form.exerciseName}</p>
             <button type="button" id={editorField('exercise')} className={btnClass} onClick={() => setSearching(true)}>{m.swapExercise}</button>
           </div>
+        )}
+        {!searching && missing.length > 0 && (
+          <p role="status" className="gg-warning p-3 text-sm">{m.missingEquipment(missing.join(', '))} {m.equipmentHelp}</p>
         )}
       </section>
       <div className="grid grid-cols-2 gap-3">

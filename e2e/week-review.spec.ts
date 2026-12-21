@@ -221,11 +221,15 @@ test.describe('geração por IA, semana vazia e leitura apenas', () => {
     await page.getByRole('button', { name: 'Aplicar e adicionar outro' }).click();
     await expect(page.getByLabel('Buscar exercício')).toBeFocused();
     await expect(page.getByLabel('Séries', { exact: true })).toHaveValue('');
+    await expect(page.getByRole('button', { name: 'Voltar ao treino', exact: true })).toBeVisible();
+    await expect(page.getByText('1 exercício adicionado ao rascunho.')).toBeVisible();
     await page.getByLabel('Buscar exercício').fill('terra');
     await page.getByRole('button', { name: 'Escolher Levantamento terra' }).click();
+    await expect(page.getByText('Corrija os campos indicados.')).toHaveCount(0);
     await page.getByLabel('Séries', { exact: true }).fill('4');
     await page.getByLabel('Repetições').fill('6');
-    await page.getByRole('button', { name: 'Aplicar ao rascunho' }).click();
+    await page.getByRole('button', { name: 'Finalizar e voltar ao treino' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await save(page);
     await expect(page.getByText('Semana salva. Revisão 2.')).toBeVisible();
     await expect(page.getByText('3 x 8')).toBeVisible();
