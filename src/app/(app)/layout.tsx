@@ -3,7 +3,7 @@ import { Brand } from '@/components/brand';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { apiServer } from '@/api/server';
+import { currentUser } from './current-user';
 import { LogoutButton, ReloadState } from '@/features/auth';
 import { AccentSync } from '@/features/team';
 import { itemsFor } from '@/lib/nav';
@@ -18,12 +18,7 @@ const navIcons: Record<string, LucideIcon> = {
 const TERMS_PATH = '/privacy/terms';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  let r;
-  try {
-    r = await (await apiServer()).GET('/v1/me'); // sem cache: o papel e os termos valem para esta requisição
-  } catch {
-    r = undefined; // API fora do ar
-  }
+  const r = await currentUser();
   if (r?.response.status === 401) {
     const revoked = (r.error as { error?: { code?: string } } | undefined)?.error?.code === 'AUTH_SESSION_REVOKED';
     redirect(`/login/expired?motivo=${revoked ? 'revogada' : 'expirada'}`);

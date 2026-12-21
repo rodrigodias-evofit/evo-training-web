@@ -53,10 +53,10 @@ function Form({ athleteId, options, startDate, onDate, onReload }: { athleteId: 
       <IntentPicker options={options} value={intent} onChange={setIntentPick} />
       <fieldset className="space-y-2">
         <legend>{m.startedFromLegend}</legend>
-        {(['previous', 'ai', 'empty'] as const).map((k) => {
+        {(['empty', 'previous', 'ai'] as const).map((k) => {
           const disabled = k === 'previous' && !options.previousPublished;
           const id = `from-${k}`;
-          const note = k === 'previous' ? (options.previousPublished ? m.previousFrom(formatDay(options.previousPublished.startDate)) : m.previousUnavailable) : k === 'ai' ? m.aiHint : null;
+          const note = k === 'previous' ? (options.previousPublished ? m.previousFrom(formatDay(options.previousPublished.startDate)) : m.previousUnavailable) : k === 'ai' ? m.aiHint : m.emptyHint;
           return (
             <div key={k}>
               <label htmlFor={id} className="flex min-h-11 items-center gap-3">
@@ -95,7 +95,7 @@ function Form({ athleteId, options, startDate, onDate, onReload }: { athleteId: 
 }
 
 /** Tela "Nova semana": data, intenção, ponto de partida e, quando vale, a confirmação das restrições. */
-export function NewWeekForm({ athleteId }: { athleteId: string }) {
+export function NewWeekForm({ athleteId, athleteName }: { athleteId: string; athleteName?: string }) {
   const [startDate, setStartDate] = useState('');
   const options = useIntentOptions(athleteId, startDate);
   const { state } = options;
@@ -111,7 +111,11 @@ export function NewWeekForm({ athleteId }: { athleteId: string }) {
   }
   return (
     <div className="space-y-4">
-      <h1>{m.title}</h1>
+      <header className="space-y-1">
+        <h1>{m.title}</h1>
+        {athleteName && <p className="break-words font-medium">{m.createWorkout}{m.forAthlete(athleteName)}</p>}
+        <p className="text-sm">{m.planHelp}</p>
+      </header>
       {body}
     </div>
   );

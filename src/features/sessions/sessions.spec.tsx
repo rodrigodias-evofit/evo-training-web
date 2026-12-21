@@ -47,6 +47,16 @@ describe('Lista de sessões', () => {
     expect(within(rows[2]!).queryByText('Feito na versão anterior')).toBeNull();
     expect(within(first).getByRole('link')).toHaveAttribute('href', `/athletes/${ATHLETE}/sessions/${ID(41)}`);
   });
+  it('separa aberturas sem séries concluídas e mantém sessões distintas no mesmo dia', async () => {
+    serve(() => page([item(1), item(2, { finishedAt: null, setsDone: 1 }), item(3, { finishedAt: null, setsDone: 0 }), item(4, { setsDone: 0 })]));
+    render(<SessionList athleteId={ATHLETE} />);
+    const toggle = await screen.findByRole('checkbox', { name: /sem séries concluídas \(1\)/ });
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getAllByText('Finalizada')).toHaveLength(2);
+    expect(screen.getAllByText('Não finalizada')).toHaveLength(1);
+    fireEvent.click(toggle);
+    expect(screen.getAllByRole('link')).toHaveLength(4);
+  });
   it('"Carregar mais" acrescenta a próxima página pelo cursor', async () => {
     const seen: Array<string | null> = [];
     serve(() => HttpResponse.json({ items: [item(1)], nextCursor: 'abc' }));

@@ -11,8 +11,8 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([di
  * Tela cheia de um editor (item ou bloco). Enquanto está aberta, não dá para salvar a semana nem trocar de dia,
  * então o texto digitado não se perde. Esc e "Cancelar" pedem confirmação quando há texto mudado.
  */
-export function EditorDialog({ title, changed, applyLabel, focusId, onApply, onClose, children }: {
-  title: string; changed: boolean; applyLabel: string; focusId?: string; onApply: () => void; onClose: () => void; children: ReactNode;
+export function EditorDialog({ title, changed, applyLabel, focusId, onApply, onApplyAnother, onClose, children }: {
+  title: string; changed: boolean; applyLabel: string; focusId?: string; onApply: () => void; onApplyAnother?: () => void; onClose: () => void; children: ReactNode;
 }) {
   const [asking, setAsking] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -55,6 +55,7 @@ export function EditorDialog({ title, changed, applyLabel, focusId, onApply, onC
         ) : (
           <div className="flex flex-wrap gap-2">
             <button type="button" className={primaryClass} onClick={onApply}>{applyLabel}</button>
+            {onApplyAnother && <button type="button" className={btnClass} onClick={onApplyAnother}>{m.applyAnother}</button>}
             <button type="button" className={btnClass} onClick={cancel}>{m.cancel}</button>
           </div>
         )}

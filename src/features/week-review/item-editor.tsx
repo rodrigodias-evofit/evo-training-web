@@ -15,7 +15,7 @@ export const editorField = (f: FieldName) => `ed-${f}`;
  * Editor de um item, em tela cheia. O texto digitado fica só neste componente até "Aplicar ao rascunho",
  * então digitar não redesenha a semana. Esc e "Cancelar" pedem confirmação quando há texto mudado.
  */
-export function ItemEditor({ item, focusField, onApply, onClose }: { item: DraftItem | null; focusField?: FieldName; onApply: (patch: Partial<DraftItem>, exercise: { id: string; name: string } | null) => void; onClose: () => void }) {
+export function ItemEditor({ item, focusField, onApply, onClose }: { item: DraftItem | null; focusField?: FieldName; onApply: (patch: Partial<DraftItem>, exercise: { id: string; name: string } | null, another: boolean) => void; onClose: () => void }) {
   const [form, setForm] = useState<Form>(() => toForm(item));
   const [initial] = useState(() => JSON.stringify(toForm(item)));
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
@@ -23,12 +23,12 @@ export function ItemEditor({ item, focusField, onApply, onClose }: { item: Draft
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const changed = JSON.stringify(form) !== initial;
 
-  const apply = () => {
+  const apply = (another: boolean) => {
     const { errors: errs, patch } = parseForm(form);
     setErrors(errs);
     const bad = (Object.keys(errs) as FieldName[])[0];
     if (bad) { document.getElementById(editorField(bad))?.focus(); return; }
-    onApply(patch, form.exerciseId ? { id: form.exerciseId, name: form.exerciseName } : null);
+    onApply(patch, form.exerciseId ? { id: form.exerciseId, name: form.exerciseName } : null, another);
   };
   const pickLoadKind = (k: LoadKind) => setForm((f) => ({ ...f, loadKind: k, loadValue: k === 'none' ? '' : f.loadValue }));
   const num = (f: 'sets' | 'reps' | 'durationSec' | 'distanceM' | 'calories', label: string) => (
@@ -37,7 +37,8 @@ export function ItemEditor({ item, focusField, onApply, onClose }: { item: Draft
   const title = item ? m.editorTitle(item.exerciseName) : m.newExerciseTitle;
   const errorCount = Object.keys(errors).length;
   return (
-    <EditorDialog title={title} changed={changed} applyLabel={m.apply} focusId={focusField && editorField(focusField)} onApply={apply} onClose={onClose}>
+    <EditorDialog title={title} changed={changed} applyLabel={m.apply} focusId={focusField && editorField(focusField)}
+      onApply={() => apply(false)} onApplyAnother={item ? undefined : () => apply(true)} onClose={onClose}>
       {item?.change?.state === 'pending' && <p role="status" className="gg-info p-2 text-sm">{m.pendingEdit}</p>}
       {errorCount > 0 && <p role="alert" className={errorClass}>{m.editorFix}</p>}
       <section className="space-y-2">

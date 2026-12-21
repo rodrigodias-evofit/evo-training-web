@@ -24,6 +24,9 @@ test.describe('sessões do aluno', () => {
     await page.getByRole('link', { name: 'Sessões de treino' }).click();
     await expect(page).toHaveURL(new RegExp(`/athletes/${D2}/sessions$`));
     await expect(dataRows(page)).toHaveCount(3);
+    await expect(dataRows(page).first()).toContainText('Finalizada');
+    await expect(dataRows(page).nth(1)).toContainText('Não finalizada');
+    await expect(page.getByRole('link', { name: 'Criar treino' })).toHaveAttribute('href', `/athletes/${D2}/new-week`);
     await expect(dataRows(page).first()).toContainText('Feito na versão anterior');
     await expect(dataRows(page).nth(1)).not.toContainText('Feito na versão anterior');
   });
@@ -43,6 +46,8 @@ test.describe('sessões do aluno', () => {
     await control(request, 'seed-sessions', { athleteId: D2, count: 60 });
     await login(page);
     await page.goto(`/athletes/${D2}/sessions`);
+    await expect(dataRows(page)).toHaveCount(3);
+    await page.getByRole('checkbox', { name: /Mostrar também as sessões abertas/ }).check();
     await expect(dataRows(page)).toHaveCount(30);
     await page.getByRole('button', { name: 'Carregar mais' }).click();
     await expect(dataRows(page)).toHaveCount(60);

@@ -25,7 +25,7 @@ import { WarningsPanel } from './warnings-panel';
 import type { Category, DraftItem, Violation } from './types';
 
 const m = messages.weekReview;
-type Editing = { mode: 'edit'; itemKey: string; field?: FieldName } | { mode: 'add'; blockKey: string };
+type Editing = { mode: 'edit'; itemKey: string; field?: FieldName } | { mode: 'add'; blockKey: string; index: number };
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 
 /** A revisão da semana, dia a dia. Carrega tudo sozinha a partir do id da versão. */
@@ -84,12 +84,12 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
   }, [r.draft]);
   const canGo = useCallback((v: Violation) => v.itemId !== null && findItem(r.draft, v.itemId) !== null, [r.draft]);
   const onEdit = useCallback((itemKey: string) => setEditing({ mode: 'edit', itemKey }), []);
-  const onAddItem = useCallback((blockKey: string) => setEditing({ mode: 'add', blockKey }), []);
+  const onAddItem = useCallback((blockKey: string) => setEditing({ mode: 'add', blockKey, index: 0 }), []);
 
-  const applyEditor = (patch: Partial<DraftItem>, exercise: { id: string; name: string } | null) => {
+  const applyEditor = (patch: Partial<DraftItem>, exercise: { id: string; name: string } | null, another: boolean) => {
     if (editing?.mode === 'edit') r.dispatch({ type: 'item', itemKey: editing.itemKey, patch });
     else if (editing?.mode === 'add' && exercise) r.dispatch({ type: 'addItem', blockKey: editing.blockKey, item: { ...newItem(exercise), ...patch } });
-    setEditing(null);
+    setEditing(another && editing?.mode === 'add' ? { ...editing, index: editing.index + 1 } : null);
   };
   const editedItem = editing?.mode === 'edit' ? findItem(r.draft, editing.itemKey)?.item ?? null : null;
   const stale = r.dirty;
@@ -119,7 +119,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
         <p role="alert" className="text-sm">{m.validationError} <button type="button" className="min-h-11 underline focus-visible:outline-2" onClick={r.retryValidation}>{messages.state.retry}</button></p>
       ) : <p role="status" className="text-sm">{m.validationLoading}</p>}
 
-      <section aria-label={m.filter} className="space-y-2">
+      {(days.length > 0 || !r.editable) && <section aria-label={m.filter} className="space-y-2">
         {diff.status === 'error' || diff.status === 'offline' ? (
           <p role="alert" className="text-sm">{m.diffError} <button type="button" className="min-h-11 underline focus-visible:outline-2" onClick={diff.retry}>{messages.state.retry}</button></p>
         ) : diff.data ? (
@@ -133,7 +133,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
             <p className="whitespace-pre-line text-sm">{diff.data.summaryText}</p>
           </details>
         )}
-      </section>
+      </section>}
 
       {days.length > 0 && day ? (
         <>
@@ -142,7 +142,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
           <DayPanel day={day} meta={metaData} categories={categories} filter={filter} removed={removed} readOnly={!r.editable} canDecide={canDecide}
             onEdit={onEdit} onAddItem={onAddItem} onDecide={r.decide} dispatch={r.dispatch} />
         </>
-      ) : <p className="text-sm">{m.dayEmpty}</p>}
+      ) : <p className="text-sm">{r.editable ? m.startPlan : m.dayEmpty}</p>}
       {r.editable && missing.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {missing.map((n) => (
@@ -154,7 +154,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
       <SaveBar versionId={versionId} validation={r.validation} validationReady={r.validationStatus === 'ready'} dirty={r.dirty} busy={r.busy !== null} generating={r.generating}
         readOnly={r.readOnly} onSave={r.save} onDiscard={r.discard} />
       {editing && (editing.mode === 'add' || editedItem) && (
-        <ItemEditor key={editing.mode === 'edit' ? editing.itemKey : `add-${editing.blockKey}`} item={editedItem} focusField={editing.mode === 'edit' ? editing.field : undefined}
+        <ItemEditor key={editing.mode === 'edit' ? editing.itemKey : `add-${editing.blockKey}-${editing.index}`} item={editedItem} focusField={editing.mode === 'edit' ? editing.field : undefined}
           onApply={applyEditor} onClose={() => setEditing(null)} />
       )}
     </div>

@@ -388,9 +388,12 @@ export const messages = {
   },
   // ---- weekRequest (HIST-ET-013) ----
   weekRequest: {
+    workout: 'Treino', createWorkout: 'Criar treino', viewWeeks: 'Ver semanas', forAthlete: (name: string) => ` para ${name}`,
+    planHelp: 'Escolha a data e o objetivo da semana. O aluno recebe o treino quando você aprova e publica a semana.',
+    emptyHint: 'Monte o treino do zero. No próximo passo, escolha os dias e os exercícios do catálogo.',
     newButton: 'Nova semana', title: 'Nova semana', back: 'Voltar para o aluno',
     startDate: 'Data de início', startDateHint: 'A data escolhida é o dia 1 da semana.',
-    intentLegend: 'Intenção da semana', recommended: 'Recomendada', recommendedLabel: (name: string) => `${name} (recomendada)`,
+    intentLegend: 'Objetivo da semana', recommended: 'Recomendada', recommendedLabel: (name: string) => `${name} (recomendada)`,
     intentName: {
       progredir: 'Progredir', segurar: 'Segurar', renovar: 'Renovar', progredir_carga_volume: 'Progredir carga e volume',
       pico: 'Pico', deload: 'Deload (descarga)', readaptacao: 'Readaptação',
@@ -584,10 +587,11 @@ export const messages = {
     note: 'Nota para o aluno', noteCount: (n: number) => `${n} de 120 caracteres`, noteHealth: 'Não escreva aqui informação de saúde.',
     intRange: (min: number, max: number) => `Informe um número inteiro de ${min} a ${max}.`, numRange: (min: number, max: number) => `Informe um número de ${min} a ${max}, de 0,5 em 0,5.`,
     pctRange: 'Informe um valor de 1 a 130.', loadNeedsKind: 'Escolha o tipo de carga para usar um valor.',
-    apply: 'Aplicar ao rascunho', cancel: 'Cancelar', cancelAsk: 'Descartar o que você mudou aqui?', cancelYes: 'Sim, descartar', cancelNo: 'Continuar editando',
+    startPlan: 'Escolha o primeiro dia de treino. Para musculação, adicione um bloco de força e selecione os exercícios no catálogo.',
+    applyAnother: 'Aplicar e adicionar outro', apply: 'Aplicar ao rascunho', cancel: 'Cancelar', cancelAsk: 'Descartar o que você mudou aqui?', cancelYes: 'Sim, descartar', cancelNo: 'Continuar editando',
     editorFix: 'Corrija os campos indicados.', pendingEdit: 'A IA propôs uma mudança de carga neste item. Ao salvar com outro valor, a mudança conta como decidida.',
     close: 'Fechar',
-    searchLabel: 'Buscar exercício', searchHint: 'Digite parte do nome e escolha um exercício da lista.', searchResults: 'Exercícios encontrados', searchNone: 'Nenhum exercício encontrado.',
+    searchLabel: 'Buscar exercício', searchHint: 'Digite parte do nome, como “agacha” ou “barra”, e escolha uma opção do catálogo.', searchResults: 'Exercícios encontrados', searchNone: 'Nenhum exercício encontrado.',
     searchError: 'Não foi possível buscar exercícios.', pick: (name: string) => `Escolher ${name}`, searchCancel: 'Voltar ao exercício atual',
   },
   // ---- week-pdf (HIST-ET-017) ----
@@ -622,7 +626,11 @@ export const messages = {
   sessions: {
     title: 'Sessões de treino', back: 'Voltar para o aluno', backToList: 'Voltar para as sessões', list: 'Lista de sessões',
     empty: 'Este aluno ainda não enviou nenhuma sessão.', loadMore: 'Carregar mais', loadMoreError: 'Não foi possível carregar mais. Tente de novo.',
-    cols: { date: 'Data', day: 'Dia do plano', effort: 'Esforço (RPE)', sets: 'Séries feitas', mark: 'Versão' },
+    historyHelp: 'Cada linha corresponde a uma sessão do aluno. Ele pode treinar mais de uma vez no mesmo dia.',
+    withoutSets: (n: number) => `Mostrar também as sessões abertas sem séries concluídas (${n})`,
+    noActivity: 'Nenhuma sessão finalizada ou com séries concluídas nesta página.',
+    completed: 'Finalizada', unfinished: 'Não finalizada',
+    cols: { date: 'Data', status: 'Situação', day: 'Dia do plano', effort: 'Esforço (RPE)', sets: 'Séries feitas', mark: 'Versão' },
     dayLabel: (n: number) => `Dia ${n}`, dash: '—', open: 'Abrir',
     superseded: 'Feito na versão anterior', supersededHelp: 'O aluno treinou numa versão que foi republicada depois.',
     detailTitle: 'Sessão de treino', started: 'Início', finished: 'Fim', notFinished: 'Não terminada', effort: 'Esforço (RPE)',

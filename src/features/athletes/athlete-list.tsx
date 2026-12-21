@@ -1,5 +1,6 @@
 'use client';
-import { ChevronRight, Search } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronRight, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { StateEmpty } from '@/components/states';
 import { apiBrowser } from '@/api/browser';
@@ -28,8 +29,21 @@ const columns: Column<Athlete>[] = [
   { key: 'coach', label: m.cols.coach, cell: (a) => a.coach?.name ?? m.noCoach },
 ];
 
+const planningColumns: Column<Athlete>[] = [
+  ...columns,
+  {
+    key: 'workout', label: messages.weekRequest.workout,
+    cell: (a) => (
+      <Link className="gg-secondary" prefetch={false} href={`/athletes/${a.id}/new-week`}>
+        <Plus size={16} aria-hidden />{messages.weekRequest.createWorkout}
+        <span className="sr-only">{messages.weekRequest.forAthlete(a.name)}</span>
+      </Link>
+    ),
+  },
+];
+
 /** Uma lista por busca e filtro: ao trocar a chave ela nasce de novo, e uma resposta antiga não alcança a nova. */
-function List({ q, status }: { q: string; status: Status }) {
+function List({ q, status, canPlan }: { q: string; status: Status; canPlan: boolean }) {
   const list = useCursorList<Athlete>((cursor) => apiBrowser.GET('/v1/athletes', {
     params: { query: { status, ...(q ? { q } : {}), ...(cursor ? { cursor } : {}), limit: 50 } },
   }));
@@ -37,7 +51,7 @@ function List({ q, status }: { q: string; status: Status }) {
     <LoadView state={list.state} slow={list.slow} reload={() => { void list.reload(); }}>
       {() => (
         <div className="space-y-4">
-          {list.items.length === 0 ? <StateEmpty title={m.empty} /> : <ResponsiveTable label={m.list} rows={list.items} columns={columns} />}
+          {list.items.length === 0 ? <StateEmpty title={m.empty} /> : <ResponsiveTable label={m.list} rows={list.items} columns={canPlan && status === 'active' ? planningColumns : columns} />}
           {list.moreFailed && <p role="alert" className="text-sm gg-error">{m.loadMoreError}</p>}
           {list.hasMore && <button type="button" className={btnClass} disabled={list.loadingMore} onClick={() => { void list.loadMore(); }}>{m.loadMore}</button>}
         </div>
@@ -47,7 +61,7 @@ function List({ q, status }: { q: string; status: Status }) {
 }
 
 /** Lista de alunos com busca (300 ms de atraso) e filtro de estado. Quem decide o que cada papel vê é a API. */
-export function AthleteList() {
+export function AthleteList({ canPlan = false }: { canPlan?: boolean }) {
   const [text, setText] = useState('');
   const [status, setStatus] = useState<Status>('active');
   const q = useDebounced(text.trim(), SEARCH_DELAY_MS);
@@ -68,7 +82,7 @@ export function AthleteList() {
           </select>
         </div>
       </form>
-      <List key={`${q}|${status}`} q={q} status={status} />
+      <List key={`${q}|${status}`} q={q} status={status} canPlan={canPlan} />
     </div>
   );
 }

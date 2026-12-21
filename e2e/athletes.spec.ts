@@ -15,7 +15,7 @@ async function login(page: Page, email: string) {
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/\/athletes$/);
 }
-const names = (page: Page) => page.getByRole('row').locator('a').allTextContents();
+const names = (page: Page) => page.getByRole('row').locator('a.gg-athlete').allTextContents();
 
 test.describe('lista de alunos', () => {
   test('administrador vê todos os alunos ativos; treinador vê só os seus (a API decide)', async ({ page, context }) => {
@@ -27,6 +27,10 @@ test.describe('lista de alunos', () => {
     await login(page, 'aluno@exemplo.test'); // este usuário falso é treinador
     await expect(page.getByRole('table', { name: 'Lista de alunos' })).toBeVisible();
     expect(await names(page)).toEqual(['Bruna Exemplo', 'Carlos Exemplo']);
+    await page.getByRole('link', { name: 'Criar treino para Bruna Exemplo' }).click();
+    await expect(page).toHaveURL(new RegExp(`/athletes/${ATHLETE_BRUNA}/new-week$`));
+    await expect(page.getByText('Criar treino para Bruna Exemplo')).toBeVisible();
+    await expect(page.getByText('Objetivo da semana')).toBeVisible();
   });
   test('busca com atraso, filtro "Desativados" e "Carregar mais"', async ({ page, request }) => {
     await control(request, 'seed-athletes', { count: 60 });
