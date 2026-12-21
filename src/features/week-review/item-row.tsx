@@ -18,6 +18,7 @@ interface Props {
 export const ItemRow = memo(function ItemRow({ item, category, first, last, readOnly, canDecide, onEdit, onDecide, dispatch }: Props) {
   const extra = [
     item.durationSec !== null ? m.seconds(item.durationSec) : '', item.distanceM !== null ? m.meters(item.distanceM) : '', item.calories !== null ? m.calories(item.calories) : '',
+    item.restSec ? m.restLine(item.restSec) : '',
     item.rpe !== null ? m.rpeTarget(fmtNumber(item.rpe)) : '',
   ].filter(Boolean);
   const change = item.change;

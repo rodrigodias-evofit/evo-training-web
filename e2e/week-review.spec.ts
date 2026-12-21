@@ -26,7 +26,7 @@ async function openWeek(page: Page, id = V, heading = 'Revisão da semana') {
 const save = (page: Page) => page.getByRole('button', { name: 'Salvar semana' }).click();
 async function editSets(page: Page, name: string, sets: string) {
   await page.getByRole('button', { name: `Editar ${name}` }).click();
-  await page.getByLabel('Séries').fill(sets);
+  await page.getByLabel('Séries', { exact: true }).fill(sets);
   await page.getByRole('button', { name: 'Aplicar ao rascunho' }).click();
 }
 
@@ -215,7 +215,7 @@ test.describe('geração por IA, semana vazia e leitura apenas', () => {
     await page.getByRole('button', { name: 'Adicionar exercício' }).click();
     await page.getByLabel('Buscar exercício').fill('goblet');
     await page.getByRole('button', { name: 'Escolher Agachamento goblet' }).click();
-    await page.getByLabel('Séries').fill('3');
+    await page.getByLabel('Séries', { exact: true }).fill('3');
     await page.getByLabel('Repetições').fill('8');
     await page.getByRole('button', { name: 'Aplicar ao rascunho' }).click();
     await save(page);
@@ -241,4 +241,23 @@ test.describe('aprovação', () => {
     await expect(page.getByRole('link', { name: 'Ir para a aprovação' })).toHaveCount(0);
     await expect(page.getByText('Corrija os erros antes de aprovar.').or(page.getByText('Decida as mudanças da IA antes de aprovar.'))).toBeVisible();
   });
+});
+
+test('treinador escolhe e salva o descanso entre séries de um exercício', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openWeek(page);
+  const edit = page.getByRole('button', { name: 'Editar Agachamento goblet' });
+  await edit.click();
+  const field = page.getByLabel('Descanso entre séries (segundos)', { exact: true }).filter({ visible: true }).and(page.locator('input'));
+  await page.getByRole('button', { name: '90 s', exact: true }).click();
+  await expect(field).toHaveValue('90');
+  await field.fill('75');
+  await page.getByRole('button', { name: 'Aplicar ao rascunho' }).click();
+  await save(page);
+  await expect(page.getByText('Semana salva. Revisão 4.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Descanso de 75 s/)).toBeVisible();
+  await edit.click();
+  await expect(field).toHaveValue('75');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
 });

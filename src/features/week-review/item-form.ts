@@ -3,19 +3,19 @@ import type { DraftItem, LoadKind } from './types';
 
 const m = messages.weekReview;
 /** Faixas do contrato (ItemInput). A API continua sendo quem decide; aqui só se evita um envio que ela recusaria. */
-export const LIMITS = { sets: [1, 20], reps: [1, 200], durationSec: [1, 7200], distanceM: [1, 100000], calories: [1, 1000] } as const;
+export const LIMITS = { sets: [1, 20], reps: [1, 200], durationSec: [1, 7200], restSec: [1, 3600], distanceM: [1, 100000], calories: [1, 1000] } as const;
 export const NOTE_MAX = 120;
 
 export interface Form {
-  exerciseId: string | null; exerciseName: string; sets: string; reps: string; perSide: boolean; durationSec: string; distanceM: string; calories: string;
+  exerciseId: string | null; exerciseName: string; sets: string; reps: string; perSide: boolean; durationSec: string; restSec: string; distanceM: string; calories: string;
   loadKind: LoadKind; loadValue: string; rpe: string; note: string;
 }
-export type FieldName = 'sets' | 'reps' | 'durationSec' | 'distanceM' | 'calories' | 'loadKind' | 'loadValue' | 'rpe' | 'note' | 'exercise';
+export type FieldName = 'sets' | 'reps' | 'durationSec' | 'restSec' | 'distanceM' | 'calories' | 'loadKind' | 'loadValue' | 'rpe' | 'note' | 'exercise';
 const text = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
 
 export const toForm = (i: DraftItem | null): Form => ({
   exerciseId: i?.exerciseId ?? null, exerciseName: i?.exerciseName ?? '', sets: text(i?.sets ?? null), reps: text(i?.reps ?? null), perSide: i?.perSide ?? false,
-  durationSec: text(i?.durationSec ?? null), distanceM: text(i?.distanceM ?? null), calories: text(i?.calories ?? null),
+  durationSec: text(i?.durationSec ?? null), restSec: text(i?.restSec ?? null), distanceM: text(i?.distanceM ?? null), calories: text(i?.calories ?? null),
   loadKind: i?.loadKind ?? 'none', loadValue: text(i?.loadValue ?? null), rpe: text(i?.rpe ?? null), note: i?.note ?? '',
 });
 
@@ -32,14 +32,14 @@ export interface Parsed { errors: Partial<Record<FieldName, string>>; patch: Par
 export function parseForm(f: Form): Parsed {
   const errors: Parsed['errors'] = {};
   const patch: Partial<DraftItem> = { perSide: f.perSide };
-  const int = (field: 'sets' | 'reps' | 'durationSec' | 'distanceM' | 'calories') => {
+  const int = (field: 'sets' | 'reps' | 'durationSec' | 'restSec' | 'distanceM' | 'calories') => {
     const [min, max] = LIMITS[field];
     const t = f[field].trim();
     if (t === '') { patch[field] = null; return; }
     const n = /^\d+$/.test(t) ? Number(t) : NaN;
     if (!(n >= min && n <= max)) errors[field] = m.intRange(min, max); else patch[field] = n;
   };
-  (['sets', 'reps', 'durationSec', 'distanceM', 'calories'] as const).forEach(int);
+  (['sets', 'reps', 'durationSec', 'restSec', 'distanceM', 'calories'] as const).forEach(int);
   if (f.exerciseId === null) errors.exercise = m.searchHint;
   const value = parseNumber(f.loadValue);
   if (f.loadKind === 'kg') errors.loadKind = m.loadKgOption;

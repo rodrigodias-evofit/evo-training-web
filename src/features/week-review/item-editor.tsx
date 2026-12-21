@@ -1,4 +1,5 @@
 'use client';
+import { Timer } from 'lucide-react';
 import { useState } from 'react';
 import { Field, btnClass, errorClass, selectClass } from '@/features/shared';
 import { messages } from '@/lib/messages.pt-BR';
@@ -55,7 +56,22 @@ export function ItemEditor({ item, focusField, onApply, onClose }: { item: Draft
       </section>
       <div className="grid grid-cols-2 gap-3">
         {num('sets', m.sets)}{num('reps', m.reps)}
-        {num('durationSec', m.duration)}{num('distanceM', m.distance)}{num('calories', m.caloriesField)}
+        {num('distanceM', m.distance)}{num('calories', m.caloriesField)}
+      </div>
+      <div className="gg-card space-y-3 p-4">
+        <h3 className="flex items-center gap-2"><Timer aria-hidden size={20} />{m.timer}</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {num('durationSec', m.duration)}
+          <Field id={editorField('restSec')} label={m.restLabel} inputMode="numeric" placeholder="60"
+            value={form.restSec} error={errors.restSec} onChange={(e) => set('restSec', e.target.value)} />
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={m.restLabel}>
+          {[30, 60, 90, 120].map((seconds) => (
+            <button key={seconds} type="button" className="gg-filter px-3" aria-pressed={form.restSec === String(seconds)}
+              onClick={() => set('restSec', String(seconds))}>{m.seconds(seconds)}</button>
+          ))}
+        </div>
+        <p className="text-sm text-gg-muted">{m.restHint}</p>
       </div>
       <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-6" checked={form.perSide} onChange={(e) => set('perSide', e.target.checked)} />{m.perSideField}</label>
       <div className="grid grid-cols-2 gap-3">

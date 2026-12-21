@@ -27,7 +27,7 @@ export type LoadKind = ItemInput['loadKind'] | 'kg';
 /** Item no rascunho local. `key` é estável durante a edição; `id` é o da última leitura (nulo no item novo). */
 export interface DraftItem {
   key: string; id: string | null; exerciseId: string; exerciseName: string; exerciseArchived: boolean;
-  sets: number | null; reps: number | null; perSide: boolean; durationSec: number | null; distanceM: number | null; calories: number | null;
+  sets: number | null; reps: number | null; perSide: boolean; durationSec: number | null; restSec?: number | null; distanceM: number | null; calories: number | null;
   loadKind: LoadKind; loadValue: number | null; rpe: number | null; note: string | null;
   change: ItemChange | null; retestRecommended: boolean;
 }

@@ -6,7 +6,7 @@ const nextKey = (p: string) => `${p}-${(seq += 1)}`;
 /** Item vazio para um exercício escolhido na busca. */
 export const newItem = (exercise: { id: string; name: string }): DraftItem => ({
   key: nextKey('novo'), id: null, exerciseId: exercise.id, exerciseName: exercise.name, exerciseArchived: false,
-  sets: null, reps: null, perSide: false, durationSec: null, distanceM: null, calories: null,
+  sets: null, reps: null, perSide: false, durationSec: null, restSec: null, distanceM: null, calories: null,
   loadKind: 'none', loadValue: null, rpe: null, note: null, change: null, retestRecommended: false,
 });
 export const newBlock = (kind: BlockKind, part: number): DraftBlock => ({ key: nextKey('bloco'), part, kind, title: null, format: null, formatParams: {}, description: null, items: [] });
@@ -19,7 +19,7 @@ export function fromVersion(v: WeekVersion): Draft {
       key: b.id, part: b.part, kind: b.kind, title: b.title, format: b.format, formatParams: { ...b.formatParams }, description: b.description,
       items: b.items.map((i) => ({
         key: i.id, id: i.id, exerciseId: i.exerciseId, exerciseName: i.exerciseName, exerciseArchived: i.exerciseArchived,
-        sets: i.sets, reps: i.reps, perSide: i.perSide, durationSec: i.durationSec, distanceM: i.distanceM, calories: i.calories,
+        sets: i.sets, reps: i.reps, perSide: i.perSide, durationSec: i.durationSec, restSec: i.restSec, distanceM: i.distanceM, calories: i.calories,
         loadKind: i.loadKind, loadValue: i.loadValue, rpe: i.rpe, note: i.note, change: i.change, retestRecommended: i.retestRecommended,
       })),
     })),
@@ -34,7 +34,7 @@ export function toBody(draft: Draft): ContentBody {
       blocks: d.blocks.map((b) => ({
         part: b.part, kind: b.kind, title: b.title, format: b.format, formatParams: b.formatParams, description: b.description,
         items: b.items.map((i) => ({
-          ...(i.id ? { id: i.id } : {}), exerciseId: i.exerciseId, sets: i.sets, reps: i.reps, perSide: i.perSide, durationSec: i.durationSec,
+          ...(i.id ? { id: i.id } : {}), exerciseId: i.exerciseId, sets: i.sets, reps: i.reps, perSide: i.perSide, durationSec: i.durationSec, restSec: i.restSec,
           distanceM: i.distanceM, calories: i.calories, loadKind: i.loadKind as 'none' | 'pct_1rm' | 'rpe', loadValue: i.loadValue, rpe: i.rpe, note: i.note, changeKeep: i.id !== null,
         })),
       })),
@@ -105,7 +105,7 @@ const num = (n: number | null) => (n === null ? '' : String(n));
 export function itemLine(i: DraftItem): string {
   const volume = i.sets !== null && i.reps !== null ? `${i.sets} x ${i.reps}` : i.sets !== null ? `${i.sets} séries` : i.reps !== null ? `${i.reps} repetições` : '';
   const load = i.loadKind === 'pct_1rm' ? `${num(i.loadValue)} % do 1RM` : i.loadKind === 'rpe' ? `RPE ${num(i.loadValue)}` : i.loadKind === 'kg' ? `${num(i.loadValue)} kg` : '';
-  const extra = [i.durationSec !== null ? `${i.durationSec} s` : '', i.distanceM !== null ? `${i.distanceM} m` : '', i.calories !== null ? `${i.calories} cal` : '', i.rpe !== null ? `RPE alvo ${i.rpe}` : '', i.note ? `nota: ${i.note}` : ''];
+  const extra = [i.restSec ? `Descanso de ${i.restSec} s` : '', i.durationSec !== null ? `${i.durationSec} s` : '', i.distanceM !== null ? `${i.distanceM} m` : '', i.calories !== null ? `${i.calories} cal` : '', i.rpe !== null ? `RPE alvo ${i.rpe}` : '', i.note ? `nota: ${i.note}` : ''];
   return [i.exerciseName, volume, load, ...extra].filter(Boolean).join(' · ');
 }
 const dayLines = (day: DraftDay) => day.blocks.flatMap((b) => b.items.map(itemLine));

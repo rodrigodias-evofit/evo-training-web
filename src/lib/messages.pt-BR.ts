@@ -575,6 +575,9 @@ export const messages = {
     removedTitle: 'Itens que saíram', removedLine: (name: string) => `Saiu: ${name}`, swappedFrom: (name: string) => `No lugar de ${name}`,
     // editor de item
     editorTitle: (name: string) => `Editar: ${name}`, newExerciseTitle: 'Novo exercício', exercise: 'Exercício', swapExercise: 'Trocar exercício',
+    timer: 'Cronômetro', restLabel: 'Descanso entre séries (segundos)',
+    restHint: 'O aluno pode ajustar o intervalo no próprio treino. Se ficar em branco, o app sugere 60 segundos.',
+    restLine: (n: number) => `Descanso de ${n} s`,
     sets: 'Séries', reps: 'Repetições', perSideField: 'Por lado', duration: 'Duração (segundos)', distance: 'Distância (metros)', caloriesField: 'Calorias',
     loadKind: 'Tipo de carga', loadNone: 'Sem carga', loadPctOption: '% do 1RM', loadRpeOption: 'RPE', loadKgOption: 'kg (carga antiga, escolha outra)',
     loadValue: 'Valor da carga', loadValueHintPct: 'De 1 a 130.', loadValueHintRpe: 'De 1 a 10, de 0,5 em 0,5.', rpe: 'RPE alvo', rpeHint: 'De 1 a 10, de 0,5 em 0,5.',

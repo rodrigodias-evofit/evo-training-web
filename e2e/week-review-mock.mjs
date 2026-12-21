@@ -73,7 +73,7 @@ export function createWeekReviewMock(deps) {
     const ex = deps.exercise(i.exerciseId);
     return {
       id: i.id, position: at, exerciseId: i.exerciseId, exerciseName: ex?.namePt ?? 'Exercício removido', exerciseArchived: ex?.archived ?? false, videoQuery: ex?.videoQuery ?? null,
-      sets: i.sets, reps: i.reps, perSide: i.perSide, durationSec: i.durationSec, distanceM: i.distanceM, calories: i.calories, loadKind: i.loadKind, loadValue: i.loadValue, rpe: i.rpe,
+      sets: i.sets, reps: i.reps, perSide: i.perSide, durationSec: i.durationSec, restSec: i.restSec ?? null, distanceM: i.distanceM, calories: i.calories, loadKind: i.loadKind, loadValue: i.loadValue, rpe: i.rpe,
       note: i.note, origin: i.origin, change: i.change ? { ...i.change } : null, retestRecommended: i.exerciseId === E(4),
     };
   };
@@ -139,9 +139,9 @@ export function createWeekReviewMock(deps) {
         if (b.description !== null && !(typeof b.description === 'string' && b.description.length <= 200)) return false;
         total += b.items.length;
         for (const i of b.items) {
-          if (!only(i, ['id', 'exerciseId', 'sets', 'reps', 'perSide', 'durationSec', 'distanceM', 'calories', 'loadKind', 'loadValue', 'rpe', 'note', 'changeKeep'])) return false;
+          if (!only(i, ['id', 'exerciseId', 'sets', 'reps', 'perSide', 'durationSec', 'restSec', 'distanceM', 'calories', 'loadKind', 'loadValue', 'rpe', 'note', 'changeKeep'])) return false;
           if (!(typeof i.exerciseId === 'string' && UUID_I.test(i.exerciseId)) || (i.id !== undefined && !UUID_I.test(String(i.id))) || typeof i.perSide !== 'boolean' || !LOADS.includes(i.loadKind)) return false;
-          if (!orNull(i.sets, 1, 20, true) || !orNull(i.reps, 1, 200, true) || !orNull(i.durationSec, 1, 7200, true) || !orNull(i.distanceM, 1, 100000, true) || !orNull(i.calories, 1, 1000, true)) return false;
+          if (!orNull(i.sets, 1, 20, true) || !orNull(i.reps, 1, 200, true) || !orNull(i.restSec ?? null, 1, 3600, true) || !orNull(i.durationSec, 1, 7200, true) || !orNull(i.distanceM, 1, 100000, true) || !orNull(i.calories, 1, 1000, true)) return false;
           if (!orNull(i.loadValue, 0, 999) || !orNull(i.rpe, 1, 10) || (i.rpe !== null && !Number.isInteger(i.rpe * 2))) return false;
           if (i.loadKind === 'none' && i.loadValue !== null) return false;
           if (i.loadKind === 'rpe' && i.loadValue !== null && (!isNum(i.loadValue, 1, 10) || !Number.isInteger(i.loadValue * 2))) return false;
@@ -169,7 +169,7 @@ export function createWeekReviewMock(deps) {
           let change = was && i.changeKeep ? was.change : null;
           if (change?.state === 'pending' && was && (i.loadValue !== was.loadValue || i.rpe !== was.rpe)) change = { ...change, state: 'confirmed' };
           return item(i.exerciseId, {
-            sets: i.sets, reps: i.reps, perSide: i.perSide, durationSec: i.durationSec, distanceM: i.distanceM, calories: i.calories, loadKind: i.loadKind, loadValue: i.loadValue, rpe: i.rpe, note: i.note,
+            sets: i.sets, reps: i.reps, perSide: i.perSide, durationSec: i.durationSec, restSec: i.restSec ?? null, distanceM: i.distanceM, calories: i.calories, loadKind: i.loadKind, loadValue: i.loadValue, rpe: i.rpe, note: i.note,
             origin: was?.origin ?? 'coach', change: change ? { ...change } : null,
           });
         }), { part: b.part, title: b.title, format: b.format, formatParams: { ...b.formatParams }, description: b.description })),
@@ -185,7 +185,7 @@ export function createWeekReviewMock(deps) {
   function diff(v) {
     const prevs = Object.values(versions).filter((x) => x.id !== v.id && x.state === 'published' && x.startDate < v.startDate).sort((a, b) => (a.startDate < b.startDate ? 1 : -1));
     const base = prevs[0] ?? null;
-    const vals = (i) => ({ loadKind: i.loadKind, loadValue: i.loadValue, sets: i.sets, reps: i.reps, durationSec: i.durationSec, distanceM: i.distanceM, calories: i.calories });
+    const vals = (i) => ({ loadKind: i.loadKind, loadValue: i.loadValue, sets: i.sets, reps: i.reps, durationSec: i.durationSec, restSec: i.restSec ?? null, distanceM: i.distanceM, calories: i.calories });
     const flat = (x) => x.days.flatMap((d) => d.blocks.flatMap((b) => b.items.map((i, at) => ({ d: d.dayIndex, kind: b.kind, i, at }))));
     const before = base ? flat(base) : []; const used = new Set(); const items = [];
     for (const c of flat(v)) {
