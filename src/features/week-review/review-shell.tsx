@@ -44,7 +44,10 @@ export function ReviewShell({ versionId }: { versionId: string }) {
 function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useWeekReview> }) {
   const version = r.version!;
   const meta = useDetail(() => apiBrowser.GET('/v1/catalog/meta'));
-  const diff = useDiff(versionId, version.revision, !r.generating);
+  // A primeira versão em branco não herdou os exercícios da semana anterior.
+  // A comparação com a publicação anterior continua disponível na aprovação.
+  const fromScratch = !r.readOnly && version.versionNo === 1 && (version.startedFrom === 'empty' || version.generation?.status === 'failed');
+  const diff = useDiff(versionId, version.revision, !r.generating && !fromScratch);
   const [active, setActive] = useState<number | null>(null);
   const [filter, setFilter] = useState<ReadonlySet<Category>>(new Set());
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -84,7 +87,10 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
   }, [r.draft]);
   const canGo = useCallback((v: Violation) => v.itemId !== null && findItem(r.draft, v.itemId) !== null, [r.draft]);
   const onEdit = useCallback((itemKey: string) => setEditing({ mode: 'edit', itemKey }), []);
-  const onAddItem = useCallback((blockKey: string) => setEditing({ mode: 'add', blockKey, index: 0 }), []);
+  const onAddItem = useCallback((blockKey: string) => {
+    setFilter((prev) => prev.size ? new Set() : prev);
+    setEditing({ mode: 'add', blockKey, index: 0 });
+  }, []);
 
   const applyEditor = (patch: Partial<DraftItem>, exercise: { id: string; name: string } | null, another: boolean) => {
     if (editing?.mode === 'edit') r.dispatch({ type: 'item', itemKey: editing.itemKey, patch });
@@ -97,7 +103,7 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
 
   return (
     <div className="space-y-4">
-      <header className="space-y-1">
+      <header className={fromScratch ? 'sr-only' : 'space-y-1'}>
         <h2>{m.title}</h2>
         <p className="text-sm">
           {m.weekOf(formatDate(`${version.startDate}T12:00:00Z`))} · {m.versionNo(version.versionNo)} · {m.state[version.state]} · {m.revisionNo(version.revision)}
@@ -107,19 +113,19 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
       {guard.asking && <LeavePrompt logout={guard.logout} onStay={guard.stay} onLeave={guard.leave} />}
       {r.conflict && <ConflictPanel changes={conflictChanges} theirState={r.conflict.theirs.state} myText={myText} onKeep={r.keepMine} onTheirs={r.useTheirs}
         canKeep={r.conflict.theirs.state === 'draft' || r.conflict.theirs.state === 'in_review'} />}
-      {!r.readOnly && !r.generating && (
+      {!r.readOnly && !r.generating && (!fromScratch || r.pending.length > 0) && (
         <PendingChanges pending={r.pending} locked={!canDecide} busy={r.busy !== null} lockedReason={r.dirty ? m.pendingLocked : null} onDecide={r.decide} onGo={goToKey} />
       )}
       {r.validation ? (
         <>
-          <ViolationsPanel errors={r.validation.errors} stale={stale} canGo={canGo} onGo={goToViolation} />
-          <WarningsPanel warnings={r.validation.warnings} stale={stale} canGo={canGo} onGo={goToViolation} />
+          {(!fromScratch || r.validation.errors.length > 0) && <ViolationsPanel errors={r.validation.errors} stale={stale} canGo={canGo} onGo={goToViolation} />}
+          {(!fromScratch || r.validation.warnings.length > 0) && <WarningsPanel warnings={r.validation.warnings} stale={stale} canGo={canGo} onGo={goToViolation} />}
         </>
       ) : r.validationStatus === 'error' ? (
         <p role="alert" className="text-sm">{m.validationError} <button type="button" className="min-h-11 underline focus-visible:outline-2" onClick={r.retryValidation}>{messages.state.retry}</button></p>
       ) : <p role="status" className="text-sm">{m.validationLoading}</p>}
 
-      {(days.length > 0 || !r.editable) && <section aria-label={m.filter} className="space-y-2">
+      {!fromScratch && (days.length > 0 || !r.editable) && <section aria-label={m.filter} className="space-y-2">
         {diff.status === 'error' || diff.status === 'offline' ? (
           <p role="alert" className="text-sm">{m.diffError} <button type="button" className="min-h-11 underline focus-visible:outline-2" onClick={diff.retry}>{messages.state.retry}</button></p>
         ) : diff.data ? (
@@ -138,16 +144,22 @@ function Review({ versionId, r }: { versionId: string; r: ReturnType<typeof useW
       {days.length > 0 && day ? (
         <>
           <DayTabs days={days} rows={r.validation?.rowsPerDay ?? []} active={day.dayIndex} onSelect={setActive} />
-          {stale && r.validation && <p className="text-sm">{m.rowsStale}</p>}
-          <DayPanel day={day} meta={metaData} categories={categories} filter={filter} removed={removed} readOnly={!r.editable} canDecide={canDecide}
+          {stale && r.validation && r.validation.rowsPerDay.length > 0 && <p className="text-sm">{m.rowsStale}</p>}
+          <DayPanel key={day.dayIndex} day={day} meta={metaData} categories={categories} filter={filter} removed={removed} readOnly={!r.editable} canDecide={canDecide}
             onEdit={onEdit} onAddItem={onAddItem} onDecide={r.decide} dispatch={r.dispatch} />
         </>
       ) : <p className="text-sm">{r.editable ? m.startPlan : m.dayEmpty}</p>}
       {r.editable && missing.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {missing.map((n) => (
-            <button key={n} type="button" className="gg-secondary"
-              onClick={() => { r.dispatch({ type: 'addDay', dayIndex: n }); setActive(n); }}>{m.addDay(n)}</button>
+            <button key={n} type="button" className="gg-secondary" aria-label={m.addDay(n)}
+              onClick={() => {
+                r.dispatch({ type: 'addDay', dayIndex: n });
+                setActive(n);
+                setFocusReq({ id: `day-heading-${n}`, n: (nonce.current += 1) });
+              }}>
+              <span aria-hidden="true">+</span>{m.dayTab(n)}
+            </button>
           ))}
         </div>
       )}

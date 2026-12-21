@@ -22,10 +22,10 @@ async function login(page: Page, email = 'aluno@exemplo.test') {
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.waitForURL(/\/athletes$/);
 }
-async function fill(page: Page, athlete = D2, intent = /^Segurar/, date = '2027-03-01', from = 'Em branco') {
+async function fill(page: Page, athlete = D2, intent = 'segurar', date = '2027-03-01', from = 'Em branco') {
   await page.goto(`/athletes/${athlete}/new-week`);
   await page.getByLabel('Data de início').fill(date);
-  await page.getByRole('radio', { name: intent }).check();
+  await page.getByRole('combobox', { name: 'Objetivo da semana' }).selectOption(intent);
   await page.getByRole('radio', { name: from, exact: true }).check();
 }
 
@@ -49,24 +49,41 @@ test.describe('lista e formulário', () => {
     await expect(create).toBeDisabled();
     await page.getByLabel('Data de início').fill('2027-03-01');
     await expect(create).toBeDisabled();
-    const first = page.getByRole('radio').first();
-    await expect(first).toHaveAccessibleName(/Progredir.*Recomendada/); // a recomendada vem no alto
-    await expect(page.getByRole('radio', { name: /^Pico/ })).toBeDisabled();
+    const first = page.getByRole('option').nth(1);
+    await expect(first).toHaveAccessibleName(/Progredir.*recomendado/); // a recomendada vem no alto
+    await expect(page.getByRole('option', { name: /^Pico/ })).toBeDisabled();
     await expect(page.getByText('O pico exige marca de 1RM.')).toBeVisible();
-    await page.getByRole('radio', { name: /^Segurar/ }).check();
+    await page.getByRole('combobox', { name: 'Objetivo da semana' }).selectOption('segurar');
     await expect(create).toBeEnabled();
     await expect(page.getByRole('checkbox')).toHaveCount(0); // aluno com autorização de saúde vigente: sem a caixa
     await create.click();
     await expect(page).toHaveURL(/\/weeks\/0190a000/);
     await expect(page.getByRole('heading', { name: 'Semana de 01/03/2027' })).toBeVisible();
     await expect(page.getByText('Rascunho pronto')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Revisão da semana' })).toBeVisible();
+    await page.getByRole('button', { name: 'Adicionar o dia 1' }).click();
+    await expect(page.getByText('Resumo das mudanças')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Dividir o dia em sessões' }).click();
+    await page.getByRole('combobox', { name: 'Sessão' }).selectOption('2');
+    await page.getByRole('button', { name: 'Adicionar bloco' }).click();
+    await expect(page.getByLabel('Buscar exercício')).toBeFocused();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+    const block = page.getByRole('region', { name: 'Força, Sessão 2' });
+    await block.getByRole('button', { name: 'Adicionar exercício' }).click();
+    await page.getByLabel('Buscar exercício').fill('agacha');
+    await page.getByRole('button', { name: 'Escolher Agachamento livre' }).click();
+    await page.getByLabel('Séries', { exact: true }).fill('3');
+    await page.getByLabel('Repetições').fill('12');
+    await page.getByRole('button', { name: 'Aplicar ao rascunho' }).click();
+    await expect(block.getByText('3 x 12')).toBeVisible();
+    await page.getByRole('button', { name: 'Adicionar o dia 2' }).click();
+    await expect(page.getByText('Itens que saíram')).toHaveCount(0);
+    await expect(page.getByText('Resumo das mudanças')).toHaveCount(0);
   });
 
   test('aluno sem a autorização de saúde: a caixa aparece, bloqueia o botão e a tela não fala de lesão', async ({ page, request }) => {
     await complete(request, D3);
     await login(page);
-    await fill(page, D3, /^Segurar/, '2027-06-07');
+    await fill(page, D3, 'segurar', '2027-06-07');
     const create = page.getByRole('button', { name: 'Criar' });
     await expect(page.getByText('Confirme com o aluno as restrições dele antes de criar a semana.')).toBeVisible();
     await expect(create).toBeDisabled();
@@ -86,7 +103,7 @@ test.describe('lista e formulário', () => {
 
   test('datas a menos de 7 dias de outra semana são recusadas com mensagem clara', async ({ page }) => {
     await login(page);
-    await fill(page, D2, /^Segurar/, '2026-12-24');
+    await fill(page, D2, 'segurar', '2026-12-24');
     await page.getByRole('button', { name: 'Criar' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Já existe uma semana a menos de 7 dias desta data.' })).toBeVisible();
   });
@@ -95,7 +112,7 @@ test.describe('lista e formulário', () => {
 test.describe('pedido que gasta dinheiro: um só pedido', () => {
   test('clique duplo cria uma só semana', async ({ page, request }) => {
     await login(page);
-    await fill(page, D2, /^Segurar/, '2027-03-01', 'Proposta da IA');
+    await fill(page, D2, 'segurar', '2027-03-01', 'Proposta da IA');
     await control(request, 'weeks-generation', { mode: 'hold' });
     await page.getByRole('button', { name: 'Criar' }).dblclick();
     await expect(page).toHaveURL(/\/weeks\/0190a000/);
@@ -106,7 +123,7 @@ test.describe('pedido que gasta dinheiro: um só pedido', () => {
 
   test('a resposta se perde: tocar de novo reenvia a mesma chave e não cria duas semanas', async ({ page, request }) => {
     await login(page);
-    await fill(page, D2, /^Segurar/, '2027-03-01', 'Proposta da IA');
+    await fill(page, D2, 'segurar', '2027-03-01', 'Proposta da IA');
     await control(request, 'weeks-generation', { mode: 'hold' });
     await control(request, 'weeks-drop-next');
     const create = page.getByRole('button', { name: 'Criar' });
@@ -125,7 +142,7 @@ test.describe('pedido que gasta dinheiro: um só pedido', () => {
 test.describe('espera da IA', () => {
   test('a IA monta a semana: espera, "Proposta pronta" e a revisão', async ({ page, request }) => {
     await login(page);
-    await fill(page, D2, /^Segurar/, '2027-03-01', 'Proposta da IA');
+    await fill(page, D2, 'segurar', '2027-03-01', 'Proposta da IA');
     await control(request, 'weeks-generation', { mode: 'succeed', afterPolls: 3 });
     await page.getByRole('button', { name: 'Criar' }).click();
     await expect(page.getByText('A IA está montando a semana. Isso leva até 90 segundos.')).toBeVisible();
@@ -136,7 +153,7 @@ test.describe('espera da IA', () => {
 
   test('a IA falha: mostra o motivo, avisa que a semana começou vazia e libera a revisão', async ({ page, request }) => {
     await login(page);
-    await fill(page, D2, /^Segurar/, '2027-03-01', 'Proposta da IA');
+    await fill(page, D2, 'segurar', '2027-03-01', 'Proposta da IA');
     await control(request, 'weeks-generation', { mode: 'fail', afterPolls: 2 });
     await page.getByRole('button', { name: 'Criar' }).click();
     await expect(page.getByText('A resposta da IA não pôde ser usada.')).toBeVisible({ timeout: 15_000 });
@@ -146,7 +163,7 @@ test.describe('espera da IA', () => {
 
   test('sair e voltar mostra o estado certo; demorando, "Montar à mão" apaga o rascunho e cria um vazio, com confirmação', async ({ page, request }) => {
     await login(page);
-    await fill(page, D2, /^Segurar/, '2027-03-01', 'Proposta da IA');
+    await fill(page, D2, 'segurar', '2027-03-01', 'Proposta da IA');
     await control(request, 'weeks-generation', { mode: 'hold' });
     await page.getByRole('button', { name: 'Criar' }).click();
     await expect(page.getByText('A IA está montando a semana. Isso leva até 90 segundos.')).toBeVisible();
@@ -177,7 +194,7 @@ test.describe('acessibilidade e tamanho', () => {
     await page.goto(`/athletes/${D2}`);
     await expect(page.getByRole('heading', { name: 'Semanas' })).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await fill(page, D2, /^Segurar/, '2027-03-01', 'Proposta da IA');
+    await fill(page, D2, 'segurar', '2027-03-01', 'Proposta da IA');
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await control(request, 'weeks-generation', { mode: 'hold' });
     await page.getByRole('button', { name: 'Criar' }).click();
@@ -192,8 +209,10 @@ test.describe('acessibilidade e tamanho', () => {
       await login(page);
       await page.goto(`/athletes/${D2}/new-week`);
       await page.getByLabel('Data de início').fill('2027-03-01'); // a ordem dia/mês do campo nativo depende do idioma do navegador, então a data entra por `fill`
-      await page.getByRole('radio', { name: /^Segurar/ }).focus();
-      await page.keyboard.press('Space');
+      const goal = page.getByRole('combobox', { name: 'Objetivo da semana' });
+      await goal.focus();
+      await page.keyboard.press('s');
+      await expect(goal).toHaveValue('segurar');
       await page.getByRole('button', { name: 'Criar' }).focus();
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL(/\/weeks\/0190a000/);
@@ -201,10 +220,10 @@ test.describe('acessibilidade e tamanho', () => {
     });
   });
 
-  test('alvos de toque de 44 px nos botões e rádios do formulário', async ({ page }) => {
+  test('alvos de toque de 44 px nos botões e na lista do formulário', async ({ page }) => {
     await login(page);
     await page.goto(`/athletes/${D2}/new-week`);
-    for (const target of [page.getByRole('button', { name: 'Criar' }), page.getByRole('link', { name: 'Voltar para o aluno' }), page.locator('label').filter({ hasText: 'Segurar' })]) {
+    for (const target of [page.getByRole('button', { name: 'Criar' }), page.getByRole('link', { name: 'Voltar para o aluno' }), page.getByRole('combobox', { name: 'Objetivo da semana' })]) {
       const box = await target.first().boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(43.5);
     }

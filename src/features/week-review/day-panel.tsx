@@ -1,6 +1,6 @@
 'use client';
 import { useState, type Dispatch } from 'react';
-import { btnClass, selectClass } from '@/features/shared';
+import { btnClass, primaryClass, selectClass } from '@/features/shared';
 import { formatDate } from '@/lib/format';
 import { messages } from '@/lib/messages.pt-BR';
 import { BlockCard } from './block-card';
@@ -21,6 +21,11 @@ export function DayPanel({ day, meta, categories, filter, removed, readOnly, can
   const [kind, setKind] = useState<BlockKind>('strength');
   const [part, setPart] = useState(1);
   const [asking, setAsking] = useState(false);
+  const addBlock = () => {
+    const block = newBlock(kind, day.parts === 2 ? part : 1);
+    dispatch({ type: 'addBlock', dayIndex: day.dayIndex, block });
+    onAddItem(block.key);
+  };
   const shownRemoved = filter.size === 0 || filter.has('removed') ? removed : [];
   return (
     <div role="tabpanel" id={panelId(day.dayIndex)} aria-labelledby={tabId(day.dayIndex)} className="space-y-3">
@@ -39,7 +44,7 @@ export function DayPanel({ day, meta, categories, filter, removed, readOnly, can
           ) : <button type="button" className={btnClass} onClick={() => setAsking(true)}>{m.removeDay}</button>}
         </div>
       )}
-      {day.blocks.length === 0 && <p className="text-sm">{m.dayEmpty}</p>}
+      {day.blocks.length === 0 && <p className="text-sm">{readOnly ? m.dayEmpty : m.blockHint}</p>}
       {day.blocks.map((b) => (
         <BlockCard key={b.key} block={b} parts={day.parts} meta={meta} categories={categories} filter={filter} readOnly={readOnly} canDecide={canDecide}
           onEdit={onEdit} onAddItem={onAddItem} onDecide={onDecide} dispatch={dispatch} />
@@ -68,7 +73,7 @@ export function DayPanel({ day, meta, categories, filter, removed, readOnly, can
               </select>
             </div>
           )}
-          <button type="button" className={btnClass} onClick={() => dispatch({ type: 'addBlock', dayIndex: day.dayIndex, block: newBlock(kind, day.parts === 2 ? part : 1) })}>{m.blockAdd}</button>
+          <button type="button" className={primaryClass} onClick={addBlock}>{m.blockAdd}</button>
         </div>
       )}
     </div>

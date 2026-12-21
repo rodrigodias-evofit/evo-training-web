@@ -1,6 +1,6 @@
 'use client';
 import { memo, useState, type Dispatch } from 'react';
-import { btnClass } from '@/features/shared';
+import { btnClass, primaryClass } from '@/features/shared';
 import { messages } from '@/lib/messages.pt-BR';
 import { BlockEditor } from './block-editor';
 import type { Action } from './draft';
@@ -34,8 +34,8 @@ export const BlockCard = memo(function BlockCard({ block, parts, meta, categorie
       )}
       {!readOnly && (
         <div className="flex flex-wrap gap-2">
+          <button type="button" className={primaryClass} onClick={() => onAddItem(block.key)}>{m.addItem}</button>
           <button type="button" className={btnClass} onClick={() => setEditing(true)}>{m.blockEdit}</button>
-          <button type="button" className={btnClass} onClick={() => onAddItem(block.key)}>{m.addItem}</button>
           {asking ? (
             <span role="alertdialog" aria-label={m.blockRemoveAsk} className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium">{m.blockRemoveAsk}</span>

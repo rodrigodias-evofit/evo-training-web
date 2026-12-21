@@ -113,7 +113,7 @@ test('ciclo do treinador na web com a API real, em 1280 px e em 360 px', async (
     await coach.getByRole('link', { name: 'Nova semana' }).click();
     await expect(coach.getByRole('heading', { name: 'Nova semana' })).toBeVisible();
     await coach.getByLabel('Data de início').fill(startDate);
-    await coach.getByRole('radio', { name: /^Progredir(?! carga)/ }).check();
+    await coach.getByRole('combobox', { name: 'Objetivo da semana' }).selectOption('progredir');
     await coach.getByRole('radio', { name: 'Proposta da IA', exact: true }).check();
     const box = coach.getByRole('checkbox', { name: 'Confirmei com o aluno as restrições dele' });
     // A semente não concede (a) health, mas o ciclo da API (teste 8) concede. Com (a) em vigor a caixa não aparece (comportamento da tela).

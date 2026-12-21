@@ -23,6 +23,40 @@ const open = async () => {
   return view;
 };
 
+describe('treino montado em branco', () => {
+  it('não busca remoções da semana passada e abre a busca no bloco da sessão escolhida', async () => {
+    serve({ version: version({ source: 'manual', startedFrom: 'empty', days: [] }), validation: validation([], [], { rowsPerDay: [] }) });
+    const compare = vi.fn();
+    server.use(http.get(`${URL_V}/diff`, () => { compare(); return HttpResponse.error(); }));
+    render(<ReviewShell versionId={VID} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar o dia 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir o dia em sessões' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sessão' }), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar bloco' }));
+    expect(await screen.findByRole('searchbox', { name: 'Buscar exercício' })).toHaveFocus();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    const block = screen.getByRole('region', { name: 'Força, Sessão 2' });
+    expect(within(block).getByRole('button', { name: 'Adicionar exercício' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar o dia 2' }));
+    expect(screen.getByRole('tab', { name: 'Dia 2' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByText('Itens que saíram')).toBeNull();
+    expect(screen.queryByText('Legenda das mudanças')).toBeNull();
+    expect(screen.queryByText('Nenhum erro.')).toBeNull();
+    expect(screen.queryByText('Nenhuma mudança da IA para decidir.')).toBeNull();
+    expect(compare).not.toHaveBeenCalled();
+  });
+
+  it('reabrir o rascunho não importa itens removidos e mantém os alertas reais', async () => {
+    serve({ version: version({ source: 'manual', startedFrom: 'empty' }), validation: validation([violation('R05')], [violation('W02')]) });
+    render(<ReviewShell versionId={VID} />);
+    expect(await screen.findByText(/Título R05/)).toBeVisible();
+    expect(screen.getByText(/Título W02/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Editar Exercício 1' })).toBeVisible();
+    expect(screen.queryByText('Itens que saíram')).toBeNull();
+    expect(screen.queryByText('Resumo das mudanças')).toBeNull();
+  });
+});
+
 describe('revisão da semana: seis estados', () => {
   it('carregando mostra "Carregando…" e depois a semana', async () => {
     serve();

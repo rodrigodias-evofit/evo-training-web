@@ -212,7 +212,7 @@ test.describe('geração por IA, semana vazia e leitura apenas', () => {
     await expect(page.getByText('A IA não conseguiu montar esta semana.')).toBeVisible();
     await page.getByRole('button', { name: 'Adicionar o dia 1' }).click();
     await page.getByRole('button', { name: 'Adicionar bloco' }).click();
-    await page.getByRole('button', { name: 'Adicionar exercício' }).click();
+    await expect(page.getByLabel('Buscar exercício')).toBeFocused();
     await page.getByLabel('Buscar exercício').fill('agacha');
     await expect(page.getByRole('button', { name: 'Escolher Agachamento livre' })).toBeVisible();
     await page.getByRole('button', { name: 'Escolher Agachamento goblet' }).click();

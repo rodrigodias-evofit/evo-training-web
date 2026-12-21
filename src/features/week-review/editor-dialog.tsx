@@ -45,7 +45,7 @@ export function EditorDialog({ title, changed, applyLabel, focusId, onApply, onA
         <h2>{title}</h2>
         {children}
         {asking ? (
-          <div role="alertdialog" aria-label={m.cancelAsk} className="space-y-2 gg-card p-4">
+          <div role="alertdialog" aria-label={m.cancelAsk} className="gg-sticky space-y-2 gg-card p-4">
             <p className="font-medium">{m.cancelAsk}</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btnClass} onClick={onClose}>{m.cancelYes}</button>
@@ -53,7 +53,7 @@ export function EditorDialog({ title, changed, applyLabel, focusId, onApply, onA
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="gg-sticky flex flex-wrap gap-2 py-3">
             <button type="button" className={primaryClass} onClick={onApply}>{applyLabel}</button>
             {onApplyAnother && <button type="button" className={btnClass} onClick={onApplyAnother}>{m.applyAnother}</button>}
             <button type="button" className={btnClass} onClick={cancel}>{m.cancel}</button>

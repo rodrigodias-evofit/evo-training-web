@@ -12,9 +12,9 @@ beforeEach(() => { goTo = vi.spyOn(nav, 'goTo').mockImplementation(() => {}); })
 const serve = (o: Record<string, unknown> = options()) => server.use(http.get(`${B}/athletes/${ATHLETE}/weeks/intent-options`, () => HttpResponse.json(o)));
 const created = (n = 3) => HttpResponse.json({ weekId: `0190a000-0000-7000-8000-0000000b100${n}`, versionId: `0190a000-0000-7000-8000-0000000b000${n}`, aiRequestId: null }, { status: 202 });
 const create = () => screen.getByRole('button', { name: 'Criar' });
-async function fill(intent = 'Segurar', date = '2026-12-28') {
+async function fill(intent = 'segurar', date = '2026-12-28') {
   fireEvent.change(await screen.findByLabelText('Data de início'), { target: { value: date } });
-  fireEvent.click(await screen.findByRole('radio', { name: new RegExp(intent) }));
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Objetivo da semana' }), { target: { value: intent } });
 }
 
 describe('nova semana: formulário', () => {
@@ -26,9 +26,10 @@ describe('nova semana: formulário', () => {
     await screen.findByLabelText('Data de início');
     expect(create()).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Data de início'), { target: { value: '2026-12-28' } });
-    await screen.findByRole('radio', { name: /Segurar/ });
+    const picker = await screen.findByRole('combobox', { name: 'Objetivo da semana' });
+    expect(picker).toHaveValue('');
     expect(create()).toBeDisabled(); // sem intenção
-    fireEvent.click(screen.getByRole('radio', { name: /Segurar/ }));
+    fireEvent.change(picker, { target: { value: 'segurar' } });
     expect(create()).toBeEnabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Proposta da IA' }));
     fireEvent.click(create());
@@ -41,12 +42,12 @@ describe('nova semana: formulário', () => {
   it('a recomendada vem primeiro, destacada e com a razão; a intenção recusada fica desabilitada com o motivo', async () => {
     serve();
     render(<NewWeekForm athleteId={ATHLETE} />);
-    const radios = await screen.findAllByRole('radio');
-    const intents = radios.slice(0, 7);
+    const intents = (await screen.findAllByRole('option')).slice(1);
+    expect(intents).toHaveLength(7);
     expect(intents[0]).toHaveAccessibleName(/Segurar/);
-    expect(intents[0]).toHaveAccessibleName(/Recomendada/);
+    expect(intents[0]).toHaveAccessibleName(/recomendado/);
     expect(screen.getByText('Depois de uma semana de progressão, segure a carga.')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /Pico/ })).toBeDisabled();
+    expect(screen.getByRole('option', { name: /Pico/ })).toBeDisabled();
     expect(screen.getByText('O pico exige marca de 1RM.')).toBeInTheDocument();
   });
 
@@ -142,7 +143,7 @@ describe('nova semana: Idempotency-Key e clique duplo', () => {
     fireEvent.click(create());
     await waitFor(() => expect(keys).toHaveLength(2));
     await waitFor(() => expect(create()).toBeEnabled());
-    fireEvent.click(screen.getByRole('radio', { name: 'Renovar' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Objetivo da semana' }), { target: { value: 'renovar' } });
     fireEvent.click(create());
     await waitFor(() => expect(goTo).toHaveBeenCalledTimes(1));
     expect(keys[1]).toBe(keys[0]);
