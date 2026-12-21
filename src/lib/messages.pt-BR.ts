@@ -196,7 +196,7 @@ export const messages = {
     sheet: {
       title: 'Ficha', goal: 'Objetivo', level: 'Nível', days: 'Dias por semana', minutes: 'Minutos por treino', equipment: 'Equipamento disponível',
       choose: 'Escolha', save: 'Salvar ficha', saved: 'Ficha salva.', readOnly: 'Somente leitura: só o treinador do aluno altera a ficha.',
-      equipmentHint: 'Sem nenhum item marcado, o sistema usa só peso do corpo.',
+      equipmentHint: 'O aluno pode atualizar esta lista no app. Se nenhum item estiver marcado, o sistema usa só o peso do corpo.',
       incomplete: (fields: string) => `Ficha incompleta: falta ${fields}.`,
       missing: { goal: 'objetivo', level: 'nível', daysPerWeek: 'dias por semana', minutesPerSession: 'minutos por treino' } as Record<string, string>,
       goalValue: { strength: 'Força', hypertrophy: 'Hipertrofia', conditioning: 'Condicionamento', weight_loss: 'Emagrecimento', general: 'Geral' } as Record<string, string>,

@@ -31,7 +31,7 @@ test.describe('ficha', () => {
     await page.getByRole('link', { name: 'Ficha', exact: true }).click();
     const ficha = sec(page, 'Ficha');
     await expect(ficha.getByText('Ficha incompleta: falta objetivo, nível, dias por semana, minutos por treino.')).toBeVisible();
-    await expect(ficha.getByText('Sem nenhum item marcado, o sistema usa só peso do corpo.')).toBeVisible();
+    await expect(ficha.getByText('O aluno pode atualizar esta lista no app. Se nenhum item estiver marcado, o sistema usa só o peso do corpo.')).toBeVisible();
     await expect(ficha.getByRole('checkbox')).toHaveCount(17);
     await ficha.getByLabel('Objetivo').selectOption('strength');
     await ficha.getByLabel('Nível').selectOption('beginner');

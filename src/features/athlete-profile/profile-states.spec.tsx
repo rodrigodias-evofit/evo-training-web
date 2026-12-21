@@ -113,7 +113,7 @@ describe('Ficha', () => {
     const sec = section('Ficha');
     expect(await within(sec).findByText('Ficha incompleta: falta nível.')).toBeInTheDocument();
     expect(within(sec).getAllByRole('checkbox')).toHaveLength(3);
-    expect(within(sec).getByText('Sem nenhum item marcado, o sistema usa só peso do corpo.')).toBeInTheDocument();
+    expect(within(sec).getByText('O aluno pode atualizar esta lista no app. Se nenhum item estiver marcado, o sistema usa só o peso do corpo.')).toBeInTheDocument();
   });
   it('salva a ficha, troca a lista de equipamento e mostra o que a API confirmou', async () => {
     let put: unknown = null;
